@@ -1,0 +1,653 @@
+# catalog-a: power. Power plan, power-saving and sleep settings.
+# GUIDs verified with `powercfg /qh` (read-only) on Windows 11 build 26300.
+# powercfg_setting actions change the *active* plan, so apply a plan tweak
+# first if you want these settings on it.
+
+[[tweak]]
+id = "power.ultimate_performance_plan"
+name = "Use the Ultimate Performance power plan"
+category = "power"
+description = "Switches to the hidden Ultimate Performance plan, creating it if needed. It is based on High Performance but also drops the small power-saving delays Windows uses when ramping the CPU and devices up."
+risk = "moderate"
+evidence = "plausible"
+recommended = true
+notes = "Uses more power at idle. On laptops, battery life drops a lot. FR33THY's script also deletes every other power plan; Leantune doesn't, and undo switches back to your previous plan. Power-setting tweaks only change the active plan, so apply this one first."
+conflicts = ["power.high_performance_plan"]
+sources = [
+  { guide = "calypto", ref = "Power Plan" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1" },
+  { guide = "microsoft", ref = "powercfg /duplicatescheme (Ultimate Performance scheme e9a42b02-d5df-448d-aa00-03f14749eb61)" },
+]
+
+[[tweak.action]]
+kind = "power_scheme"
+scheme = "ultimate"
+
+[[tweak]]
+id = "power.high_performance_plan"
+name = "Use the High Performance power plan"
+category = "power"
+description = "Switches to the built-in High Performance plan, which keeps the CPU from dropping to low clocks as quickly as the Balanced plan does."
+risk = "safe"
+evidence = "plausible"
+notes = "Use this one or the Ultimate Performance plan, not both. Uses more power than Balanced. On modern CPUs the gap to Balanced is often small."
+conflicts = ["power.ultimate_performance_plan"]
+sources = [
+  { guide = "calypto", ref = "Power Plan" },
+]
+
+[[tweak.action]]
+kind = "power_scheme"
+scheme = "high"
+
+[[tweak]]
+id = "power.disable_power_throttling"
+name = "Disable power throttling"
+category = "power"
+description = "Stops Windows from running background processes it thinks are unimportant on slower, power-saving CPU settings."
+risk = "moderate"
+evidence = "plausible"
+recommended = true
+requires_reboot = true
+notes = "Raises power use, mostly on laptops running on battery. On desktops plugged in, Windows rarely throttles anyway."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (disable power throttling)" },
+  { guide = "microsoft", ref = "Quality of Service / Power Throttling (EcoQoS)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling'
+name = "PowerThrottlingOff"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "power.disable_fast_startup"
+name = "Disable Fast Startup"
+category = "power"
+description = "Makes Shut down do a full shutdown instead of a partial hibernation of the kernel and drivers, so every boot starts from a clean state."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+notes = "Cold boots take a few seconds longer. It fixes problems from drivers and devices carried over between boots; it doesn't make games faster. Holding Shift while clicking Shut down does the same thing once."
+sources = [
+  { guide = "amitxv", ref = "README 6.16 Fast Startup, Standby and Hibernate; registry option 'disable fast startup'" },
+  { guide = "calypto", ref = "Windows 10 Specific (disable fast startup)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (disable fast boot)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power'
+name = "HiberbootEnabled"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "power.disable_hibernation"
+name = "Disable hibernation"
+category = "power"
+description = "Turns hibernation off and deletes hiberfil.sys, which frees disk space roughly the size of a large part of your RAM. It also turns off Fast Startup."
+risk = "safe"
+evidence = "measured"
+requires_reboot = true
+notes = "You lose the Hibernate option, which matters on laptops. No effect on in-game performance; the gain is disk space and simpler shutdowns."
+sources = [
+  { guide = "amitxv", ref = "README 11.21 Hibernation" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (disable hibernate)" },
+  { guide = "microsoft", ref = "powercfg /hibernate" },
+]
+
+[[tweak.action]]
+kind = "command"
+program = "powercfg"
+apply = ["/hibernate", "off"]
+revert = ["/hibernate", "on"]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\Power'
+name = "HibernateEnabledDefault"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "power.disable_usb_selective_suspend"
+name = "Disable USB selective suspend"
+category = "power"
+description = "Stops Windows from putting idle USB devices into a low-power state. This avoids the short wake-up delay and the dropouts some mice, keyboards, audio interfaces and controllers have after being idle."
+risk = "safe"
+evidence = "plausible"
+notes = "Only changes the setting for when plugged in (AC). Uses slightly more power. FR33THY also sets the hub selective suspend timeout to 0; with selective suspend off that setting has no effect, so it is left alone."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (usb selective suspend setting disabled)" },
+  { guide = "calypto", ref = "Device Manager (disable power management for USB root hubs)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "2a737441-1930-4402-8d77-b2bebba308a3"
+setting = "48e6b7a6-50f5-4782-a5d4-53bb8f07e226"
+ac = 0
+
+[[tweak]]
+id = "power.disable_usb3_link_power_management"
+name = "Disable USB 3 link power management"
+category = "power"
+description = "Keeps USB 3 links fully awake instead of letting them drop into low-power link states (U1/U2) between transfers."
+risk = "safe"
+evidence = "plausible"
+notes = "Plugged-in (AC) setting only. The setting is hidden in the Power Options UI by default. Small extra power use."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (usb 3 link power management off)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "2a737441-1930-4402-8d77-b2bebba308a3"
+setting = "d4e98f31-5ffe-4ce1-be31-1b38b384c009"
+ac = 0
+
+[[tweak]]
+id = "power.disable_pcie_aspm"
+name = "Disable PCI Express link state power management"
+category = "power"
+description = "Turns off ASPM for PCIe devices (GPU, NVMe, network cards) in the active plan, so links don't drop into power-saving states that take time to leave."
+risk = "moderate"
+evidence = "plausible"
+notes = "Plugged-in (AC) setting only. Raises idle power and temperature a little. If ASPM is forced in the BIOS, the BIOS setting wins; see bios.disable_power_saving_features."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (pci express link state power management off)" },
+  { guide = "amitxv", ref = "README 6.12 Power-Saving (ASPM)" },
+  { guide = "calypto", ref = "Storage (ASPM disabled for optimal SSD response)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "501a4d13-42af-4429-9fd1-a8218c268e20"
+setting = "ee12f906-d277-404b-b6da-e5fa1a576df5"
+ac = 0
+
+[[tweak]]
+id = "power.min_processor_state_100"
+name = "Set minimum processor state to 100%"
+category = "power"
+description = "Tells Windows to always request the CPU's highest performance state, even when idle, instead of letting clocks drop."
+risk = "moderate"
+evidence = "disputed"
+notes = "Raises idle power and heat. On modern CPUs that manage their own clocks (Intel Speed Shift, AMD CPPC), the effect is small, and holding high clocks can lower boost headroom on hot or power-limited systems. Plugged-in (AC) setting only."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (minimum processor state 100%)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "54533251-82be-4824-96c1-47b60b740d00"
+setting = "893dee8e-2bef-41e0-89c6-b55d0929964c"
+ac = 100
+
+[[tweak]]
+id = "power.max_processor_state_100"
+name = "Set maximum processor state to 100%"
+category = "power"
+description = "Makes sure the active plan lets the CPU reach full speed."
+risk = "safe"
+evidence = "placebo"
+notes = "Every built-in plan already uses 100% when plugged in, so this only matters if something lowered it. Listed because FR33THY's power plan script sets it."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (maximum processor state 100%)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "54533251-82be-4824-96c1-47b60b740d00"
+setting = "bc5038f7-23e0-4960-96da-33abaf5935ec"
+ac = 100
+
+[[tweak]]
+id = "power.disable_core_parking"
+name = "Disable CPU core parking"
+category = "power"
+description = "Sets the minimum and maximum number of unparked cores to 100%, so Windows keeps every core available instead of parking idle ones."
+risk = "moderate"
+evidence = "disputed"
+notes = "The Ultimate and High Performance plans already keep all cores unparked on most desktops. On AMD dual-CCD X3D CPUs (e.g. 7950X3D, 9950X3D), the AMD driver parks the non-cache CCD to keep games on the V-Cache cores, and unparking can lower game performance. Plugged-in (AC) setting only."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (unpark cpu cores)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "54533251-82be-4824-96c1-47b60b740d00"
+setting = "0cc5b647-c1df-4637-891a-dec35c318583"
+ac = 100
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "54533251-82be-4824-96c1-47b60b740d00"
+setting = "ea062031-0e34-4ff1-9b6d-eb1059334028"
+ac = 100
+
+[[tweak]]
+id = "power.active_cooling_policy"
+name = "Set system cooling policy to Active"
+category = "power"
+description = "Tells Windows to speed up fans before slowing the CPU when the system gets hot."
+risk = "safe"
+evidence = "placebo"
+notes = "Active is already the default when plugged in, and most desktop fans are run by the motherboard firmware, not this setting. It only matters on some laptops."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (system cooling policy active)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "54533251-82be-4824-96c1-47b60b740d00"
+setting = "94d3a615-a899-4ac5-ae2b-e4d8f634367f"
+ac = 1
+
+[[tweak]]
+id = "power.disable_cpu_idle_states"
+name = "Disable CPU idle states"
+category = "power"
+description = "Stops the CPU from entering idle (C) states, so it never has to wake from a deep sleep state before running new work."
+risk = "advanced"
+evidence = "disputed"
+notes = "The CPU runs hot and draws much more power at idle, and Task Manager shows 100% CPU. Single-core boost (Turbo Boost, Precision Boost/PBO) usually needs idle cores, so this often lowers peak clocks. Guides advise against it with SMT/Hyper-Threading on. Microsoft lists it for soft real-time devices, not desktops. Benchmark before keeping it."
+sources = [
+  { guide = "calypto", ref = "Disable processor idle states" },
+  { guide = "amitxv", ref = "README 11.49 CPU Idle States" },
+  { guide = "microsoft", ref = "Soft real-time device guidance (Windows IoT Enterprise)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "54533251-82be-4824-96c1-47b60b740d00"
+setting = "5d76a2ca-e8c0-402f-a133-2158492d58ad"
+ac = 1
+
+[[tweak]]
+id = "power.never_sleep"
+name = "Never sleep or hibernate automatically"
+category = "power"
+description = "Sets the sleep and hibernate timers to never and turns hybrid sleep off, so the PC doesn't go to sleep on its own."
+risk = "safe"
+evidence = "measured"
+notes = "A preference, not a speed-up. The PC will use power while idle until you shut it down. Plugged-in (AC) settings only."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (sleep after, hybrid sleep, hibernate after)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "238c9fa8-0aad-41ed-83f4-97be242c8f20"
+setting = "29f6c1db-86da-48c5-9fdb-f2b67b1f44da"
+ac = 0
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "238c9fa8-0aad-41ed-83f4-97be242c8f20"
+setting = "94ac6d29-73ce-41a6-809f-6363ba21b47e"
+ac = 0
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "238c9fa8-0aad-41ed-83f4-97be242c8f20"
+setting = "9d7815a6-7ee4-497e-8888-515a05f02364"
+ac = 0
+
+[[tweak]]
+id = "power.disable_wake_timers"
+name = "Disable wake timers"
+category = "power"
+description = "Stops scheduled tasks and programs from waking the PC from sleep."
+risk = "safe"
+evidence = "measured"
+notes = "Maintenance and update tasks that would have woken the PC run later, when you next use it, which can cause a busy spell right after you sit down."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (allow wake timers disable)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "238c9fa8-0aad-41ed-83f4-97be242c8f20"
+setting = "bd3b718a-0680-4d9d-8ab2-e1d2b4ac806d"
+ac = 0
+
+[[tweak]]
+id = "power.never_turn_off_disks"
+name = "Never turn off hard disks"
+category = "power"
+description = "Sets 'Turn off hard disk after' to never, so spinning drives don't spin down and then stall the next program that reads from them."
+risk = "safe"
+evidence = "plausible"
+notes = "Only matters for HDDs; SSDs and NVMe drives manage their own power states and aren't affected. Plugged-in (AC) setting only."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (turn off hard disk after 0)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "0012ee47-9041-4b5d-9b77-535fba8b1442"
+setting = "6738e2c4-e8a5-4a42-b16a-e040e769756e"
+ac = 0
+
+[[tweak]]
+id = "power.wifi_max_performance"
+name = "Set wireless adapter to maximum performance"
+category = "power"
+description = "Stops Wi-Fi power-save mode, where the adapter sleeps between beacons and can add latency spikes."
+risk = "safe"
+evidence = "plausible"
+notes = "Plugged-in (AC) setting only. Some Wi-Fi drivers ignore this setting and use their own power options instead. Wired Ethernet is still the better fix for latency."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (wireless adapter maximum performance)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "19cbb8fa-5279-450e-9fac-8a3d5fedd0c1"
+setting = "12bbebe6-58d6-4636-95bb-3217ef867c1a"
+ac = 0
+
+[[tweak]]
+id = "power.disable_adaptive_brightness"
+name = "Disable adaptive brightness"
+category = "power"
+description = "Stops the screen brightness from changing on its own with ambient light."
+risk = "safe"
+evidence = "measured"
+notes = "A comfort setting with no performance effect. Only does anything on devices with a light sensor (mostly laptops and tablets)."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (enable adaptive brightness off)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "7516b95f-f776-4464-8c53-06167f40cc99"
+setting = "fbd9aa66-9553-4097-ba44-ed6e9d65eab8"
+ac = 0
+
+[[tweak]]
+id = "power.display_off_after_10_minutes"
+name = "Turn the display off after 10 minutes"
+category = "power"
+description = "Sets the plan to turn the display off after 10 minutes of inactivity, which helps protect OLED panels from burn-in."
+risk = "safe"
+evidence = "measured"
+notes = "A screen-care preference, not a speed-up. FR33THY also adds power-request overrides so Chrome and Discord can't keep the screen on; Leantune doesn't change that."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (turn off display after 10 min - oled protection)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "7516b95f-f776-4464-8c53-06167f40cc99"
+setting = "3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e"
+ac = 600
+
+[[tweak]]
+id = "power.pause_desktop_slideshow"
+name = "Pause desktop background slideshow"
+category = "power"
+description = "Sets the plan's desktop slideshow option to paused, so a slideshow wallpaper doesn't keep changing images."
+risk = "safe"
+evidence = "placebo"
+notes = "Does nothing unless you use a slideshow wallpaper, and changing wallpaper every few minutes costs almost nothing anyway."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (desktop background slide show paused)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "0d7dbae2-4294-402a-ba8e-26777e8488cd"
+setting = "309dce9b-bef4-4119-9921-a851fb12f0f4"
+ac = 1
+
+[[tweak]]
+id = "power.video_playback_quality"
+name = "Favor video quality over power savings"
+category = "power"
+description = "Tells Windows to favor video playback quality over saving power and to optimize for quality when playing video."
+risk = "safe"
+evidence = "placebo"
+notes = "These are already the defaults when plugged in on the High and Ultimate plans; it only changes anything on a battery-focused plan."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (video playback quality bias, when playing video)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "9596fb26-9850-41fd-ac3e-f7c3c00afd4b"
+setting = "10778347-1370-4ee0-8bbd-33bdacaade49"
+ac = 1
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "9596fb26-9850-41fd-ac3e-f7c3c00afd4b"
+setting = "34c7b99f-9a6d-4b3c-8dc7-b6693b78cef4"
+ac = 0
+
+[[tweak]]
+id = "power.intel_graphics_max_performance"
+name = "Intel graphics power plan: maximum performance"
+category = "power"
+description = "Sets the Intel integrated graphics power option in the active plan to maximum performance."
+risk = "safe"
+evidence = "plausible"
+notes = "Only exists on systems with an Intel iGPU driver installed; elsewhere applying it fails harmlessly. Mostly relevant to laptops."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (intel graphics power plan maximum performance)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "44f3beca-a7c0-460e-9df2-bb8b99e0cba6"
+setting = "3619c3f2-afb2-4afc-b0e9-e7fef372de36"
+ac = 2
+
+[[tweak]]
+id = "power.amd_power_slider_best_performance"
+name = "AMD power slider: best performance"
+category = "power"
+description = "Sets the AMD power slider overlay in the active plan to its best-performance position."
+risk = "safe"
+evidence = "plausible"
+notes = "Only exists on some AMD systems with the AMD chipset/power driver installed, mainly laptops; elsewhere applying it fails harmlessly."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (amd power slider overlay best performance)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "c763b4ec-0e50-4b6b-9bed-2b92a6ee884e"
+setting = "7ec1751b-60ed-4588-afb5-9819d3d77d90"
+ac = 3
+
+[[tweak]]
+id = "power.ati_powerplay_max_performance"
+name = "ATI PowerPlay: maximize performance"
+category = "power"
+description = "Sets the legacy ATI PowerPlay option in the active plan to maximize performance."
+risk = "safe"
+evidence = "placebo"
+notes = "Only exists with older AMD/ATI graphics drivers; current Radeon drivers manage clocks themselves. Elsewhere applying it fails harmlessly."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (ati powerplay settings maximize performance)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "f693fb01-e858-4f00-b20f-f30e12ac06d6"
+setting = "191f65b5-d45c-4a4f-8aae-1ab8bfd980e6"
+ac = 1
+
+[[tweak]]
+id = "power.switchable_graphics_max_performance"
+name = "Switchable graphics: maximize performance"
+category = "power"
+description = "Sets the switchable dynamic graphics option in the active plan to maximize performance, so hybrid-graphics laptops prefer the faster GPU."
+risk = "safe"
+evidence = "plausible"
+notes = "Only exists on hybrid-graphics laptops with the right drivers; elsewhere applying it fails harmlessly. Raises battery drain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (switchable dynamic graphics maximize performance)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "e276e160-7cb0-43c6-b20b-73f5dce39954"
+setting = "a1662ab2-9d34-4e53-ba8b-2639b9e20857"
+ac = 3
+
+[[tweak]]
+id = "power.disable_battery_warnings_and_actions"
+name = "Disable low-battery warnings and actions"
+category = "power"
+description = "Sets low, reserve and critical battery levels to 0%, turns their notifications off and makes the low and critical battery actions do nothing."
+risk = "advanced"
+evidence = "placebo"
+notes = "No performance effect. On a laptop, the PC will run until the battery is empty and then lose power without warning, so unsaved work is lost. Pointless on desktops."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (battery)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "e73a048d-bf27-4f12-9731-8b2076e8891f"
+setting = "5dbb7c9f-38e9-40d2-9749-4f8a0e9f640f"
+ac = 0
+dc = 0
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "e73a048d-bf27-4f12-9731-8b2076e8891f"
+setting = "637ea02f-bbcb-4015-8e2c-a1c7b9c0b546"
+ac = 0
+dc = 0
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "e73a048d-bf27-4f12-9731-8b2076e8891f"
+setting = "8183ba9a-e910-48da-8769-14ae6dc1170a"
+ac = 0
+dc = 0
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "e73a048d-bf27-4f12-9731-8b2076e8891f"
+setting = "9a66d8d7-4ff7-4ef9-b5a2-5a326ca2a469"
+ac = 0
+dc = 0
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "e73a048d-bf27-4f12-9731-8b2076e8891f"
+setting = "bcded951-187b-4d05-bccc-f7e51960c258"
+ac = 0
+dc = 0
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "e73a048d-bf27-4f12-9731-8b2076e8891f"
+setting = "d8742dcb-3e6a-4b3c-b3fe-374623cdcf06"
+ac = 0
+dc = 0
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "e73a048d-bf27-4f12-9731-8b2076e8891f"
+setting = "f3c5027d-cd16-4930-aa6b-90db844a8f00"
+ac = 0
+dc = 0
+
+[[tweak]]
+id = "power.never_auto_battery_saver"
+name = "Never turn on battery saver automatically"
+category = "power"
+description = "Stops battery saver from switching on by itself and keeps it from dimming the screen."
+risk = "moderate"
+evidence = "placebo"
+notes = "No effect on desktops. On laptops, battery life is shorter because power saving never kicks in."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (immersive control panel battery saver)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "de830923-a562-41af-a086-e3a2c6bad2da"
+setting = "e69653ca-cf7f-4f05-aa73-cb833fa90ad4"
+ac = 0
+dc = 0
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "de830923-a562-41af-a086-e3a2c6bad2da"
+setting = "13d09884-f74e-474a-a852-b6bde8ad03a8"
+ac = 100
+dc = 100
+
+[[tweak]]
+id = "power.start_power_button_shuts_down"
+name = "Make the Start menu power button shut down"
+category = "power"
+description = "Sets the Start menu power button action in the active plan to shut down."
+risk = "safe"
+evidence = "measured"
+notes = "A preference with no performance effect."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (start menu power button shut down)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "4f971e89-eebd-4455-a8de-9e59040e7347"
+setting = "a7066653-8d6c-40a8-910e-a1f54b84c7e5"
+ac = 2
+dc = 2
+
+[[tweak]]
+id = "power.hide_sleep_and_lock_in_power_menu"
+name = "Hide Sleep and Lock in the power menu"
+category = "power"
+description = "Removes the Sleep and Lock entries from the Start menu power menu, for people who only ever shut down."
+risk = "safe"
+evidence = "measured"
+notes = "A preference with no performance effect. Win+L still locks the PC."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (disable lock, disable sleep); WinSux reg.reg" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FlyoutMenuSettings'
+name = "ShowSleepOption"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FlyoutMenuSettings'
+name = "ShowLockOption"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "power.no_sign_in_after_wake"
+name = "Don't require sign-in after waking"
+category = "power"
+description = "Stops Windows from asking for your password when the PC wakes from sleep or the display turns back on."
+risk = "security"
+evidence = "measured"
+notes = "Anyone with physical access can use the PC after it wakes. No performance effect."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (disable if you've been away sign in again)" },
+]
+
+[[tweak.action]]
+kind = "powercfg_setting"
+subgroup = "fea3413e-7e05-4911-9a71-700331f1c294"
+setting = "0e796bdb-100d-47d6-a2d5-f7d2daa51f51"
+ac = 0
+dc = 0

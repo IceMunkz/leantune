@@ -1,0 +1,318 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { inTauri, onProfileEvents } from "./lib/api";
+  import Icon, { type IconName } from "./lib/components/Icon.svelte";
+  import ReviewDialog from "./lib/components/ReviewDialog.svelte";
+  import Toasts from "./lib/components/Toasts.svelte";
+  import { manualDoneCount } from "./lib/manual.svelte";
+  import { app, go, isManual, loadAll, nav, toast, type Page } from "./lib/state.svelte";
+  import Cleanup from "./pages/Cleanup.svelte";
+  import Gpu from "./pages/Gpu.svelte";
+  import History from "./pages/History.svelte";
+  import Manual from "./pages/Manual.svelte";
+  import Overview from "./pages/Overview.svelte";
+  import Profiles from "./pages/Profiles.svelte";
+  import Settings from "./pages/Settings.svelte";
+  import Tweaks from "./pages/Tweaks.svelte";
+
+  const NAV: { page: Page; label: string; icon: IconName }[] = [
+    { page: "overview", label: "Overview", icon: "overview" },
+    { page: "tweaks", label: "Tweaks", icon: "tweaks" },
+    { page: "manual", label: "Manual steps", icon: "manual" },
+    { page: "cleanup", label: "Cleanup", icon: "cleanup" },
+    { page: "profiles", label: "Game profiles", icon: "profiles" },
+    { page: "gpu", label: "GPU", icon: "gpu" },
+    { page: "history", label: "History", icon: "history" },
+    { page: "settings", label: "Settings & about", icon: "settings" },
+  ];
+
+  let main: HTMLElement | undefined = $state();
+
+  let counts = $derived.by(() => {
+    const tweaks = app.catalog?.tweaks ?? [];
+    const auto = tweaks.filter((t) => !isManual(t));
+    const manual = tweaks.filter(isManual);
+    return {
+      tweaks: `${auto.filter((t) => app.status[t.id] === "applied").length}/${auto.length}`,
+      manual: `${manualDoneCount(manual.map((t) => t.id))}/${manual.length}`,
+      history: app.history.length ? String(app.history.length) : "",
+    } as Partial<Record<Page, string>>;
+  });
+
+  function navigate(p: Page) {
+    go(p);
+    main?.focus({ preventScroll: true });
+  }
+
+  // Start every page at the top, however it was reached (sidebar, shortcut, hash).
+  $effect(() => {
+    void nav.page;
+    main?.scrollTo({ top: 0 });
+  });
+
+  onMount(() => {
+    loadAll();
+    let unlisten = () => {};
+    onProfileEvents({
+      activated: (p) => {
+        app.activeProfiles = [...app.activeProfiles.filter((x) => x.profile_id !== p.profile_id), p];
+        toast("info", `Game profile active: ${p.name}`);
+      },
+      deactivated: (p) => {
+        const name = app.activeProfiles.find((x) => x.profile_id === p.profile_id)?.name ?? "Game profile";
+        app.activeProfiles = app.activeProfiles.filter((x) => x.profile_id !== p.profile_id);
+        toast("info", `${name} ended; its changes were undone`);
+      },
+    }).then((u) => (unlisten = u));
+    return () => unlisten();
+  });
+</script>
+
+<a class="skip" href="#main" onclick={(e) => { e.preventDefault(); main?.focus(); }}>Skip to content</a>
+
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4" />
+        <path d="M7 16.5h10M7 12.5h7M7 8.5h4" stroke="var(--accent-text)" stroke-width="1.8" stroke-linecap="round" />
+      </svg>
+      <span class="name">Leantune</span>
+    </div>
+
+    <nav aria-label="Main">
+      <ul>
+        {#each NAV as item (item.page)}
+          <li>
+            <a
+              href="#/{item.page}"
+              class:active={nav.page === item.page}
+              aria-current={nav.page === item.page ? "page" : undefined}
+              title={item.label}
+              onclick={(e) => {
+                e.preventDefault();
+                navigate(item.page);
+              }}
+            >
+              <Icon name={item.icon} />
+              <span class="label">{item.label}</span>
+              {#if app.ready && counts[item.page]}<span class="count num">{counts[item.page]}</span>{/if}
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </nav>
+
+    <div class="side-foot">
+      {#each app.activeProfiles as p (p.profile_id)}
+        <div class="pill active-profile" title="Game profile running"><span class="live"></span>{p.name}</div>
+      {/each}
+      {#if !inTauri}
+        <div class="pill" title="Running in a normal browser. No real system is read or changed.">Preview, mock data</div>
+      {/if}
+      {#if app.system}
+        <div class="foot-line faint small">
+          v{app.system.app_version}
+          {#if !app.system.is_admin}· <span class="warn-text">not elevated</span>{/if}
+        </div>
+      {/if}
+    </div>
+  </aside>
+
+  <main id="main" bind:this={main} tabindex="-1">
+    {#if app.loadError}
+      <div class="page">
+        <div class="callout danger" role="alert">
+          <Icon name="alert" />
+          <div class="stack" style="gap:8px">
+            <div><strong>Leantune couldn't load its data.</strong> {app.loadError}</div>
+            <div><button class="btn sm" onclick={loadAll}>Try again</button></div>
+          </div>
+        </div>
+      </div>
+    {:else if !app.ready}
+      <div class="page loading muted" role="status"><span class="spinner"></span> Loading...</div>
+    {:else if nav.page === "overview"}
+      <Overview />
+    {:else if nav.page === "tweaks"}
+      <Tweaks />
+    {:else if nav.page === "manual"}
+      <Manual />
+    {:else if nav.page === "cleanup"}
+      <Cleanup />
+    {:else if nav.page === "profiles"}
+      <Profiles />
+    {:else if nav.page === "gpu"}
+      <Gpu />
+    {:else if nav.page === "history"}
+      <History />
+    {:else if nav.page === "settings"}
+      <Settings />
+    {/if}
+  </main>
+</div>
+
+<ReviewDialog />
+<Toasts />
+
+<style>
+  .skip {
+    position: fixed;
+    left: 8px;
+    top: -40px;
+    z-index: 100;
+    padding: 6px 10px;
+    background: var(--accent);
+    color: var(--on-accent);
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .skip:focus {
+    top: 8px;
+  }
+  .shell {
+    display: grid;
+    grid-template-columns: 212px minmax(0, 1fr);
+    height: 100vh;
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-side);
+    border-right: 1px solid var(--border);
+    min-height: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 16px 16px 14px;
+  }
+  .brand .name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.1px;
+  }
+  nav {
+    flex: 1;
+    overflow: auto;
+    padding: 2px 8px;
+  }
+  nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  nav a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
+    color: var(--text-2);
+    text-decoration: none;
+    position: relative;
+  }
+  nav a:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+  nav a.active {
+    background: var(--surface-3);
+    color: var(--text);
+  }
+  nav a.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+  nav a.active :global(svg) {
+    color: var(--accent-text);
+  }
+  .label {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .count {
+    font-size: 11px;
+    color: var(--faint);
+  }
+  .side-foot {
+    padding: 10px 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-top: 1px solid var(--border);
+  }
+  .pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .active-profile {
+    border-style: solid;
+    border-color: rgba(92, 184, 131, 0.4);
+    color: #8fd3aa;
+  }
+  .live {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ok);
+  }
+  .foot-line {
+    padding: 0 2px;
+  }
+  .warn-text {
+    color: var(--warn);
+  }
+  main {
+    overflow: auto;
+    min-height: 0;
+    outline: none;
+    position: relative;
+  }
+  .loading {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  @media (max-width: 760px) {
+    .shell {
+      grid-template-columns: 56px minmax(0, 1fr);
+    }
+    .brand .name,
+    .label,
+    .count,
+    .side-foot {
+      display: none;
+    }
+    .brand {
+      justify-content: center;
+      padding: 14px 0;
+    }
+    nav a {
+      justify-content: center;
+      padding: 0;
+    }
+  }
+</style>

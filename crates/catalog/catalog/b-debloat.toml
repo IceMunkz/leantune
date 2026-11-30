@@ -1,0 +1,871 @@
+# catalog-b: debloat
+# Widgets, OEM auto-installers, OneDrive, Edge and built-in Store apps.
+#
+# Store app removal (appx_remove) is the one thing Leantune cannot undo: the
+# app has to be reinstalled from the Microsoft Store. None of these are
+# recommended. amitxv's advice applies: only remove what you don't use, and
+# keep Microsoft Store, App Installer (winget), Photos, Notepad, codecs and
+# system components.
+
+[[tweak]]
+id = "debloat.disable_widgets"
+name = "Disable Widgets (News and interests)"
+category = "debloat"
+description = "Turns off the Windows 11 Widgets board and the Windows 10 'News and interests' taskbar feed, so their WebView processes don't run in the background and the taskbar weather button goes away."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+requires_reboot = true
+min_build = 19041
+notes = "amitxv also lists the widgets board as an attack surface. The Widgets app stays installed and can be turned back on by undoing this."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable widgets)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/8 Widgets; 6 Windows/1 Start Menu Taskbar (remove news and interests)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Dsh'
+name = "AllowNewsAndInterests"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\PolicyManager\default\NewsAndInterests\AllowNewsAndInterests'
+name = "value"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Feeds'
+name = "EnableFeeds"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "debloat.disable_wpbt"
+name = "Block firmware-installed software (WPBT)"
+category = "debloat"
+description = "Stops Windows running programs that the motherboard firmware injects at boot through the Windows Platform Binary Table, which PC makers use to auto-install their utilities (e.g. Armoury Crate, vendor driver installers) even on a clean install."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Laptop anti-theft and recovery software that relies on WPBT (e.g. Absolute/Computrace) stops working. You can also turn off the vendor's auto-install option in the BIOS."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable windows platform binary table)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager'
+name = "DisableWpbtExecution"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "debloat.uninstall_onedrive"
+name = "Uninstall OneDrive"
+category = "debloat"
+description = "Uninstalls the OneDrive sync client, which starts with Windows and keeps syncing in the background. You can still use OneDrive in a browser."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+manual_steps = """
+1. Make sure everything you need is downloaded locally: in File Explorer right-click the OneDrive folder > 'Always keep on this device', and wait for sync to finish. If 'Backup' (folder backup) is on, turn it off first so Desktop/Documents/Pictures move back to your PC.
+2. Settings > Apps > Installed apps > Microsoft OneDrive > Uninstall. (amitxv's equivalent: run OneDriveSetup.exe /uninstall from System32 or SysWOW64, then remove its File Explorer sidebar entry.)
+3. If Microsoft 365 is installed, a second per-machine copy may exist under Program Files; FR33THY's script uninstalls that too with its own OneDriveSetup.exe /uninstall /allusers.
+To undo, reinstall OneDrive from microsoft.com or run OneDriveSetup.exe from C:\\Windows\\System32."""
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (removing OneDrive)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (uninstall onedrive)" },
+]
+
+[[tweak]]
+id = "debloat.disable_edge_background"
+name = "Stop Microsoft Edge running in the background"
+category = "debloat"
+description = "Keeps Microsoft Edge (and the WebView2 runtime that other apps need) installed, but stops it preloading at startup and running after you close it."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+manual_steps = """
+1. Open Edge > Settings > System and performance. Turn off 'Startup boost' and 'Continue running background extensions and apps when Microsoft Edge is closed'.
+2. Optionally set another browser as default in Settings > Apps > Default apps.
+3. amitxv goes further: use Sysinternals Autoruns, search 'edge' and untick every entry, and delete leftover Edge shortcuts. FR33THY sets the same two options as policies (BackgroundModeEnabled = 0, StartupBoostEnabled = 0 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge) and removes Edge's update services and tasks (see the Services tweak 'Disable Microsoft Edge update services', which is a security trade-off).
+Don't uninstall Edge WebView2: many apps (including Leantune) need it."""
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (disabling Chromium Microsoft Edge)" },
+  { guide = "fr33thy", ref = "Ultimate: 3 Setup/10 Edge Settings; 6 Windows/20 Edge & WebView" },
+]
+
+[[tweak]]
+id = "debloat.remove_remaining_store_apps"
+name = "Review and remove remaining Store apps"
+category = "debloat"
+description = "Go through every installed Store app and remove the ones you don't use, checking first which ones actually run in the background."
+risk = "advanced"
+evidence = "disputed"
+recommended = false
+manual_steps = """
+1. Check what actually runs: amitxv recommends Process Explorer sorted by 'Cycles Delta' or 'Context Switch Delta'; apps that never run cost only disk space.
+2. Remove unwanted apps from Settings > Apps > Installed apps, or with amitxv's AppxPackagesManager for system-wide Appx packages.
+3. Always keep: Microsoft Store, App Installer (winget), Store Purchase App, Photos, Notepad, Paint, image/video extensions (HEIF, HEVC, AV1, VP9, WebP, Raw, MPEG-2, Web Media), Windows Security, Start/Shell experience hosts, the Settings app (immersivecontrolpanel), CBS/Client components and your GPU control panel. FR33THY's script keeps the same list because removing them breaks File Explorer, Start, the taskbar or Settings.
+4. FR33THY's script ('6 Windows/13 Bloatware') removes every other app for all users in one step, plus optional capabilities and features; it cannot be undone except by reinstalling apps one by one ('install all uwp apps' re-registers what is still on disk). Leantune instead offers the common apps as individual tweaks in this category.
+5. If you removed the Microsoft Store by mistake, run 'wsreset -i' to reinstall it."""
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware; 14-18 Bloatware checks" },
+]
+
+[[tweak]]
+id = "debloat.remove_news"
+name = "Remove Microsoft News"
+category = "debloat"
+description = "Removes the Microsoft News (Microsoft Start) app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.BingNews"
+
+[[tweak]]
+id = "debloat.remove_weather"
+name = "Remove Weather"
+category = "debloat"
+description = "Removes the MSN Weather app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "The Widgets board and lock screen weather may still show weather from the web. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.BingWeather"
+
+[[tweak]]
+id = "debloat.remove_bing_search"
+name = "Remove the Bing Search app"
+category = "debloat"
+description = "Removes the standalone Bing Search app that some builds install."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+min_build = 22621
+notes = "Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.BingSearch"
+
+[[tweak]]
+id = "debloat.remove_get_help"
+name = "Remove Get Help"
+category = "debloat"
+description = "Removes the Get Help support app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "On Windows 11 some troubleshooters and 'Get help' links open this app and will do nothing once it is gone. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.GetHelp"
+
+[[tweak]]
+id = "debloat.remove_tips"
+name = "Remove Tips"
+category = "debloat"
+description = "Removes the Tips (Get Started) app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.Getstarted"
+
+[[tweak]]
+id = "debloat.remove_office_hub"
+name = "Remove the Microsoft 365 (Office) hub app"
+category = "debloat"
+description = "Removes the Microsoft 365 / Office hub app that advertises Office subscriptions. Installed Office programs are not affected."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.MicrosoftOfficeHub"
+
+[[tweak]]
+id = "debloat.remove_solitaire"
+name = "Remove Microsoft Solitaire Collection"
+category = "debloat"
+description = "Removes the ad-supported Solitaire Collection game."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.MicrosoftSolitaireCollection"
+
+[[tweak]]
+id = "debloat.remove_people"
+name = "Remove People"
+category = "debloat"
+description = "Removes the People (contacts) app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Mail and Calendar use it for contacts. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.People"
+
+[[tweak]]
+id = "debloat.remove_power_automate"
+name = "Remove Power Automate"
+category = "debloat"
+description = "Removes Power Automate for desktop."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.PowerAutomateDesktop"
+
+[[tweak]]
+id = "debloat.remove_todo"
+name = "Remove Microsoft To Do"
+category = "debloat"
+description = "Removes the Microsoft To Do app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.Todos"
+
+[[tweak]]
+id = "debloat.remove_clock"
+name = "Remove Clock (Alarms & Clock)"
+category = "debloat"
+description = "Removes the Clock app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "You lose alarms, timers, the stopwatch and Focus sessions. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.WindowsAlarms"
+
+[[tweak]]
+id = "debloat.remove_feedback_hub"
+name = "Remove Feedback Hub"
+category = "debloat"
+description = "Removes the Feedback Hub app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Windows Insiders (such as 26xxx Dev/Canary builds) need Feedback Hub to report problems. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.WindowsFeedbackHub"
+
+[[tweak]]
+id = "debloat.remove_maps"
+name = "Remove Maps"
+category = "debloat"
+description = "Removes the Windows Maps app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.WindowsMaps"
+
+[[tweak]]
+id = "debloat.remove_sound_recorder"
+name = "Remove Sound Recorder"
+category = "debloat"
+description = "Removes the Sound Recorder app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.WindowsSoundRecorder"
+
+[[tweak]]
+id = "debloat.remove_media_player"
+name = "Remove Media Player (Groove Music)"
+category = "debloat"
+description = "Removes the Media Player app (formerly Groove Music)."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Audio files then need another player; amitxv suggests mpv, MPC-HC or VLC. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.ZuneMusic"
+
+[[tweak]]
+id = "debloat.remove_films_tv"
+name = "Remove Films & TV"
+category = "debloat"
+description = "Removes the Films & TV (Movies & TV) app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Video files then need another player. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.ZuneVideo"
+
+[[tweak]]
+id = "debloat.remove_phone_link"
+name = "Remove Phone Link"
+category = "debloat"
+description = "Removes Phone Link and its cross-device helper, which keep running in the background to talk to a paired phone."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "You lose phone notifications, texts, calls and photos on the PC, and the phone panel in Start. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.YourPhone"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "MicrosoftWindows.CrossDevice"
+
+[[tweak]]
+id = "debloat.remove_cortana"
+name = "Remove Cortana (Windows 10)"
+category = "debloat"
+description = "Removes the Cortana app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Cortana has been retired; on current Windows 11 it's usually already gone. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.549981C3F5F10"
+
+[[tweak]]
+id = "debloat.remove_clipchamp"
+name = "Remove Clipchamp"
+category = "debloat"
+description = "Removes the Clipchamp video editor."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Clipchamp.Clipchamp"
+
+[[tweak]]
+id = "debloat.remove_quick_assist"
+name = "Remove Quick Assist"
+category = "debloat"
+description = "Removes Quick Assist, the app that lets someone view or control your PC remotely to help you."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Also removes a common tool used in tech-support scams. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "MicrosoftCorporationII.QuickAssist"
+
+[[tweak]]
+id = "debloat.remove_family"
+name = "Remove Microsoft Family"
+category = "debloat"
+description = "Removes the Microsoft Family Safety app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "MicrosoftCorporationII.MicrosoftFamily"
+
+[[tweak]]
+id = "debloat.remove_outlook_new"
+name = "Remove Outlook (new)"
+category = "debloat"
+description = "Removes the new Outlook for Windows app. Classic Outlook from Microsoft 365 is a separate program and is not affected."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.OutlookForWindows"
+
+[[tweak]]
+id = "debloat.remove_mail_calendar"
+name = "Remove Mail and Calendar"
+category = "debloat"
+description = "Removes the retired Mail and Calendar apps."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Microsoft retired these apps in 2024. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "microsoft.windowscommunicationsapps"
+
+[[tweak]]
+id = "debloat.remove_copilot_app"
+name = "Remove the Copilot app"
+category = "debloat"
+description = "Removes the Microsoft Copilot app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Pair with the privacy tweak 'Disable Copilot, Recall and built-in AI features' so it isn't offered again. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.Copilot"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.Windows.Copilot"
+
+[[tweak]]
+id = "debloat.remove_dev_home"
+name = "Remove Dev Home"
+category = "debloat"
+description = "Removes the Dev Home app, which Microsoft has discontinued."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+min_build = 22621
+notes = "Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.Windows.DevHome"
+
+[[tweak]]
+id = "debloat.remove_skype"
+name = "Remove Skype"
+category = "debloat"
+description = "Removes the Skype app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Skype was shut down in 2025. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.SkypeApp"
+
+[[tweak]]
+id = "debloat.remove_edge_game_assist"
+name = "Remove Edge Game Assist"
+category = "debloat"
+description = "Removes the Edge Game Assist overlay component."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+min_build = 22621
+notes = "Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.Edge.GameAssist"
+
+[[tweak]]
+id = "debloat.remove_sticky_notes"
+name = "Remove Sticky Notes"
+category = "debloat"
+description = "Removes the Sticky Notes app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Notes synced to your Microsoft account stay online. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.MicrosoftStickyNotes"
+
+[[tweak]]
+id = "debloat.remove_camera"
+name = "Remove Camera"
+category = "debloat"
+description = "Removes the Windows Camera app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Webcams still work in other apps (Teams, Discord, OBS). Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.WindowsCamera"
+
+[[tweak]]
+id = "debloat.remove_snipping_tool"
+name = "Remove Snipping Tool"
+category = "debloat"
+description = "Removes the Snipping Tool app."
+risk = "advanced"
+evidence = "plausible"
+recommended = false
+notes = "Win+Shift+S and the Print Screen overlay stop working until you install another screenshot tool. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.ScreenSketch"
+
+[[tweak]]
+id = "debloat.remove_windows10_legacy_apps"
+name = "Remove legacy Windows 10 extras"
+category = "debloat"
+description = "Removes old Windows 10 apps: Mixed Reality Portal, 3D Viewer, Paint 3D, Print 3D, OneNote for Windows 10, Wallet, Messaging and Mobile Plans."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+max_build = 19045
+notes = "Classic Paint (mspaint.exe) is a different program and stays. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.MixedReality.Portal"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.Microsoft3DViewer"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.MSPaint"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.Print3D"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.Office.OneNote"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.Wallet"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.Messaging"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.OneConnect"
+
+[[tweak]]
+id = "debloat.remove_xbox_app"
+name = "Remove the Xbox app"
+category = "debloat"
+description = "Removes the Xbox app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Breaks PC Game Pass and installing/launching Xbox app games. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.GamingApp"
+
+[[tweak]]
+id = "debloat.remove_game_bar"
+name = "Remove Xbox Game Bar"
+category = "debloat"
+description = "Removes the Xbox Game Bar overlay apps."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Game Bar recording, performance overlay and 'Remember this is a game' (amitxv uses it to register games for Game Mode) go away; pressing Win+G or a controller's Xbox button may show a 'get an app' prompt. Consider the gaming tweak that just disables Game Bar instead. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.XboxGamingOverlay"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.XboxGameOverlay"
+
+[[tweak]]
+id = "debloat.remove_xbox_identity"
+name = "Remove Xbox sign-in components"
+category = "debloat"
+description = "Removes the Xbox identity provider, speech-to-text overlay and TCUI components."
+risk = "advanced"
+evidence = "plausible"
+recommended = false
+notes = "Breaks Xbox sign-in inside PC games (Minecraft, Forza, Halo, Microsoft Flight Simulator, Sea of Thieves, etc.) and Xbox party chat transcription. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.XboxIdentityProvider"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.XboxSpeechToTextOverlay"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Microsoft.Xbox.TCUI"
+
+[[tweak]]
+id = "debloat.remove_promoted_apps"
+name = "Remove pre-installed promotional apps"
+category = "debloat"
+description = "Removes sponsored games and apps that Windows or the PC maker installs automatically: Candy Crush titles, Bubble Witch, Disney+, Prime Video, TikTok, Facebook and Instagram."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Apps that aren't installed are skipped. Pair with 'Disable suggestions and promoted content' so they don't come back. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "king.com.CandyCrushSaga"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "king.com.CandyCrushSodaSaga"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "king.com.CandyCrushFriends"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "king.com.BubbleWitch3Saga"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Disney.37853FC22B2CE"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "AmazonVideo.PrimeVideo"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "BytedancePte.Ltd.TikTok"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Facebook.Facebook"
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "Facebook.InstagramBeta"
+
+[[tweak]]
+id = "debloat.remove_spotify"
+name = "Remove the pre-installed Spotify app"
+category = "debloat"
+description = "Removes the Spotify Store app that Windows sometimes pre-installs."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Only remove it if you don't use Spotify. Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "SpotifyAB.SpotifyMusic"
+
+[[tweak]]
+id = "debloat.remove_linkedin"
+name = "Remove LinkedIn"
+category = "debloat"
+description = "Removes the LinkedIn app."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Leantune can't undo this: reinstall it from the Microsoft Store (or winget) if you want it back. Removing an app that doesn't run in the background frees disk space but gives no measurable performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (remove UWP apps)" },
+  { guide = "amitxv", ref = "Configure Windows > Handling Bloatware (AppxPackagesManager)" },
+]
+
+[[tweak.action]]
+kind = "appx_remove"
+package = "7EE7776C.LinkedInforWindows"

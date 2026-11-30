@@ -1,0 +1,392 @@
+# catalog-a: cpu. CPU security mitigations, scheduling, timers, interrupts,
+# plus CPU/RAM hardware steps that can't be automated.
+
+[[tweak]]
+id = "cpu.disable_spectre_meltdown_mitigations"
+name = "Disable Spectre and Meltdown mitigations"
+category = "cpu"
+description = "Turns off the Windows mitigations for Spectre variant 2 and Meltdown using the registry override Microsoft documents. These mitigations can slow system calls and context switches on older CPUs."
+risk = "security"
+evidence = "disputed"
+requires_reboot = true
+notes = "This lowers security: malicious code, including JavaScript in a browser, could read memory it shouldn't. On recent CPUs (e.g. AMD Zen 4/Zen 5, recent Intel) the gain is small, and on some CPUs performance gets worse. Meltdown doesn't affect AMD CPUs. Some anti-cheats (e.g. FACEIT) refuse to run with mitigations off. Check the state with InSpectre before and after."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/3 Spectre Meltdown.ps1" },
+  { guide = "amitxv", ref = "README 11.30 Spectre, Meltdown and CPU Microcode" },
+  { guide = "calypto", ref = "Disable Spectre and Meltdown protection / other mitigations" },
+  { guide = "microsoft", ref = "KB4073119: FeatureSettingsOverride / FeatureSettingsOverrideMask" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management'
+name = "FeatureSettingsOverride"
+type = "dword"
+value = 3
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management'
+name = "FeatureSettingsOverrideMask"
+type = "dword"
+value = 3
+
+[[tweak]]
+id = "cpu.remove_os_microcode_updates"
+name = "Stop Windows loading CPU microcode updates"
+category = "cpu"
+description = "Renames the Windows microcode update DLL so the CPU keeps the microcode from the BIOS instead of the newer one Windows loads at boot."
+risk = "security"
+evidence = "disputed"
+requires_reboot = true
+notes = "Newer microcode often fixes security holes and CPU bugs (e.g. stability fixes on recent Intel CPUs), so this can expose you to both. The file needs TrustedInstaller rights to rename, and Windows updates can restore it. Only matters if the Windows microcode is newer than your BIOS's."
+manual_steps = '''
+1. Check your current microcode revision with CPU-Z (Validation) and the mitigation state with InSpectre.
+2. Open a command prompt with TrustedInstaller rights (amitxv's guide uses MinSudo for this).
+3. Intel: rename C:\Windows\System32\mcupdate_GenuineIntel.dll to mcupdate_GenuineIntel.dlll
+   AMD: rename C:\Windows\System32\mcupdate_AuthenticAMD.dll to mcupdate_AuthenticAMD.dlll
+4. Reboot and confirm the revision changed in CPU-Z.
+5. To undo, rename the file back and reboot.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 11.30 Spectre, Meltdown and CPU Microcode (Instructions To Rename DLLs)" },
+]
+
+[[tweak]]
+id = "cpu.disable_downfall_mitigation"
+name = "Disable the Downfall (GDS) mitigation"
+category = "cpu"
+description = "Turns off the Gather Data Sampling (Downfall) mitigation that Windows enabled on affected Intel CPUs with the August 2023 updates."
+risk = "security"
+evidence = "disputed"
+requires_reboot = true
+notes = "Only affects Intel 6th to 11th gen Core and related Xeon CPUs; AMD CPUs aren't affected. It lowers security in the same way as turning off Spectre mitigations. Left manual because the registry bits overlap with the Spectre/Meltdown override and must be combined by hand."
+manual_steps = '''
+1. Check whether your CPU is affected (Intel Gather Data Sampling / CVE-2022-40982 list).
+2. Follow Microsoft's guidance for CVE-2022-40982 to set the GDS bit in FeatureSettingsOverride (combined with any other override bits you use), or use InSpectre if it supports GDS.
+3. Reboot and confirm the state with InSpectre or Microsoft's SpeculationControl module.
+'''
+sources = [
+  { guide = "calypto", ref = "Disable Spectre and Meltdown protection (Disable Downfall)" },
+  { guide = "microsoft", ref = "Guidance for CVE-2022-40982 (Gather Data Sampling)" },
+]
+
+[[tweak]]
+id = "cpu.disable_system_exploit_mitigations"
+name = "Disable system-wide exploit protection"
+category = "cpu"
+description = "Turns off the system-wide Exploit Protection defaults (CFG, ASLR variants, SEHOP and others) by setting the kernel MitigationOptions value, the same setting the Exploit Protection page and Set-ProcessMitigation -System change."
+risk = "security"
+evidence = "disputed"
+requires_reboot = true
+notes = "Makes every program much easier to exploit. Some programs and anti-cheats require these mitigations and break when they are off. The measurable gain in games is usually small. Per-program overrides stay as they are. DEP is separate (see cpu.disable_dep)."
+sources = [
+  { guide = "amitxv", ref = "README 11.6 Process Mitigations (Windows 10 1709+)" },
+  { guide = "calypto", ref = "Windows 10 Specific (Exploit Protection, disable all the mitigations)" },
+  { guide = "microsoft", ref = "Set-ProcessMitigation -System" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel'
+name = "MitigationOptions"
+type = "binary"
+value = "222222222222222222222222222222222222222222222222"
+
+[[tweak]]
+id = "cpu.disable_dep"
+name = "Disable Data Execution Prevention"
+category = "cpu"
+description = "Sets the boot option nx to AlwaysOff, which stops Windows from marking data memory as non-executable for every program."
+risk = "security"
+evidence = "placebo"
+requires_reboot = true
+notes = "DEP is enforced by the CPU's NX bit and has no measurable cost, so there is nothing to gain. It removes a basic defence against exploits, Secure Boot must be off for it to take effect, and many anti-cheats refuse to run without DEP."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/4 Data Execution Prevention.ps1" },
+]
+
+[[tweak.action]]
+kind = "bcdedit"
+name = "nx"
+value = "AlwaysOff"
+
+[[tweak]]
+id = "cpu.global_timer_resolution_requests"
+name = "Make timer resolution requests global"
+category = "cpu"
+description = "Brings back the pre-2004 behaviour where one program raising the system timer resolution affects all programs. This lets a separate tool (or another app) give a game finer sleep timing."
+risk = "moderate"
+evidence = "plausible"
+min_build = 20348
+requires_reboot = true
+notes = "Only works on Windows 11 and Server 2022 or later. On its own it changes nothing: some process must request a higher resolution, e.g. a timer resolution tool (see cpu.timer_resolution_tool). Background processes then wake more often too, which raises CPU overhead and power use slightly. amitxv suggests preferring the default per-process behaviour or RTSS for frame limiting, and testing both."
+sources = [
+  { guide = "amitxv", ref = "README 11.50 Clock Interrupt Frequency (Timer Resolution); docs/research.md 'Fixing Timing Precision in Windows After The Great Rule Change'" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/30 Timer Resolution.ps1" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel'
+name = "GlobalTimerResolutionRequests"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "cpu.timer_resolution_tool"
+name = "Run a timer resolution tool"
+category = "cpu"
+description = "Raises the system clock interrupt frequency (e.g. to about 0.5 ms) with a small background tool, so games that pace frames with sleep calls get more precise timing."
+risk = "moderate"
+evidence = "disputed"
+notes = "Needs cpu.global_timer_resolution_requests on Windows 11 to affect other processes. Raises CPU wakeups and power use. amitxv measured that requesting slightly less than the maximum (e.g. 0.507 ms) can give more precise sleeps than 0.5 ms. FR33THY's script compiles and installs a background service to do this; Leantune doesn't install third-party services, so this step is manual."
+manual_steps = '''
+1. Apply cpu.global_timer_resolution_requests (Windows 11 / Server 2022+) and reboot.
+2. Get SetTimerResolution and MeasureSleep from valleyofdoom/TimerResolution on GitHub.
+3. With a game or load running, try a few requested resolutions with SetTimerResolution and use MeasureSleep (or the micro-adjust-benchmark.ps1 script) to find the one with the smallest sleep error.
+4. Start SetTimerResolution with that value at logon (Task Scheduler) if you want to keep it.
+5. Compare frame times against just using RTSS or the in-game limiter; keep whichever is better.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 11.50 Clock Interrupt Frequency (Timer Resolution); docs/research.md 'Micro-Adjusting Timer Resolution'" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/30 Timer Resolution.ps1 (Set Timer Resolution service)" },
+]
+
+[[tweak]]
+id = "cpu.win32_priority_separation_short_fixed"
+name = "Short, fixed scheduler quantum with high foreground boost"
+category = "cpu"
+description = "Sets Win32PrioritySeparation to 0x2A: short time slices of fixed length, with the largest foreground priority boost."
+risk = "moderate"
+evidence = "disputed"
+notes = "The Windows client default (2) already means short, variable time slices with a 3:1 foreground boost. Setting 0x26 is the same as the default, so it does nothing. amitxv's research shows that values above 0x3F wrap around to lower ones and that the quantum table changed in Windows 11 24H2. Gains are unproven; benchmark."
+sources = [
+  { guide = "amitxv", ref = "docs/research.md 'Ambiguous Win32PrioritySeparation Values Explained'" },
+  { guide = "microsoft", ref = "Win32PrioritySeparation (PriorityControl)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl'
+name = "Win32PrioritySeparation"
+type = "dword"
+value = 42
+
+[[tweak]]
+id = "cpu.disable_isa_bridge_driver"
+name = "Disable the PCI standard ISA bridge driver (msisadrv)"
+category = "cpu"
+description = "Disables msisadrv, the parent driver of the System timer device. This can fix the System timer and High Precision Event Timer sharing IRQ 0."
+risk = "advanced"
+evidence = "plausible"
+requires_reboot = true
+notes = "Only worth doing if msinfo32 (Conflicts/Sharing) shows the System timer and HPET sharing IRQ 0. It breaks the built-in keyboard on many laptops and some other onboard devices. Check dependent services with 'sc EnumDepend msisadrv' first."
+sources = [
+  { guide = "amitxv", ref = "README 11.38 Message Signaled Interrupts (System timer / HPET IRQ 0 sharing)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "msisadrv"
+start = "disabled"
+
+[[tweak]]
+id = "cpu.msi_mode_other_devices"
+name = "Enable MSI mode for supported devices"
+category = "cpu"
+description = "Switches devices such as audio, storage and USB controllers from legacy line-based interrupts to message-signaled interrupts (MSI), which are faster and avoid IRQ sharing."
+risk = "advanced"
+evidence = "plausible"
+requires_reboot = true
+notes = "Enabling MSI on a device or driver that doesn't support it can stop Windows from booting (e.g. the stock Windows 7 SATA driver). Driver updates can reset the setting. For the GPU, see gpu.enable_msi_mode."
+manual_steps = '''
+1. Download MSI Utility v3 or GoInterruptPolicy.
+2. Look for devices still using line-based interrupts (positive IRQ number) that list MSI support.
+3. Enable MSI for one device at a time, reboot, and check it now shows a negative IRQ.
+4. If Windows fails to boot, use Last Known Good / recovery to undo the last change.
+5. Repeat after driver updates.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 11.38 Message Signaled Interrupts" },
+  { guide = "calypto", ref = "Enable MSI mode for drivers" },
+]
+
+[[tweak]]
+id = "cpu.fix_irq_sharing"
+name = "Check for and fix IRQ sharing"
+category = "cpu"
+description = "Finds devices that share an interrupt line, which makes their interrupts compete and raises latency, and removes the sharing."
+risk = "safe"
+evidence = "plausible"
+notes = "On modern systems with MSI-capable drivers, sharing is uncommon."
+manual_steps = '''
+1. Press Win+R, run msinfo32, and open Hardware Resources > Conflicts/Sharing. Device Manager > View > Resources by connection > Interrupt request (IRQ) shows the same thing.
+2. For shared IRQs, enable MSI on devices that support it (cpu.msi_mode_other_devices) and reboot.
+3. If a device still shares, try another PCIe slot, disable the device if unused, or check the BIOS configuration.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 4 Physical Setup (IRQ sharing); 11.38 Message Signaled Interrupts" },
+  { guide = "calypto", ref = "Alleviate IRQ sharing" },
+]
+
+[[tweak]]
+id = "cpu.disable_unused_devices"
+name = "Disable unused devices in Device Manager"
+category = "cpu"
+description = "Disables drivers for hardware and virtual devices you don't use, so they stop loading and generating interrupts."
+risk = "moderate"
+evidence = "plausible"
+notes = "Disabling the wrong device can break input, networking or booting; change one thing at a time and note what you changed. Uninstalling a device usually brings it back on the next boot, so disable instead."
+manual_steps = '''
+1. Open Device Manager (devmgmt.msc).
+2. View > Devices by type: consider disabling unused items such as WAN Miniports, Microsoft ISATAP, Microsoft iSCSI Initiator, Composite Bus Enumerator, Microsoft Virtual Drive Enumerator (if you don't mount ISOs/VHDs), NDIS Virtual Network Adapter Enumerator, Remote Desktop Device Redirector Bus, System speaker, UMBus, and the iGPU if it is unused.
+3. View > Devices by connection: disable PCIe root ports, SATA channels, NVMe/XHCI controllers and USB hubs with nothing attached, and the GPU's HD Audio controller if you don't use HDMI/DP audio.
+4. View > Resources by connection: look for devices using IRQ or I/O resources that you don't need.
+5. Optionally remove hidden ghost devices with DeviceCleanup.
+'''
+sources = [
+  { guide = "calypto", ref = "Device Manager" },
+  { guide = "amitxv", ref = "README 11.36 Device Manager" },
+]
+
+[[tweak]]
+id = "cpu.interrupt_affinity"
+name = "Set interrupt affinities for key devices"
+category = "cpu"
+description = "Moves interrupts and DPCs for the GPU, USB, audio and network drivers off CPU 0, which Windows overloads by default, onto less busy cores."
+risk = "advanced"
+evidence = "disputed"
+notes = "A bad affinity can make things worse, and setting one on a storage controller can stop Windows from booting. Driver updates reset it. With Hyper-Threading/SMT, use only one logical CPU per core. MSI-X devices spread across cores unless limited. Measure with xperf (amitxv's xperf-dpcisr.bat or xtw) before and after."
+manual_steps = '''
+1. Measure where ISRs/DPCs run with xperf (xperf-dpcisr.bat from PC-Tuning) or xtw.
+2. Use Microsoft Interrupt Affinity Policy Tool or GoInterruptPolicy to set a single-core mask (IrqPolicySpecifiedProcessors) for the GPU, XHCI controller and audio controller, each on an otherwise quiet core.
+3. For the network card, prefer RSS: set the RSS base CPU in the adapter's advanced properties instead of an interrupt policy.
+4. Optionally benchmark GPU affinity with AutoGpuAffinity.
+5. Reboot (don't restart storage drivers live) and confirm with xperf that the ISR and its DPC run on the same core.
+'''
+sources = [
+  { guide = "calypto", ref = "Interrupt affinity; Benchmarking affinities or driver latency" },
+  { guide = "amitxv", ref = "README 11.43 Kernel-Mode Scheduling (Interrupts, DPCs and more)" },
+]
+
+[[tweak]]
+id = "cpu.game_cpu_affinity"
+name = "Pin games to selected cores"
+category = "cpu"
+description = "Runs a game on a chosen set of logical CPUs, e.g. one thread per core with SMT on, only P-cores, or skipping CPU 0, to reduce contention with other work."
+risk = "moderate"
+evidence = "disputed"
+notes = "Some games run worse with fewer cores, or start too many worker threads. Measure how your game scales with core count first. Anti-cheat may block affinity changes; setting it on the launcher makes the game inherit it. Process Lasso does this permanently but runs in the background."
+manual_steps = '''
+1. Work out the affinity mask you want (e.g. with Bitsum's CPU affinity calculator).
+2. Start the game with it: start /affinity <hexmask> game.exe, or set it on the launcher so the game inherits it.
+3. Or use Process Lasso (only its governor service at login, ProBalance/IdleSaver/SmartTrim off) to make it stick.
+4. FR33THY's 8 Advanced scripts (Smt Ht, Core 1 Thread 1) do quick per-game tests of SMT-off or CPU-0-off masks.
+5. Benchmark average FPS and 1%/0.1% lows with and without it.
+'''
+sources = [
+  { guide = "calypto", ref = "Disable Hyper-threading (affinity alternative); Automatically setting process affinities and priorities" },
+  { guide = "amitxv", ref = "README 11.44 User-Mode Scheduling (Processes, Threads)" },
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/8 Smt Ht.ps1; 8 Advanced/9 Core 1 Thread 1.ps1" },
+]
+
+[[tweak]]
+id = "cpu.reserved_cpu_sets"
+name = "Reserve CPUs for latency-sensitive work"
+category = "cpu"
+description = "Uses the ReservedCpuSets tool to tell Windows not to schedule ordinary threads and interrupts on chosen CPUs, leaving them for the game or for specific drivers."
+risk = "advanced"
+evidence = "disputed"
+requires_reboot = true
+notes = "Only worth it with many cores (roughly 12 or more, or E-cores to spare). Reserving too many cores lowers performance. It is a soft policy: heavy loads still use reserved cores. Don't give a process an affinity that mixes reserved and unreserved CPUs."
+manual_steps = '''
+1. Find out how many cores your game actually needs (benchmark with fewer cores via affinity).
+2. Run ReservedCpuSets (valleyofdoom/ReservedCpuSets), tick the CPUs to reserve, and reboot.
+3. Assign the programs and driver interrupts you want onto the reserved CPUs (Process Explorer/Lasso for programs, Interrupt Affinity Tool for drivers).
+4. Verify per-core usage (HWiNFO or xperf), e.g. with Prime95 at n-1 threads.
+5. To undo, untick all CPUs in the tool and reboot.
+'''
+sources = [
+  { guide = "calypto", ref = "Reserved CPU Sets" },
+  { guide = "amitxv", ref = "README 11.45 Reserved CPU Sets (Windows 10+)" },
+]
+
+[[tweak]]
+id = "cpu.stress_test_stability"
+name = "Stress-test CPU and RAM stability"
+category = "cpu"
+description = "Runs several stress tests for long enough to prove the CPU, RAM and their settings are fully stable before tuning Windows."
+risk = "safe"
+evidence = "measured"
+notes = "Unstable hardware causes crashes, stutter, data corruption and silent error correction that lowers performance. Testing raises temperatures; watch them. Doing it on a spare Windows install avoids corrupting your main one."
+manual_steps = '''
+1. Watch temperatures and WHEA error counts in HWiNFO throughout.
+2. CPU: run Linpack (Linpack-Extended or StresKit), Prime95 small FFTs, y-cruncher and/or FIRESTARTER for several hours. Linpack residuals should match and GFLOPS should vary little.
+3. RAM: run HCI MemTest, Karhu, TM5 (anta777 extreme config) or OCCT memory, and Prime95 large FFTs.
+4. Re-test RAM after changing CPU settings, since they affect each other.
+5. Treat any error, WHEA entry or crash as a failure and back off the last change.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 9 Stability, Hardware Clocking and Thermal Performance; 9.8 Stress-Testing Tools" },
+  { guide = "calypto", ref = "Stress testing software for overclocking" },
+  { guide = "fr33thy", ref = "Ultimate: 1 Check/5 Storage Ram Cpu Test & Bench.ps1" },
+]
+
+[[tweak]]
+id = "cpu.cooling_and_thermals"
+name = "Improve CPU and system cooling"
+category = "cpu"
+description = "Gives the CPU and other parts enough cooling headroom that they never throttle and can boost higher."
+risk = "moderate"
+evidence = "measured"
+notes = "Boost clocks fall as temperatures rise even at stock settings. Delidding, direct-die cooling and lapping can destroy hardware and void warranties; they are listed only as options in amitxv's guide."
+manual_steps = '''
+1. Use a high-airflow case and quality high-static-pressure fans; don't overload fan headers.
+2. Use good thermal paste, check the cooler's contact and mounting (AIO tubes and pump placement), and consider a contact frame (LGA1700) or offset mount (AM5).
+3. Put fans or heatsinks over RAM, VRMs, chipset and M.2 drives if they run hot.
+4. Re-paste the GPU or replace thermal pads if stock ones are poor.
+5. Confirm no throttling under a long stress test, keeping in mind that summer ambient temperatures are higher.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 5 Cooling; 9.4 Thermal Management" },
+  { guide = "calypto", ref = "CPU Cooling" },
+]
+
+[[tweak]]
+id = "cpu.ram_installation"
+name = "Install RAM correctly"
+category = "cpu"
+description = "Puts the memory modules in the motherboard's recommended slots for dual channel, with matching modules."
+risk = "safe"
+evidence = "measured"
+notes = "Wrong slots or mismatched kits lower bandwidth and stability. One DIMM per channel usually overclocks best."
+manual_steps = '''
+1. Check the motherboard manual for the recommended slots (usually A2/B2 for two sticks).
+2. Use matching modules from one kit; check they are on the board's QVL if unsure.
+3. Confirm dual channel and the configured speed in CPU-Z (Memory/SPD tabs).
+'''
+sources = [
+  { guide = "amitxv", ref = "README 4 Physical Setup (RAM slots)" },
+  { guide = "fr33thy", ref = "Ultimate: 1 Check/3 Ram Check.ps1" },
+  { guide = "calypto", ref = "RAM" },
+]
+
+[[tweak]]
+id = "cpu.hardware_hygiene"
+name = "Check cables, connectors and dust"
+category = "cpu"
+description = "Basic physical upkeep: seated connectors, no daisy-chained GPU power cables, clean contacts and dust-free heatsinks."
+risk = "safe"
+evidence = "plausible"
+notes = "Loose or daisy-chained power cables and dust cause instability and heat. Power off and unplug before touching anything. Don't overtighten screws."
+manual_steps = '''
+1. Check every power and data connector is fully seated (24-pin, EPS, PCIe/12VHPWR).
+2. Use separate PSU cables for each GPU power input instead of one daisy-chained cable.
+3. Clean dust from fans, filters and heatsinks; hold fans still when blowing them out.
+4. Prefer short, shielded cables and leave some space between cables.
+5. Reinstall Windows after major platform changes (motherboard, CPU, chipset).
+'''
+sources = [
+  { guide = "amitxv", ref = "README 4 Physical Setup" },
+]

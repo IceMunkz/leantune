@@ -1,0 +1,1414 @@
+# catalog-b: services
+# Windows services grouped by the feature they provide. Each tweak says what
+# stops working. Services that don't exist on a given build are skipped.
+#
+# FR33THY's "Services: Off" preset disables about 230 services in one go,
+# including core ones (Event Log, firewall, Plug and Play, Windows Update).
+# Leantune splits the optional ones into the feature groups below and lists the
+# full preset as a manual entry at the end.
+#
+# A note on evidence: many services are "manual (trigger start)" and don't run
+# unless something needs them. Disabling a service that isn't running saves
+# nothing, so those groups are marked placebo.
+
+[[tweak]]
+id = "services.disable_print_spooler"
+name = "Disable printing services"
+category = "services"
+description = "Disables the Print Spooler and its helper services, which run all the time even on PCs that never print."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Breaks ALL printing, including 'Microsoft Print to PDF', scanning through some multifunction printers and print preview in some apps. Also removes the PrintNightmare class of attack surface."
+sources = [
+  { guide = "calypto", ref = "Disable unnecessary services (Spooler example)" },
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "Spooler"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "PrintNotify"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "PrintWorkflowUserSvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "PrintDeviceConfigurationService"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "PrintScanBrokerService"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_bluetooth"
+name = "Disable Bluetooth services"
+category = "services"
+description = "Disables the Bluetooth support, audio gateway, AVCTP and per-user Bluetooth services."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Breaks ALL Bluetooth: mice, keyboards, headphones, controllers and phone pairing. Only for PCs with no Bluetooth devices."
+sources = [
+  { guide = "calypto", ref = "Disable unnecessary services (BluetoothUserService example)" },
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "bthserv"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "BTAGService"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "BthAvctpSvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "BluetoothUserService"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_xbox_services"
+name = "Disable Xbox services"
+category = "services"
+description = "Disables Xbox Live authentication, cloud game saves, Xbox networking and the Xbox accessory (GIP) service."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Breaks the Xbox app, PC Game Pass, Xbox sign-in in games (Minecraft, Forza, Microsoft Flight Simulator, etc.), cloud saves, and Xbox wireless controller/adapter features such as firmware updates. These services are trigger-started, so they rarely run anyway."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "XblAuthManager"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "XblGameSave"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "XboxNetApiSvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "XboxGipSvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_game_dvr_service"
+name = "Disable Game DVR broadcast service"
+category = "services"
+description = "Disables the per-user GameDVR and Broadcast service used by Game Bar recording."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Breaks Game Bar recording, 'record what happened' and broadcasting. Other recorders (OBS, NVIDIA/AMD software) are unaffected."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "BcastDVRUserService"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_gameinput"
+name = "Disable GameInput service"
+category = "services"
+description = "Disables the Microsoft GameInput service, which newer games and controller software use to read controllers and other input devices."
+risk = "moderate"
+evidence = "disputed"
+recommended = false
+requires_reboot = true
+notes = "Games that use the GameInput API (and some controller utilities) may not see controllers. FR33THY uninstalls GameInput entirely; disabling is the reversible equivalent."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off); 6 Windows/13 Bloatware (uninstall GameInput)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "GameInputSvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_sysmain"
+name = "Disable SysMain (Superfetch)"
+category = "services"
+description = "Disables SysMain, which preloads frequently used programs into RAM and runs prefetching. On SSD-only systems this mostly costs background CPU and disk activity."
+risk = "moderate"
+evidence = "disputed"
+recommended = false
+requires_reboot = true
+notes = "Only consider it if every drive is an SSD; on HDDs app launches get noticeably slower. Microsoft lists it in its soft real-time tuning recommendations, but on normal desktops the benefit is small and debated. The Prefetch folder stops being filled."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Superfetch and Prefetch" },
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+  { guide = "microsoft", ref = "Windows IoT Enterprise: soft real-time device configuration" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "SysMain"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_windows_search"
+name = "Disable Windows Search indexing"
+category = "services"
+description = "Disables the Windows Search indexer service so files, email and settings aren't indexed in the background."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Start/File Explorer search still works but scans folders live and is much slower; searching inside file contents and Outlook (classic) search break. Indexing CPU spikes after installs or file copies go away."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Search Indexing" },
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/18 Start Search Shell Mobsync; 17 Services" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "WSearch"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_telemetry_helpers"
+name = "Disable telemetry helper services"
+category = "services"
+description = "Disables the WAP push message routing service used to wake telemetry/device-management sync, and the Visual Studio diagnostics hub collector."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "dmwappushservice is also used by MDM/Intune enrolment on work-managed PCs; leave it on if your PC is managed by an organisation. The main telemetry service (DiagTrack) is part of the privacy tweak 'Turn off diagnostic data'."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "dmwappushservice"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "diagnosticshub.standardcollector.service"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_diagnostic_services"
+name = "Disable diagnostic policy services"
+category = "services"
+description = "Disables the Diagnostic Policy Service and its hosts, which detect and troubleshoot problems in the background."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Troubleshooters and 'Diagnose' for network problems stop working, and Task Manager's App history / per-app network usage stops updating. Problems are no longer detected automatically."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "DPS"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "WdiServiceHost"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "WdiSystemHost"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "diagsvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "TroubleshootingSvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_error_reporting_services"
+name = "Disable error reporting services"
+category = "services"
+description = "Disables the Windows Error Reporting service and the Problem Reports control panel support service."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Crash reports are no longer collected or sent, and 'Problem reports' in Reliability Monitor stays empty. Pair with the privacy tweak 'Disable Windows Error Reporting'."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "WerSvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "wercplsupport"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_remote_desktop_helpers"
+name = "Disable Remote Desktop host helpers"
+category = "services"
+description = "Disables the Remote Desktop configuration and device-redirection services used when other PCs connect to this one."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Incoming Remote Desktop sessions lose clipboard/drive/printer redirection or fail. Outgoing connections (mstsc to another PC) are unaffected. Both services are trigger-started and normally idle, so there's no measurable gain. The main Remote Desktop Services service (TermService) is left alone: FR33THY notes it is needed for Microsoft account sign-in."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "SessionEnv"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "UmRdpService"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_smart_card"
+name = "Disable smart card services"
+category = "services"
+description = "Disables the smart card, smart card device enumeration, removal policy and certificate propagation services."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Breaks smart card / PIV card sign-in and some hardware security tokens. FIDO2 security keys used in browsers are unaffected. These services are trigger-started, so they rarely run on home PCs."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "SCardSvr"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "ScDeviceEnum"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "SCPolicySvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "CertPropSvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_biometrics"
+name = "Disable Windows Biometric service"
+category = "services"
+description = "Disables the biometric service used by Windows Hello face and fingerprint sign-in."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Breaks Windows Hello face and fingerprint sign-in (PIN still works). Trigger-started, so it doesn't run on PCs without biometric hardware."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "WbioSrvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_sensors"
+name = "Disable sensor services"
+category = "services"
+description = "Disables the sensor, sensor data and sensor monitoring services, plus display enhancement (adaptive brightness)."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Laptops and tablets lose auto-rotate, adaptive brightness and other sensor-driven features. Desktops normally have no sensors, so nothing changes there."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "SensorService"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "SensorDataService"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "SensrSvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "DisplayEnhancementService"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_geolocation"
+name = "Disable Geolocation service"
+category = "services"
+description = "Disables the service that provides the device's location to Windows and apps."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Breaks automatic time zone, location in Weather/Maps and 'Find my device'. See also the privacy tweak 'Disable location access'."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "lfsvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_maps_broker"
+name = "Disable Downloaded Maps Manager"
+category = "services"
+description = "Disables the service that manages offline maps downloaded for the Maps app."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Offline maps in the Maps app stop working. It's trigger-started and idle otherwise, so there's no performance gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "MapsBroker"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_mobile_hotspot"
+name = "Disable Mobile Hotspot and Internet Connection Sharing"
+category = "services"
+description = "Disables the Mobile Hotspot and Internet Connection Sharing (ICS) services."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Breaks Mobile hotspot, Internet Connection Sharing, and the Hyper-V 'Default Switch' NAT (used by Hyper-V VMs and some emulators). Both are trigger-started and normally idle."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "icssvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "SharedAccess"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_vpn_services"
+name = "Disable built-in VPN and remote access services"
+category = "services"
+description = "Disables Remote Access Connection Manager, auto-connection, SSTP, IKE/AuthIP keying, IPsec policy agent and Routing and Remote Access."
+risk = "advanced"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Breaks the built-in Windows VPN client and many third-party VPNs that rely on RasMan or IPsec, plus dial-up/PPPoE connections. Do not use if you connect to a VPN. Mostly trigger-started, so no real gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "RasMan"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "RasAuto"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "SstpSvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "IKEEXT"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "PolicyAgent"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "RemoteAccess"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_network_discovery"
+name = "Disable network discovery services"
+category = "services"
+description = "Disables the services that find and announce PCs, media devices and printers on the local network (Function Discovery, SSDP/UPnP, LLTD, NetBIOS helper, network device auto-setup)."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Other PCs and network printers/media devices no longer appear under 'Network', DLNA/UPnP media streaming and automatic network printer setup stop working, and NetBIOS name lookups fail. Direct connections by IP or name over DNS still work."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+  { guide = "amitxv", ref = "Configure Windows > Network Adapter Options (NetBIOS)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "fdPHost"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "FDResPub"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "SSDPSRV"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "upnphost"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "lltdsvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "lmhosts"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "NcdAutoSetup"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_file_sharing"
+name = "Disable SMB file sharing (Server and Workstation)"
+category = "services"
+description = "Disables the Server and Workstation services that share this PC's folders and connect to shared folders on other PCs."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Breaks shared folders, mapped network drives, NAS access over SMB, network printers shared from another PC and anything else using SMB. The Server service also listens on ports 139/445, so disabling it removes that exposure."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "LanmanServer"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "LanmanWorkstation"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_webdav_client"
+name = "Disable WebDAV client"
+category = "services"
+description = "Disables the WebClient service used to open WebDAV folders (some SharePoint and web-storage mappings)."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "WebDAV drive mappings stop working. Trigger-started and idle otherwise."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "WebClient"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_wifi"
+name = "Disable Wi-Fi (WLAN AutoConfig)"
+category = "services"
+description = "Disables the WLAN AutoConfig service that manages Wi-Fi connections."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Breaks ALL Wi-Fi. Only for desktops that are always on Ethernet; on such PCs it stops background Wi-Fi scanning."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "WlanSvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_wifi_direct"
+name = "Disable Wi-Fi Direct services"
+category = "services"
+description = "Disables the Wi-Fi Direct connection manager used for Miracast-style casting and direct device links."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Breaks wireless display casting (Win+K) and Wi-Fi Direct printers. Trigger-started and normally idle."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "WFDSConMgrSvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_mobile_broadband"
+name = "Disable mobile broadband and wired 802.1X"
+category = "services"
+description = "Disables the cellular (WWAN) service and the Wired AutoConfig service used for 802.1X-authenticated Ethernet."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Breaks built-in LTE/5G modems and corporate Ethernet that needs 802.1X sign-in. Neither runs on a typical home desktop."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "WwanSvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "dot3svc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_ip_helper"
+name = "Disable IP Helper"
+category = "services"
+description = "Disables IP Helper, which provides IPv6 transition technologies (Teredo, 6to4, IP-HTTPS) and port proxying."
+risk = "moderate"
+evidence = "disputed"
+recommended = false
+requires_reboot = true
+notes = "Can break Xbox party chat/multiplayer NAT traversal (Teredo), DirectAccess and some VPNs, and 'netsh interface portproxy'. Native IPv6 still works."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "iphlpsvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_hyperv_guest_services"
+name = "Disable Hyper-V guest integration services"
+category = "services"
+description = "Disables the integration services Windows uses when it runs as a Hyper-V virtual machine (heartbeat, time sync, shutdown, data exchange, VSS, PowerShell Direct, remote desktop virtualisation)."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "These only start inside a Hyper-V VM, so on a physical PC this changes nothing. Inside a VM it breaks host integration. Hyper-V on the host side is not affected."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "vmicguestinterface"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "vmicheartbeat"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "vmickvpexchange"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "vmicrdv"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "vmicshutdown"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "vmictimesync"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "vmicvmsession"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "vmicvss"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_phone_and_messaging"
+name = "Disable phone and text messaging services"
+category = "services"
+description = "Disables the phone service, SMS router and per-user messaging service used by Phone Link and cellular PCs."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Phone Link calls/texts and SMS on PCs with a SIM stop working. Trigger-started and normally idle."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "PhoneSvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "SmsRouter"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "MessagingService"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_contact_data_sync"
+name = "Disable contact, calendar and mail data services"
+category = "services"
+description = "Disables the per-user services that store and sync contacts, calendar and mail data for built-in apps (User Data Storage/Access, Contact Data indexing, Sync Host)."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Breaks the Mail and Calendar and People apps, contact lookup in Phone Link, and account sync for those apps. Outlook (classic) and web mail are unaffected."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "UserDataSvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "UnistoreSvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "PimIndexMaintenanceSvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "OneSyncSvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_connected_devices_platform"
+name = "Disable Connected Devices Platform"
+category = "services"
+description = "Disables the Connected Devices Platform service and its per-user service, which power cross-device features."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Breaks Nearby sharing, Phone Link, 'continue on PC', cloud clipboard and Windows Backup sync. FR33THY disables the user service as part of turning off Windows Backup."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (fix for disable windows backup); 8 Advanced/17 Services" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "CDPSvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "CDPUserSvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_clipboard_user_service"
+name = "Disable clipboard user service"
+category = "services"
+description = "Disables the per-user clipboard service that provides clipboard history and cloud clipboard."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Win+V clipboard history and clipboard sync stop working, and copy/paste of images or rich content between some Store apps can fail. Plain copy and paste in desktop apps still works."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "cbdhsvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_push_notifications"
+name = "Disable Windows push notification services"
+category = "services"
+description = "Disables the system and per-user Windows Push Notification services."
+risk = "advanced"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Breaks essentially ALL toast notifications and the notification centre, including reminders, alarms and many app notifications; some Store apps misbehave without it. Only for users who want no notifications at all."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "WpnService"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "WpnUserService"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_data_usage"
+name = "Disable Data Usage service"
+category = "services"
+description = "Disables the service that tracks per-app network data usage and enforces data limits and metered-connection rules."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Settings > Network > Data usage stops counting, data limits stop working, and metered-connection behaviour may be less reliable."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "DusmSvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_delivery_optimization"
+name = "Disable Delivery Optimization service"
+category = "services"
+description = "Disables the Delivery Optimization service that downloads Windows and Store updates and shares them with other PCs."
+risk = "moderate"
+evidence = "disputed"
+recommended = false
+requires_reboot = true
+notes = "Microsoft Store downloads and some Windows Update downloads can fail with errors when this service is disabled. To stop peer-to-peer upload only, prefer the network tweak 'Disable Delivery Optimization peer sharing'."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "DoSvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_windows_update_services"
+name = "Disable Windows Update services"
+category = "services"
+description = "Disables the Windows Update service and the Update Orchestrator so no updates are checked for or installed."
+risk = "security"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Your PC stops receiving security fixes, Defender definition updates via Windows Update, and driver updates. Microsoft Store, optional features and language packs may also stop installing. The protected Windows Update Medic service can re-enable these; the policy-based tweak 'Disable Windows Update' is more reliable and easier to undo. Remember to turn updates back on regularly."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable windows update)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "wuauserv"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "UsoSvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_bits"
+name = "Disable Background Intelligent Transfer Service"
+category = "services"
+description = "Disables BITS, the background download service used by Windows Update, the Store, Edge and many app updaters."
+risk = "advanced"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Breaks Windows Update, Store downloads and many third-party updaters (and some game launchers). BITS only runs while something is downloading, so there's no idle gain."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "BITS"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_store_install_services"
+name = "Disable Store install services"
+category = "services"
+description = "Disables the Microsoft Store install service, remote install from the web, and App Readiness."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "You can't install or update Store apps (including app updates from winget's msstore source), and first sign-in for new user accounts can hang on 'preparing apps'. Trigger-started, so idle gain is nil."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "InstallService"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "PushToInstall"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "AppReadiness"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_edge_update"
+name = "Disable Microsoft Edge update services"
+category = "services"
+description = "Disables the Edge Update services that keep Microsoft Edge and the WebView2 runtime up to date."
+risk = "security"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Edge and WebView2 stop receiving security updates. Many apps (including Leantune's own window) use WebView2, so this leaves them on an old browser engine. FR33THY deletes these services; disabling is the reversible equivalent."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 3 Setup/10 Edge Settings (remove edge services)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "edgeupdate"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "edgeupdatem"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_windows_insider_service"
+name = "Disable Windows Insider service"
+category = "services"
+description = "Disables the Windows Insider Program service."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Breaks Windows Insider flights and the Insider settings page. If you are on an Insider build (such as 26xxx Dev/Canary), don't use this. Trigger-started, so no gain on release builds."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "wisvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_parental_controls"
+name = "Disable Parental Controls service"
+category = "services"
+description = "Disables the Microsoft Family Safety / parental controls monitoring service."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Family Safety limits stop being enforced on this PC. Disabled by default unless a child account exists."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "WpcMonSvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_backup_services"
+name = "Disable File History and legacy backup services"
+category = "services"
+description = "Disables File History, the Windows Backup (Backup and Restore) service, block-level backup engine and the cloud backup/restore service."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "File History, Backup and Restore (Windows 7) and system image backups stop working. Volume Shadow Copy is deliberately NOT touched, because System Restore (and Leantune's restore points) need it. Trigger-started, so idle gain is nil."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "fhsvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "SDRSVC"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "wbengine"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "CloudBackupRestoreSvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_program_compatibility_assistant"
+name = "Disable Program Compatibility Assistant"
+category = "services"
+description = "Disables the service that watches program launches and offers compatibility fixes for older software."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Windows will no longer offer 'this program might not have installed correctly' or apply automatic compatibility shims. Old installers may need compatibility mode set manually."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "PcaSvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_hid_service"
+name = "Disable Human Interface Device service"
+category = "services"
+description = "Disables the HID service that handles hot buttons on keyboards, remotes and other input devices."
+risk = "moderate"
+evidence = "disputed"
+recommended = false
+requires_reboot = true
+notes = "Media/volume keys and other special keyboard buttons can stop working. FR33THY's keyboard-shortcut script toggles this service for that reason."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/16 Keyboard Shortcuts; 17 Services" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "hidserv"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_media_session_service"
+name = "Disable Now Playing session manager"
+category = "services"
+description = "Disables the per-user service behind the media controls flyout (now playing info and play/pause in quick settings and on the lock screen)."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "The media flyout and lock-screen media controls disappear, and media keys may stop controlling some apps."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "NPSMSvc"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_ai_services"
+name = "Disable Windows AI platform services"
+category = "services"
+description = "Disables the Windows AI fabric service and the MCP (agent connector) management service that newer builds add for AI and agent features."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+min_build = 26100
+notes = "AI actions, on-device AI features and agent/MCP connectors in Windows stop working. These services only exist on recent builds and are skipped where missing."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "WSAIFabricSvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "McpManagementService"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_touch_keyboard_service"
+name = "Disable Touch Keyboard and Handwriting service (Windows 10)"
+category = "services"
+description = "Disables the Windows 10 touch keyboard and handwriting panel service."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+max_build = 19045
+notes = "Breaks the touch keyboard, pen handwriting input and, for Chinese/Japanese/Korean users, the IME candidate window; the emoji panel can also fail. Windows 11 replaced this service with one that must stay on."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "TabletInputService"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_themes_service"
+name = "Disable Themes service"
+category = "services"
+description = "Disables the Themes service that applies the visual style to windows and controls."
+risk = "advanced"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "On Windows 8 and later the desktop compositor (DWM) can't be turned off, so this only makes some controls look like Windows Classic and can break theming, dark mode and parts of Settings. Calypto's advice to disable Themes and DWM is for Windows 7 only (see the visual tweak 'Disable desktop composition')."
+sources = [
+  { guide = "calypto", ref = "Disable DWM (Windows 7 or lower)" },
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "Themes"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_font_cache"
+name = "Disable Font Cache services"
+category = "services"
+description = "Disables the Windows and WPF font cache services, which keep font data cached to speed up app start."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Apps (especially WPF/.NET ones) can start slower because font data is loaded every time. There is no measurable gain to offset that."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "FontCache"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "FontCache3.0.0.0"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_time_sync"
+name = "Disable automatic time sync"
+category = "services"
+description = "Disables Windows Time and the automatic time zone services."
+risk = "advanced"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Your clock will drift. A wrong clock breaks HTTPS sites, sign-ins, some anti-cheats and two-factor codes. amitxv explicitly advises keeping the time synced. W32Time is trigger-started and uses no measurable resources."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+  { guide = "amitxv", ref = "Configure Windows > Time, Language and Region (keep the system time synced)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "W32Time"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "autotimesvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "tzautoupdate"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_rarely_used_services"
+name = "Disable rarely used optional services"
+category = "services"
+description = "Disables a set of services most home PCs never use: Fax, AllJoyn router, Application Layer Gateway, iSCSI initiator, Net.Tcp port sharing, SNMP traps, retail demo, Windows Media Player network sharing, event collector, ActiveX installer, Work Folders, Payments/NFC and Wallet, Distributed Link Tracking, Language Experience, mixed reality and perception services."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Almost all of these are manual/trigger-start and don't run unless needed, so disabling them saves nothing measurable. What can break: faxing, iSCSI storage, ICS through some firewalls (ALG), WMP media streaming, ActiveX installs in managed networks, Work Folders, NFC payments, shortcut repair across drives (link tracking), installing new display languages, and Windows Mixed Reality. Services missing on your build are skipped."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "Fax"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "AJRouter"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "ALG"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "MSiSCSI"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "NetTcpPortSharing"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "SNMPTrap"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "RetailDemo"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "WMPNetworkSvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "Wecsvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "AxInstSV"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "workfolderssvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "SEMgrSvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "WalletService"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "TrkWks"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "LxpSvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "MixedRealityOpenXRSvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "SharedRealitySvc"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "perceptionsimulation"
+start = "disabled"
+
+[[tweak.action]]
+kind = "service"
+name = "spectrum"
+start = "disabled"
+
+[[tweak]]
+id = "services.disable_remote_registry"
+name = "Disable Remote Registry"
+category = "services"
+description = "Makes sure the Remote Registry service, which lets other PCs edit this PC's registry, stays disabled."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Already disabled by default on Windows 10/11 client editions, so this usually changes nothing. Remote management tools that need it will stop working."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (Services: Off)" },
+]
+
+[[tweak.action]]
+kind = "service"
+name = "RemoteRegistry"
+start = "disabled"
+
+[[tweak]]
+id = "services.static_ip_network_services"
+name = "Disable network auto-configuration services (static IP)"
+category = "services"
+description = "With a static IP address set, the DHCP client, Network Connections, Network List and Network Location Awareness services are no longer needed to get online, and can be disabled."
+risk = "advanced"
+evidence = "disputed"
+recommended = false
+manual_steps = """
+1. Run 'ipconfig /all' and note your IPv4 address, subnet mask, default gateway and DNS servers.
+2. Set them as a static configuration: Settings > Network & internet > Ethernet > IP assignment > Edit > Manual (or ncpa.cpl > adapter > Properties > IPv4).
+3. Make sure your router won't hand the same address to another device (reserve it, or pick one outside the DHCP range).
+4. Back up your service configuration first, then in services.msc set 'DHCP Client', 'Network Connections', 'Network List Service' and 'Network Location Awareness' to Disabled. Leave 'Network Store Interface Service' (nsi) running: Calypto notes some games (e.g. Apex Legends) need it to detect an internet connection, and FR33THY keeps it on.
+5. Reboot and check you are online. To undo, set the services back to Automatic/Manual and IP assignment back to Automatic (DHCP).
+Side effects: Windows may show 'No internet' in the tray, the firewall can't tell which network profile you're on, laptops can't join other networks, and FR33THY notes Network List Service is needed for the microphone on Windows 11."""
+sources = [
+  { guide = "calypto", ref = "Disable unnecessary services (static IP note)" },
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (notes on netprofm, dnscache)" },
+]
+
+[[tweak]]
+id = "services.fr33thy_services_off_preset"
+name = "FR33THY 'Services: Off' preset (all-or-nothing)"
+category = "services"
+description = "FR33THY's script sets about 230 services to Disabled in one step, keeping only a small core needed to boot, sign in, get audio and get online."
+risk = "security"
+evidence = "disputed"
+recommended = false
+manual_steps = """
+Leantune does not automate this preset. It includes the optional services from it as the separate tweaks in this category, each with what it breaks. The full preset additionally disables services that Leantune considers unsafe to turn off, including:
+- Windows Event Log, Plug and Play, Base Filtering Engine and Windows Defender Firewall (firewall and IPsec stop working),
+- Windows Update, Update Medic, BITS and Delivery Optimization (no security updates),
+- Volume Shadow Copy and Microsoft Software Shadow Copy Provider (System Restore and restore points break),
+- Microsoft Account Sign-in Assistant, Web Account Manager (TokenBroker), Client License Service (ClipSVC) and Credential Manager (Vault) (Microsoft account sign-in, Store app licensing and saved credentials break),
+- Themes, Font Cache, Windows Time, Storage Service, Security Accounts Manager and many more.
+If you still want it: create a restore point, back up your service configuration, run FR33THY's 'Ultimate' script '8 Advanced/17 Services' and choose 'Services: Off'. Its 'Services: Default' option restores the stock configuration. Expect broken features; test everything you use afterwards."""
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services" },
+  { guide = "calypto", ref = "Disable unnecessary services" },
+]

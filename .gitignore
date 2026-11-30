@@ -1,0 +1,9 @@
+/target
+/target-dev
+/node_modules
+/dist
+/src-tauri/target
+/src-tauri/gen
+*.log
+# Local tool settings (Claude Code launch configs etc.)
+/.claude/

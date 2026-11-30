@@ -1,0 +1,410 @@
+# Leantune — design spec
+
+This is the spec Leantune was built from. The sections below describe each
+part of the codebase and the rules it follows; they're written as
+instructions because the crates were built in parallel against it.
+
+Leantune is a free, open-source (MIT) Windows 10/11 optimizer. It's a
+clean-room alternative to paid tuning apps: our own code, name and wording.
+Its selling points are **low resource use** and **honesty**:
+
+- Every tweak is plain data in `crates/catalog/catalog/*.toml`, with a risk
+  level, an evidence level, and credited sources.
+- Every change is backed up first and can be undone, with the one documented
+  exception of removing Store apps.
+- Nothing is applied without showing exactly what will change.
+- Placebo and disputed tweaks are labelled as such and never recommended.
+- Security-lowering tweaks (mitigations, Defender, UAC, updates) are never
+  recommended and need explicit extra confirmation.
+
+## Footprint targets
+
+| State | Target |
+|---|---|
+| Window closed, background mode off | process exits: 0 MB, 0% CPU |
+| Background mode (tray + game-profile watcher, no WebView) | < 15 MB RAM, ~0% CPU idle (measured: 4.2 MB private, 0.000 s CPU over 20 s) |
+| Window open | < 120 MB total incl. WebView2 |
+| Installer / exe | exe < 10 MB |
+
+Rules that follow from this: no polling loops faster than 1s; prefer
+event-driven APIs; the WebView window is created on demand and **destroyed**
+(not hidden) on close; no heavy UI libraries.
+
+## Layout
+
+The shared contracts are `crates/core/src/model.rs`, the public signatures in
+each crate's `lib.rs`, and the Tauri command interface below. Add new items
+freely; change or remove existing ones only together with every caller.
+
+| Path | What |
+|---|---|
+| `crates/core` | tweak model, engine, Windows system layer, backup journal |
+| `crates/catalog/catalog/*.toml` | the tweak catalog (`a-*`: power, cpu, gpu, input, gaming, storage, bios; `b-*`: network, services, privacy, visual, system, debloat) |
+| `crates/catalog/src`, `build.rs` | catalog loader, validation, Autopilot selection |
+| `crates/cleanup`, `crates/profiles` | cleanup targets; game profiles and the process watcher |
+| `crates/gpu` | GPU detection, telemetry, guarded overclocking |
+| `src-tauri` | Tauri v2 app: tray, lifecycle, commands, Autopilot |
+| `src`, `index.html`, `vite.config.ts`, `package.json` | Svelte 5 + Vite + TS frontend |
+
+Each crate adds its own dependencies in its own `Cargo.toml`. Use
+`windows = { workspace = true, features = [...] }` for the `windows` crate
+(version 0.61), and the workspace versions of serde/anyhow/etc.
+
+## Rules for contributors
+
+Your development PC is a real PC. While developing and testing:
+
+- **Never apply real tweaks, clean real files, change services, run bcdedit /
+  powercfg / netsh to change anything, or touch GPU clocks/power on your own
+  machine as part of a test.** Tests use `FakeSystem`, fake backends or temp
+  directories. To run the real app safely, use the unelevated dev build with
+  `LEANTUNE_DRY_RUN=1` and `LEANTUNE_DATA_DIR` (see the README).
+- Read-only queries of the real system are fine (reading registry values,
+  listing services, reading GPU telemetry, measuring folder sizes).
+- Don't copy text or code from the guides. Tweaks themselves (setting names,
+  registry keys, values) are facts and fine to use; descriptions must be our
+  own words; credit sources in `sources`.
+
+## Toolchain
+
+Rust (stable, MSVC target), the Visual Studio 2022 C++ Build Tools, Node 22+
+and pnpm. The app itself needs Windows 10 or 11 with WebView2 (preinstalled
+on Windows 11).
+
+## Data directory
+
+`leantune_core::data_dir()` = `%ProgramData%\Leantune`. Files: `journal.json`
+(tweak backups), `profiles.json`, `settings.json`, `gpu-guard.json`. The app
+runs elevated, so writing there is fine. Write JSON atomically (write a temp
+file, then rename).
+
+---
+
+## core — `crates/core`
+
+Implement `engine.rs` (split into modules as you like: `system.rs`,
+`windows_system.rs`, `fake.rs`, `journal.rs`, ...).
+
+- `SystemOps` trait: everything the engine needs from the OS, for each
+  `Action` kind: read current state, apply, restore prior state. Include
+  device enumeration for `device_registry` (physical PCI devices of a class:
+  enumerate `HKLM\SYSTEM\CurrentControlSet\Enum\PCI\*\*` by `ClassGUID`; the
+  driver key comes from the instance's `Driver` value →
+  `Control\Class\<Driver>`).
+- `WindowsSystem`: real implementation. Use the `windows` crate (or `winreg`)
+  for the registry and services (`ChangeServiceConfigW` / registry `Start`
+  value), and `std::process::Command` with `CREATE_NO_WINDOW` for bcdedit /
+  powercfg / schtasks / netsh / allowlisted powershell. Enforce
+  `ALLOWED_PROGRAMS` / `ALLOWED_PS_CMDLETS` at runtime. Power scheme aliases:
+  ultimate = `e9a42b02-d5df-448d-aa00-03f14749eb61`, high =
+  `8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c` (duplicate if not present; verify
+  these GUIDs).
+- A `FakeSystem` (public, behind `pub mod fake`) with in-memory registry,
+  services, etc., used by unit tests.
+- Journal: before changing anything for a tweak, record the prior state of
+  every action (including "value did not exist" / "key did not exist") and
+  flush to disk atomically. Revert restores exactly that, then removes the
+  journal entry. Applying an already-applied tweak is a no-op (`skipped`).
+  If one action of a tweak fails mid-way, roll back that tweak's
+  already-applied actions and report it in `failed`.
+- `status`: compare each action's current state to its target. Commands
+  without `check` fall back to "is it in the journal". Tweaks outside
+  `min_build..max_build` → `Unsupported`; manual → `Manual`.
+- `plan`: human-readable `PlannedChange` per action with current and target
+  values.
+- `create_restore_point_impl`: WMI `SystemRestore.CreateRestorePoint` or
+  `powershell Checkpoint-Computer`; treat the 24h throttle as success with a
+  log line.
+- `is_elevated_impl`, `os_build_impl` (read `CurrentBuildNumber` from
+  `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion`, or RtlGetVersion).
+- Thorough unit tests on `FakeSystem`: apply → status → revert round trips for
+  every action kind, missing-value restore, rollback on mid-tweak failure,
+  journal survives a reload, allowlist rejection.
+
+## catalog-a / catalog-b — `crates/catalog/catalog/*.toml`
+
+Turn the guides into catalog entries:
+
+1. **Calypto's Latency Guide** (Calypto)
+2. **FR33THY's Ultimate Windows Optimization Guide** and his published
+   scripts (FR33THY)
+3. **PC-Tuning** by amitxv (https://github.com/amitxv/PC-Tuning)
+
+The user wants these guides covered **in full** for your categories. Anything
+the app can't do automatically (BIOS, hardware, driver installs, steps that
+need a reboot into another tool) becomes a **manual** tweak with clear
+`manual_steps`. Everything else becomes actions.
+
+- catalog-a also fills in `guides.toml` (correct URLs, license if any, a short
+  note). catalog-b only references guide ids: `calypto`, `fr33thy`, `amitxv`,
+  `microsoft`.
+- Ids: `<category>.<snake_name>`, unique across both files. If a tweak appears
+  in several guides, it's one entry with several `sources`.
+- Be honest with `risk` and `evidence`. Disabling Spectre/Meltdown
+  mitigations, Defender, UAC, Windows Update, SmartScreen, or memory integrity
+  is `risk = "security"`. Tweaks with no measurable effect on current Windows
+  are `evidence = "placebo"` with a `notes` line saying why. Be conservative
+  with `recommended`.
+- Prefer specific action kinds over `command`. Use `command` only for things
+  that have no registry/service/bcdedit/powercfg equivalent, always with a
+  real `revert`.
+- Run `cargo test -p leantune-catalog` until it passes.
+
+Example entry:
+
+```toml
+[[tweak]]
+id = "power.disable_power_throttling"
+name = "Disable power throttling"
+category = "power"
+description = "Stops Windows from lowering CPU performance for background processes it decides are unimportant."
+risk = "moderate"
+evidence = "plausible"
+recommended = true
+requires_reboot = true
+notes = "Raises power use on laptops on battery."
+sources = [
+  { guide = "calypto", ref = "Power > Power throttling" },
+  { guide = "fr33thy", ref = "Registry tweaks" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling'
+name = "PowerThrottlingOff"
+type = "dword"
+value = 1
+```
+
+## cleanup-profiles — `crates/cleanup`, `crates/profiles`
+
+**Cleanup**: targets include user temp (`%TEMP%`), Windows temp
+(`C:\Windows\Temp`), DirectX shader cache (`%LOCALAPPDATA%\D3DSCache`), NVIDIA
+caches (`%LOCALAPPDATA%\NVIDIA\DXCache`, `GLCache`, `%PROGRAMDATA%\NVIDIA
+Corporation\NV_Cache`), AMD caches (`%LOCALAPPDATA%\AMD\DxCache`, `DxcCache`,
+`VkCache`), Windows Update download cache
+(`C:\Windows\SoftwareDistribution\Download`), Delivery Optimization cache,
+Windows Error Reporting files, thumbnail cache, crash dumps, and the Recycle
+Bin (`permanent = true`, via `SHEmptyRecycleBinW`). Only list targets that
+exist. Skip files in use without failing. Don't follow symlinks/junctions out
+of the target. Make the scanning/cleaning logic testable against temp dirs;
+tests must never touch real folders.
+
+**Profiles**: `ProfileStore` with atomic JSON writes. `ProfileWatcher`:
+event-driven process start/stop detection with ~0% idle CPU (WMI
+`Win32_ProcessStartTrace` / `Win32_ProcessStopTrace` subscriptions work for
+an elevated process; a fallback poll of a process snapshot every 2s is
+acceptable if WMI fails). Match exe names case-insensitively. Emit `Started`
+on the first matching process and `Exited` when the last one ends. Implement
+`set_process_priority`. Unit-test the matching/counting logic separately from
+the OS watcher.
+
+## gpu — `crates/gpu`
+
+- Enumerate physical GPUs; skip virtual adapters (Parsec, Microsoft Basic
+  Display, etc.).
+- NVIDIA first: telemetry, power limit and clock offsets through NVML
+  (`nvml.dll`, loaded at runtime; `nvml-wrapper` crate is fine), including
+  `nvmlDeviceSetGpcClkVfOffset` / `nvmlDeviceSetMemClkVfOffset` or newer
+  offset APIs where the driver supports them. If NVML can't set offsets on
+  this driver, fall back to NVAPI pstates20 (dynamic `nvapi64.dll` +
+  `nvapi_QueryInterface`), or report `oc_supported = false` with a reason.
+- AMD best effort (ADLX/ADL Overdrive), otherwise `oc_supported = false` with
+  a reason. Intel: telemetry if easy, OC unsupported.
+- Hard safety caps, intersected with driver limits: core offset −500..+250 MHz,
+  memory offset −1000..+1500 MHz, power limit within the driver's min/max.
+- Crash guard: `apply` writes `gpu-guard.json` (settings, pid, timestamp)
+  before applying. `crash_guard_check` at startup: if the guard exists and
+  that pid is not running, reset GPUs and delete the guard. `reset` and
+  `crash_guard_clear` delete it.
+- **Never call apply/reset against a real GPU in tests.** Read-only telemetry
+  on your own GPU (`cargo run -p leantune-gpu --example probe`) is fine and
+  encouraged to verify the code works.
+
+## shell — `src-tauri` (Tauri v2)
+
+- Replace the placeholder `Cargo.toml` (keep `name = "leantune-app"` and the
+  `*.workspace = true` package fields). Depend on all workspace crates.
+- `tauri.conf.json`: productName "Leantune", identifier `dev.leantune.app`,
+  `build.devUrl = "http://localhost:1420"`, `build.frontendDist = "../dist"`,
+  `beforeDevCommand = "pnpm dev"`, `beforeBuildCommand = "pnpm build"`, **no
+  windows in config** (created at runtime), strict CSP, NSIS bundle. Generate
+  icons (`pnpm tauri icon <png>` from a simple generated logo).
+- Run elevated: embed a `requireAdministrator` manifest via `tauri_build`
+  Windows attributes.
+- Plugins: `tauri-plugin-single-instance` (second launch opens/focuses the
+  window). Nothing else unless needed. Tray icon (`tray-icon` feature) with
+  "Open Leantune" and "Quit".
+- Lifecycle: normal launch opens the window. `--background` starts with no
+  window (tray + watcher only). Closing the window destroys it; if background
+  mode is on the app stays in the tray, else it exits (use
+  `RunEvent::ExitRequested` + `prevent_exit`). Tray "Open" builds a new
+  window.
+- Tray handoff (`src-tauri/src/respawn.rs`): a process that has hosted
+  WebView2 keeps ~25 MB after the window is destroyed, while a fresh
+  `--background` process sits at ~4 MB. So when the window closes in
+  background mode, the app starts `leantune-app --background --restarted-from
+  <pid>` and exits. The replacement inherits elevation (no UAC prompt) and
+  waits for the old pid to exit before the single-instance plugin runs. The
+  handoff is skipped (the process stays resident) while a command is running,
+  the engine is busy, a game profile is active, or a GPU overclock is in
+  effect (its crash guard is tied to the pid).
+- Startup: `gpu::crash_guard_check()`, load the catalog, create the
+  `Engine<WindowsSystem>` with `data_dir()/journal.json`, load profiles and
+  settings, start the watcher if background mode is on. On quit:
+  `gpu::crash_guard_clear()` after restoring any profile GPU state.
+- Profile events: on `Started`, apply the profile's tweaks (remember which ids
+  were actually changed — `OperationReport.succeeded`), set priority, save the
+  current GPU settings and apply the profile's; emit `profile-activated`. On
+  `Exited`, revert only the remembered ids, restore the GPU; emit
+  `profile-deactivated`.
+- `start_with_windows`: create/delete a scheduled task "Leantune" (`schtasks
+  /Create /TN Leantune /SC ONLOGON /RL HIGHEST /TR "\"<exe>\" --background"
+  /F`), so it starts elevated without a UAC prompt.
+- All commands use `#[tauri::command(rename_all = "snake_case")]` and return
+  `Result<T, String>`. Long operations (cleanup, apply) run on a blocking
+  thread (`tauri::async_runtime::spawn_blocking`) so the UI stays responsive.
+- **While developing, don't launch the built app in a way that applies
+  anything.** Building and starting it to check the window opens is fine.
+
+## Command interface (shell ⇄ ui)
+
+All JSON field names are snake_case; argument names too. Types are in
+`crates/core/src/model.rs`, `crates/cleanup/src/lib.rs`,
+`crates/profiles/src/lib.rs`, `crates/gpu/src/lib.rs`.
+
+| Command | Args | Returns |
+|---|---|---|
+| `system_info` | — | `SystemInfo` |
+| `get_catalog` | — | `Catalog` |
+| `get_status` | — | `Record<string, TweakStatus>` |
+| `plan_tweaks` | `ids: string[]` | `PlannedChange[]` |
+| `apply_tweaks` | `ids: string[], restore_point: boolean` | `OperationReport` |
+| `revert_tweaks` | `ids: string[]` | `OperationReport` |
+| `revert_all` | — | `OperationReport` |
+| `get_history` | — | `HistoryItem[]` |
+| `cleanup_scan` | — | `CleanupTarget[]` |
+| `cleanup_run` | `ids: string[]` | `CleanupReport` |
+| `profiles_list` | — | `GameProfile[]` |
+| `profiles_save` | `profile: GameProfile` | `GameProfile[]` |
+| `profiles_delete` | `id: string` | `GameProfile[]` |
+| `list_processes` | — | `string[]` (running exe names, for the profile picker) |
+| `get_settings` | — | `AppSettings` |
+| `set_settings` | `settings: AppSettings` | `AppSettings` |
+| `gpu_list` | — | `GpuInfo[]` |
+| `gpu_telemetry` | `index: number` | `GpuTelemetry` |
+| `gpu_current` | `index: number` | `GpuSettings` |
+| `gpu_apply` | `index: number, settings: GpuSettings` | `null` |
+| `gpu_reset` | `index: number` | `null` |
+| `open_url` | `url: string` | `null` (opens a guide link in the default browser; only `https://`) |
+| `autopilot_status` | — | `AutopilotStatus` |
+| `autopilot_run_now` | — | `null` (starts a full pass; progress arrives as `autopilot-updated`) |
+| `autopilot_undo` | `remove_startup: boolean` | `OperationReport` (reverts Autopilot's tweaks, turns it off) |
+
+Defined in the shell crate:
+
+```ts
+type SystemInfo = {
+  os_name: string; os_build: number; cpu: string; ram_gb: number;
+  gpus: string[]; is_admin: boolean; app_version: string;
+};
+type AppSettings = {
+  // All default to true: after the first launch the user never has to do anything.
+  background_enabled: boolean;   // tray + watcher + Autopilot when the window is closed
+  start_with_windows: boolean;
+  restore_point_before_apply: boolean;
+  autopilot: boolean;
+};
+type AutopilotStatus = {         // see src/lib/types.ts for field docs
+  enabled: boolean; dry_run: boolean; running: boolean;
+  last_run: number | null; last_cleanup: number | null; next_run: number | null;
+  managed_ids: string[]; applied_last_run: string[]; failed_last_run: Failure[];
+  freed_bytes_last_cleanup: number; reboot_pending: boolean; battery_device: boolean;
+};
+```
+
+Events (shell → ui): `profile-activated` `{ profile_id, name }`,
+`profile-deactivated` `{ profile_id }`, `autopilot-updated` `AutopilotStatus`.
+
+## Autopilot (`src-tauri/src/autopilot.rs`)
+
+The user asked for an app that does everything with no input. Autopilot is on
+by default:
+
+- **Tweaks**: at startup (if due) and every 6 hours, apply
+  `leantune_catalog::autopilot_tweaks`: recommended, automatic, reversible,
+  safe/moderate risk, measured/plausible evidence, supported on this build.
+  Power-plan switches go first. On PCs with a battery, `power` tweaks and
+  `BATTERY_SENSITIVE` ones are left out. Each pass also re-applies anything a
+  Windows update reset. A restore point is created first when that setting is
+  on. Everything goes through the engine, so it's backed up and in History.
+- **Cleanup**: weekly, `leantune_cleanup::AUTOPILOT_TARGETS` (user temp,
+  Windows temp, Delivery Optimization cache, error reports). Never shader
+  caches, crash dumps, the Windows Update cache or the Recycle Bin.
+- **Start with Windows**: registered on startup if the setting is on and the
+  task is missing, so later starts need no UAC prompt. The very first launch
+  still needs one; Windows requires it and Leantune doesn't work around it.
+- Never applied unattended: security-lowering, advanced or irreversible
+  tweaks, Store app removal, GPU overclocking. Those stay manual.
+- A pass counts as in-flight work, so the tray handoff waits for it.
+- **Reversing it**: "Undo Autopilot's changes" (command `autopilot_undo`,
+  Overview / History / Settings) turns Autopilot off first so it doesn't
+  redo anything, optionally removes the Start with Windows task, then reverts
+  every Autopilot tweak in the journal in reverse apply order (power plan
+  last). Cleaned-up files can't be restored, and the dialog says so.
+- **Your undo sticks**: undoing an Autopilot tweak by hand (History, Tweaks,
+  "Undo everything") adds it to `excluded`, and Autopilot leaves it alone.
+  Applying it again by hand removes it from `excluded`.
+- Tweaks Windows refuses (access denied, or two failed passes in a row) are
+  `blocked`: no more retries, and Overview shows a note instead of a warning.
+  Turning Autopilot on again, or "run now", gives them another try.
+- `LEANTUNE_DRY_RUN=1`: report what would happen, change nothing (no tweaks,
+  no cleanup, no scheduled task). Used for testing on a real machine.
+
+Tested by `cargo test -p leantune-catalog` (selection rules) and
+`-p leantune-cleanup` (target list); end to end with the unelevated dev
+build in dry-run mode.
+
+## ui — Svelte 5 + Vite + TypeScript (repo root)
+
+- `package.json` (pnpm) with `vite`, `svelte`, `@sveltejs/vite-plugin-svelte`,
+  `typescript`, `@tauri-apps/api` v2, `@tauri-apps/cli` v2 (dev). Scripts:
+  `dev` (vite on port 1420, strictPort), `build`, `tauri`. No component
+  libraries, no CSS frameworks, no chart libraries. Plain CSS.
+- `src/lib/types.ts`: TS types mirroring the Rust types exactly (snake_case).
+- `src/lib/api.ts`: typed wrappers around `invoke`. When not running inside
+  Tauri (`!("__TAURI_INTERNALS__" in window)`), use realistic **mock data**
+  (`src/lib/mock.ts`) so the UI runs in a normal browser for preview.
+- Look: dark, calm, dense, readable; system font (Segoe UI Variable); one
+  accent colour; risk badges (safe / moderate / advanced / security) and
+  evidence badges (measured / plausible / disputed / placebo). Keyboard
+  accessible. No animations beyond subtle transitions.
+- Pages (left sidebar):
+  1. **Overview**: system info, applied-tweak count, "Apply recommended"
+     (goes through the review dialog), shortcuts to the other pages.
+  2. **Tweaks**: categories, search, filters (risk, evidence, guide, show
+     applied/not applied). Placebo hidden by default (toggle "Show placebo").
+     Each row: name, badges, reboot badge, status, expandable details
+     (description, notes, sources with links, the exact actions). Select
+     several → "Review & apply" opens the **review dialog** (calls
+     `plan_tweaks`, lists every change with current → target, a restore-point
+     checkbox, and for any `security` tweak an extra "I understand this lowers
+     my PC's security" checkbox). Applied tweaks have "Undo".
+  3. **Manual steps**: manual tweaks (BIOS etc.) as a checklist grouped by
+     category; checked state kept in `localStorage`.
+  4. **Cleanup**: scan → targets with sizes → select → confirm (mention
+     permanent ones) → clean → freed space.
+  5. **Game profiles**: list, create/edit (name, exes — pick from running
+     processes or type, tweaks to apply while running, GPU settings,
+     priority, enabled). Shows a note that profiles need background mode,
+     with a toggle.
+  6. **GPU**: per GPU, live telemetry (poll every 1s only while this page is
+     visible), sliders for core/memory offset and power limit within
+     `limits`, Apply / Reset, and a clear warning text about instability.
+     If `oc_supported` is false, show `unsupported_reason`.
+  7. **History**: applied tweaks with time, Undo per item, "Undo everything".
+  8. **Settings & about**: AppSettings toggles, credits for every guide (from
+     `catalog.guides`), license, "Leantune is not affiliated with any
+     commercial tuning app".
+- Toasts for operation results; show `failed` entries and `reboot_required`.
+- Run `pnpm build` and `pnpm check` (svelte-check) until they pass.

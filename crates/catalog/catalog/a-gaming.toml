@@ -1,0 +1,422 @@
+# catalog-a: gaming. Game Bar/DVR, game mode, presentation mode,
+# virtualization-based security, audio, and in-game / per-game steps.
+
+[[tweak]]
+id = "gaming.disable_game_bar"
+name = "Disable Xbox Game Bar and game capture"
+category = "gaming"
+description = "Turns off Game Bar, game clip capture, and opening Game Bar from a controller's Xbox button, so the overlay and its capture hooks don't load with games."
+risk = "safe"
+evidence = "plausible"
+notes = "You lose Win+G, the FPS overlay and clip recording. amitxv notes Game Bar is needed to mark a program as a game ('Remember this is a game'), which Game Mode and some presentation modes rely on, so re-enable it temporarily for new games. FR33THY also uninstalls the Xbox/Gaming apps and GameInput; Leantune doesn't."
+sources = [
+  { guide = "amitxv", ref = "README 11.41 Game Bar" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/19 Gamebar.ps1; WinSux reg.reg (disable game bar)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\System\GameConfigStore'
+name = "GameDVR_Enabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR'
+name = "AppCaptureEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\GameBar'
+name = "UseNexusForGameBarEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\GameBar'
+name = "GamepadNexusChordEnabled"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "gaming.disable_background_recording"
+name = "Disable background game recording"
+category = "gaming"
+description = "Turns off 'record what happened' background capture and audio capture, which keep the video encoder busy while you play."
+risk = "safe"
+evidence = "plausible"
+notes = "Background recording is off by default on most installs, so this often changes nothing. Turns off instant-replay clips from Game Bar."
+sources = [
+  { guide = "fr33thy", ref = "WinSux reg.reg (GAMING other settings)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR'
+name = "HistoricalCaptureEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR'
+name = "AudioCaptureEnabled"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "gaming.disable_gamebar_presence_writer"
+name = "Disable GameBarPresenceWriter"
+category = "gaming"
+description = "Stops GameBarPresenceWriter.exe, a helper that starts with games to report what you're playing to Xbox services."
+risk = "safe"
+evidence = "plausible"
+min_build = 10240
+notes = "amitxv found Game Mode and Game Bar still work without it. The registry key is owned by TrustedInstaller on many builds, so applying can fail with access denied; FR33THY runs this step as TrustedInstaller."
+sources = [
+  { guide = "amitxv", ref = "Registry option 'disable gamebarpresencewriter' (docs/registry-opts.md)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/19 Gamebar.ps1 (disable gamebarpresencewriter.exe)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\WindowsRuntime\ActivatableClassId\Windows.Gaming.GameBar.PresenceServer.Internal.PresenceWriter'
+name = "ActivationType"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "gaming.enable_game_mode"
+name = "Enable Game Mode"
+category = "gaming"
+description = "Turns on Windows Game Mode, which gives the focused game scheduling priority and holds back Windows Update installs and some notifications while you play."
+risk = "safe"
+evidence = "disputed"
+notes = "On by default in Windows 10/11, so applying this usually changes nothing. FR33THY recommends it on. amitxv observed it can interfere with thread priority boosts and suggests benchmarking with it on and off."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/10 Gamemode.ps1; WinSux reg.reg (enable game mode)" },
+  { guide = "amitxv", ref = "README 11.42.5 Game Mode" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\GameBar'
+name = "AutoGameModeEnabled"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "gaming.windowed_game_optimizations"
+name = "Enable optimizations for windowed games"
+category = "gaming"
+description = "Turns on the Windows 11 setting that upgrades older DirectX 10/11 games in windowed or borderless mode to the flip presentation model, which lowers latency and allows VRR. It also turns off the separate 'Variable refresh rate' override for games that don't support VRR themselves."
+risk = "moderate"
+evidence = "measured"
+min_build = 22000
+notes = "This setting shares one registry string with other per-user graphics options such as Auto HDR, so applying it replaces those with Windows defaults until you undo. A few older games misbehave with the upgrade. FR33THY's MPO-off option sets the opposite (SwapEffectUpgradeEnable=0)."
+sources = [
+  { guide = "fr33thy", ref = "WinSux reg.reg (disable variable refresh rate & enable optimizations for windowed games); Ultimate: 8 Advanced/11 Mpo.ps1" },
+  { guide = "microsoft", ref = "Optimizations for windowed games (Settings > Display > Graphics)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\DirectX\UserGpuPreferences'
+name = "DirectXUserGlobalSettings"
+type = "string"
+value = "SwapEffectUpgradeEnable=1;VRROptimizeEnable=0;"
+
+[[tweak]]
+id = "gaming.prefer_fullscreen_exclusive"
+name = "Prefer real fullscreen exclusive (legacy flip)"
+category = "gaming"
+description = "Sets the GameConfigStore values that tell DirectX games to honour fullscreen exclusive mode instead of Windows' fullscreen optimizations, giving the 'Hardware: Legacy Flip' presentation mode."
+risk = "moderate"
+evidence = "disputed"
+requires_reboot = true
+notes = "Alt-tabbing gets slower and overlays may not show. DirectX 12 has no fullscreen exclusive mode, so DX12 games aren't affected. You may also need to tick 'Disable fullscreen optimizations' in the game's .exe Properties > Compatibility. Modern flip-model presentation usually matches FSE latency, so check with PresentMon."
+sources = [
+  { guide = "amitxv", ref = "README 11.42.4 Presentation Mode" },
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/12 Hardware Legacy Flip.ps1" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\System\GameConfigStore'
+name = "GameDVR_DXGIHonorFSEWindowsCompatible"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\System\GameConfigStore'
+name = "GameDVR_FSEBehaviorMode"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\System\GameConfigStore'
+name = "GameDVR_FSEBehavior"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\System\GameConfigStore'
+name = "GameDVR_HonorUserFSEBehaviorMode"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "gaming.disable_memory_integrity"
+name = "Disable Memory Integrity (HVCI)"
+category = "gaming"
+description = "Turns off Memory Integrity (hypervisor-protected code integrity), which checks kernel code in a virtualized environment and costs some performance in games."
+risk = "security"
+evidence = "measured"
+requires_reboot = true
+notes = "Lowers protection against malicious or vulnerable drivers. Microsoft lists turning it off as an option to optimize gaming, with that warning. Some anti-cheats (Vanguard, FACEIT) require it on. If it was enabled with a UEFI lock or by policy, this registry value isn't enough."
+sources = [
+  { guide = "amitxv", ref = "README 11.47 Memory Integrity (Windows 10+)" },
+  { guide = "calypto", ref = "Windows 10 Specific (Disable VBS/HVCI)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/32 Core Isolation.ps1; WinSux stepone.ps1 (memory integrity)" },
+  { guide = "microsoft", ref = "Options to optimize gaming performance in Windows 11" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity'
+name = "Enabled"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "gaming.disable_vbs"
+name = "Disable Virtualization-Based Security (VBS)"
+category = "gaming"
+description = "Turns off VBS, the hypervisor-based isolation that Memory Integrity, Credential Guard and similar features run in. It costs a few percent of performance in benchmarks."
+risk = "security"
+evidence = "measured"
+requires_reboot = true
+notes = "Lowers protection against kernel-level attacks and credential theft. Features like Memory Integrity, Hyper-V, Virtual Machine Platform or Windows Sandbox can keep VBS running; check 'Virtualization-based security' in msinfo32 after rebooting. Some anti-cheats require VBS."
+sources = [
+  { guide = "amitxv", ref = "README 11.48 Virtualization Based Security" },
+  { guide = "calypto", ref = "Windows 10 Specific (Disable VBS/HVCI)" },
+  { guide = "fr33thy", ref = "WinSux stepone.ps1 (turn off vbs virtualization based security)" },
+  { guide = "microsoft", ref = "Options to optimize gaming performance in Windows 11" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard'
+name = "EnableVirtualizationBasedSecurity"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "gaming.disable_virtual_machine_platform"
+name = "Turn off Virtual Machine Platform"
+category = "gaming"
+description = "Removes the Virtual Machine Platform optional feature, which keeps the Windows hypervisor running even when you aren't using virtual machines."
+risk = "security"
+evidence = "measured"
+requires_reboot = true
+notes = "Breaks WSL 2, Windows Subsystem for Android, and some emulators. Microsoft lists turning it off for gaming alongside Memory Integrity and warns it can leave the device more exposed."
+sources = [
+  { guide = "microsoft", ref = "Options to optimize gaming performance in Windows 11" },
+  { guide = "amitxv", ref = "README 11.48 Virtualization Based Security (features that keep VBS on)" },
+]
+
+[[tweak.action]]
+kind = "command"
+program = "powershell"
+apply = ["-NoProfile", "-Command", "Disable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -NoRestart"]
+revert = ["-NoProfile", "-Command", "Enable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -NoRestart"]
+check = { args = ["-NoProfile", "-Command", "Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform"], expect_contains = "Disabled" }
+
+[[tweak]]
+id = "gaming.disable_audio_ducking"
+name = "Don't lower other sounds during calls"
+category = "gaming"
+description = "Sets the Sound control panel's Communications option to 'Do nothing', so Windows stops turning game audio down when it detects voice chat."
+risk = "safe"
+evidence = "measured"
+notes = "A comfort setting, not a performance change."
+sources = [
+  { guide = "amitxv", ref = "README 11.35 Audio Devices (communications tab)" },
+  { guide = "fr33thy", ref = "WinSux reg.reg (sound communications do nothing); Ultimate: 6 Windows/23 Sound.ps1" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Multimedia\Audio'
+name = "UserDuckingPreference"
+type = "dword"
+value = 3
+
+# ---- Manual ----
+
+[[tweak]]
+id = "gaming.measure_before_and_after"
+name = "Benchmark before and after changes"
+category = "gaming"
+description = "Measures latency, frame pacing and polling before tuning and after each change, so you keep what actually helps and undo what doesn't."
+risk = "safe"
+evidence = "measured"
+notes = "Both Calypto and amitxv stress that many tweaks do nothing or make things worse on a given system. Close background programs while measuring, and repeat runs."
+manual_steps = '''
+1. DPC/ISR latency: LatencyMon (Stats > average interrupt-to-DPC), or xperf/xtw for per-driver detail.
+2. Frame times and 1%/0.1% lows: PresentMon, CapFrameX or NVIDIA FrameView, analysed with Frame-Time-Analysis.
+3. End-to-end latency: NVIDIA Reflex Analyzer or PC Latency stats in supported games.
+4. Mouse polling: Mouse Tester.
+5. Change one thing at a time and compare several runs.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 3 Benchmarking" },
+  { guide = "calypto", ref = "Measure your latency; Measure your polling (smoothness)" },
+]
+
+[[tweak]]
+id = "gaming.register_game"
+name = "Make sure Windows recognises each game"
+category = "gaming"
+description = "Checks Game Bar has marked each game as a game, so Game Mode and the GameConfigStore presentation settings apply to it."
+risk = "safe"
+evidence = "plausible"
+notes = "Needs Game Bar enabled temporarily (undo gaming.disable_game_bar while doing this)."
+manual_steps = '''
+1. Start the game, press Win+G and tick 'Remember this is a game' in the Game Bar settings.
+2. Close and reopen Game Bar to check the tick stuck.
+3. Optionally confirm an entry for the game's .exe exists under HKCU\System\GameConfigStore.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 11.42.3 Register Game in Config Store" },
+]
+
+[[tweak]]
+id = "gaming.check_presentation_mode"
+name = "Check the game's presentation mode"
+category = "gaming"
+description = "Confirms with PresentMon which presentation mode a game really uses (e.g. Hardware: Independent Flip, Legacy Flip or Composed Flip), since composed modes add latency."
+risk = "safe"
+evidence = "measured"
+notes = "Use this to judge gaming.prefer_fullscreen_exclusive, gaming.windowed_game_optimizations and gpu.disable_mpo."
+manual_steps = '''
+1. Run PresentMon (or the Frame-Time-Analysis instructions) while the game is running.
+2. Read the PresentMode column.
+3. If it shows a Composed mode, try exclusive fullscreen, 'Disable fullscreen optimizations' on the .exe, or the related tweaks, then check again.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 11.42.4 Presentation Mode" },
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/12 Hardware Legacy Flip.ps1; 8 Advanced/13 Hardware Composed Independent Flip.ps1" },
+]
+
+[[tweak]]
+id = "gaming.use_reflex_or_anti_lag"
+name = "Use NVIDIA Reflex or AMD Anti-Lag 2 in supported games"
+category = "gaming"
+description = "Turns on the in-game latency reduction modes, which keep the GPU render queue short by pacing the CPU."
+risk = "safe"
+evidence = "measured"
+notes = "amitxv notes Reflex acts like a dynamic frame limiter and can add small frame-time variation; benchmark it per game. When Reflex is on, it overrides the driver's Low Latency Mode."
+manual_steps = '''
+1. In each game that supports it, set NVIDIA Reflex to On (or On + Boost), or enable AMD Anti-Lag 2.
+2. Compare frame times and, if you can, latency with it on and off.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 11.42.1 NVIDIA Reflex" },
+  { guide = "calypto", ref = "AMD GPUs (Radeon Anti-Lag 2)" },
+]
+
+[[tweak]]
+id = "gaming.frame_rate_cap"
+name = "Cap the frame rate sensibly"
+category = "gaming"
+description = "Caps FPS at a multiple or factor of the refresh rate (or just under it with VRR) and keeps the GPU from running at 100% load, which lowers latency and avoids uneven frame pacing."
+risk = "safe"
+evidence = "measured"
+notes = "A cap that doesn't divide evenly into the refresh rate causes regular stutters without VRR. RTSS gives the smoothest pacing but adds some latency compared with good in-game limiters. Full GPU load raises system latency."
+manual_steps = '''
+1. Without VRR: cap to the refresh rate or an integer multiple/factor (e.g. 240 Hz to 240, 120 or 480 FPS).
+2. With G-SYNC/FreeSync: cap a few FPS below the refresh rate.
+3. Prefer the in-game limiter or Reflex for latency; use RTSS if frame pacing matters more.
+4. Lower settings until the GPU isn't pegged at 100% in busy scenes.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 11.42.2 Framerate Limit" },
+  { guide = "calypto", ref = "Monitors (cap FPS to refresh rate or a multiple/factor)" },
+]
+
+[[tweak]]
+id = "gaming.try_upscaling"
+name = "Try DLSS/FSR upscaling to lower GPU load"
+category = "gaming"
+description = "Uses upscaling to cut GPU render time, which can lower latency noticeably when the GPU is the bottleneck, at some cost in image quality."
+risk = "safe"
+evidence = "measured"
+notes = "Frame generation is different: it adds latency."
+manual_steps = '''
+1. In games with DLSS, FSR or XeSS, try a Quality or Balanced preset.
+2. Compare GPU usage, FPS and latency (e.g. PC Latency stats) with native resolution.
+'''
+sources = [
+  { guide = "calypto", ref = "GPUs (Latency comparison of various upscaling methods)" },
+]
+
+[[tweak]]
+id = "gaming.close_background_programs"
+name = "Close heavy background programs while gaming"
+category = "gaming"
+description = "Closes browsers, chat apps and launchers you don't need before playing, and stops unneeded programs from starting with Windows, so they don't take CPU time from the game."
+risk = "safe"
+evidence = "plausible"
+notes = "Electron and Chromium apps such as Discord and Spotify use a lot of CPU and memory for what they do."
+manual_steps = '''
+1. Close the web browser and other heavy apps before launching a game.
+2. Turn off unneeded startup apps (Task Manager > Startup apps).
+3. Optionally stop Steam's web helper processes with NoSteamWebHelper.
+'''
+sources = [
+  { guide = "calypto", ref = "Introduction (minimalistic approach); Startup; Disable the Steam browser" },
+]
+
+[[tweak]]
+id = "gaming.process_priority"
+name = "Raise a game's process priority"
+category = "gaming"
+description = "Runs the game at above-normal or high priority so Windows prefers it over background work."
+risk = "moderate"
+evidence = "disputed"
+notes = "Realtime priority can starve input and audio threads and freeze the system; avoid it. Leantune's game profiles can set the priority automatically while a game runs. Calypto notes that interrupt priorities usually hurt more than they help."
+manual_steps = '''
+1. Create a Leantune game profile for the game and set its priority (High or Above normal).
+2. Or test it once with FR33THY's 8 Advanced/10 Priority.ps1 or Task Manager > Details > Set priority.
+3. Benchmark; go back to Normal if there's no gain.
+'''
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/10 Priority.ps1" },
+  { guide = "calypto", ref = "Automatically setting process affinities and priorities" },
+]
+
+[[tweak]]
+id = "gaming.audio_setup"
+name = "Simplify the audio setup"
+category = "gaming"
+description = "Disables unused playback and recording devices, turns off audio enhancements, and optionally shrinks the audio buffer, all of which cut audio processing overhead."
+risk = "moderate"
+evidence = "plausible"
+notes = "amitxv measured a small resource cost from audio enhancements. A smaller buffer lowers audio latency but can cause crackles when the CPU is busy."
+manual_steps = '''
+1. Press Win+R, run mmsys.cpl, and disable playback and recording devices you don't use.
+2. In each device's Properties, turn off audio enhancements / spatial effects.
+3. Optionally lower the buffer with LowAudioLatency or your DAC/interface settings; raise it again if you hear dropouts.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 11.35 Audio Devices" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/23 Sound.ps1" },
+]
