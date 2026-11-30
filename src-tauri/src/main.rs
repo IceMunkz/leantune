@@ -1,0 +1,121 @@
+//! Leantune desktop shell (Tauri v2).
+//!
+//! Normal launch opens the window. `--background` starts with only the tray
+//! (and the game-profile watcher when background mode is on). See
+//! `lifecycle.rs` for how windows and exit work.
+
+// No console window in release builds.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod autopilot;
+mod autostart;
+mod cli;
+mod commands;
+mod lifecycle;
+mod logger;
+mod open_url;
+mod profiles_rt;
+mod respawn;
+mod settings;
+mod state;
+mod sysinfo;
+
+use std::sync::atomic::Ordering;
+
+use tauri::{Manager, RunEvent};
+
+use crate::state::AppState;
+
+pub(crate) const BACKGROUND_FLAG: &str = "--background";
+
+fn main() {
+    logger::init();
+    // Uninstaller: undo everything without starting the app (no window, no
+    // tray, no single-instance hand-off).
+    if std::env::args().skip(1).any(|a| a == cli::UNDO_ALL_FLAG) {
+        std::process::exit(cli::undo_all());
+    }
+    // A tray replacement (see respawn.rs) waits for the process it replaces,
+    // so the single-instance plugin below doesn't hand off to the old one.
+    respawn::wait_for_predecessor();
+    let background_launch = std::env::args().skip(1).any(|a| a == BACKGROUND_FLAG);
+
+    let app = tauri::Builder::default()
+        // Must be the first plugin. A second launch focuses (or opens) the
+        // window, except a `--background` launch (e.g. the logon task).
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            if !argv.iter().skip(1).any(|a| a == BACKGROUND_FLAG) {
+                lifecycle::show_main_window_later(app);
+            }
+        }))
+        .setup(move |app| {
+            let handle = app.handle().clone();
+            let (state, events_rx) = state::init();
+            let background_enabled = state.settings().background_enabled;
+            app.manage(state);
+
+            profiles_rt::start_worker(handle.clone(), events_rx);
+            if background_enabled {
+                if let Err(e) = profiles_rt::start_watcher(&handle) {
+                    log::error!("{e}");
+                }
+            }
+            lifecycle::create_tray(&handle)?;
+            // Runs its first pass right away if one is due, on its own thread.
+            autopilot::start(&handle);
+            if !background_launch {
+                lifecycle::show_main_window(&handle);
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::system_info,
+            commands::get_catalog,
+            commands::get_status,
+            commands::plan_tweaks,
+            commands::apply_tweaks,
+            commands::revert_tweaks,
+            commands::revert_all,
+            commands::get_history,
+            commands::cleanup_scan,
+            commands::cleanup_run,
+            commands::profiles_list,
+            commands::profiles_save,
+            commands::profiles_delete,
+            commands::list_processes,
+            commands::get_settings,
+            commands::set_settings,
+            commands::gpu_list,
+            commands::gpu_telemetry,
+            commands::gpu_current,
+            commands::gpu_apply,
+            commands::gpu_reset,
+            commands::open_url,
+            commands::autopilot_status,
+            commands::autopilot_run_now,
+            commands::autopilot_undo,
+        ])
+        .build(tauri::generate_context!())
+        .expect("failed to start Leantune");
+
+    app.run(|app, event| match event {
+        // `code == None`: the last window was closed (it is destroyed, not
+        // hidden). Stay in the tray only when background mode is on: by
+        // handing over to a fresh ~4 MB tray process if nothing is in
+        // progress (respawn.rs), otherwise by keeping this one alive.
+        // `Some(_)`: an explicit `exit` (tray "Quit"), never prevented.
+        RunEvent::ExitRequested { code, api, .. } => {
+            if code.is_none() {
+                let st = app.state::<AppState>();
+                if !st.quitting.load(Ordering::SeqCst)
+                    && st.settings().background_enabled
+                    && !respawn::spawn_replacement(&st)
+                {
+                    api.prevent_exit();
+                }
+            }
+        }
+        RunEvent::Exit => lifecycle::shutdown(app),
+        _ => {}
+    });
+}

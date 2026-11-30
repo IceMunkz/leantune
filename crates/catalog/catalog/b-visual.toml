@@ -1,0 +1,1251 @@
+# catalog-b: visual
+# Animations, transparency, theme, taskbar, Start menu, File Explorer and
+# context menu. Most of these are preferences: they make the UI feel snappier
+# or less cluttered, not games faster.
+
+[[tweak]]
+id = "visual.best_performance_visual_effects"
+name = "Turn off most visual effects"
+category = "visual"
+description = "Applies a 'best performance' style set of visual effects: no window minimise/maximise, taskbar, menu, tooltip or combo-box animations, no Peek, no shadows, no translucent selection, no window contents while dragging. Keeps thumbnails, smooth fonts and control animations (FR33THY notes turning those off breaks smooth scrolling in some apps)."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Makes Windows feel more immediate because nothing waits for an animation; it doesn't raise game FPS. Windows look flatter. Same as System Properties > Advanced > Performance > Settings with a custom selection. Sign out to apply fully."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Visual Effects" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (System and Security: appearance options)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects'
+name = "VisualFXSetting"
+type = "dword"
+value = 3
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Desktop'
+name = "UserPreferencesMask"
+type = "binary"
+value = "9012038012000000"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Desktop\WindowMetrics'
+name = "MinAnimate"
+type = "string"
+value = "0"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "TaskbarAnimations"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\DWM'
+name = "EnableAeroPeek"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\DWM'
+name = "AlwaysHibernateThumbnails"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "IconsOnly"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "ListviewAlphaSelect"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Desktop'
+name = "DragFullWindows"
+type = "string"
+value = "0"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Desktop'
+name = "FontSmoothing"
+type = "string"
+value = "2"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "ListviewShadow"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "visual.disable_transparency"
+name = "Disable transparency effects"
+category = "visual"
+description = "Turns off the blurred, see-through 'acrylic/mica' effects on the taskbar, Start, Settings and window backgrounds."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+min_build = 10240
+notes = "amitxv measured a small CPU/GPU overhead from transparency; the effect is minor but costs nothing to remove. Purely visual otherwise."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable transparency effects)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (dark theme & disable transparency)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+name = "EnableTransparency"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "visual.disable_logon_blur"
+name = "Disable the blurred sign-in background"
+category = "visual"
+description = "Shows the sign-in screen background sharp instead of blurred (acrylic)."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+min_build = 18362
+notes = "Cosmetic; the sign-in screen isn't shown while you play, so there's no performance effect."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable background blur during sign-in)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System'
+name = "DisableAcrylicBackgroundOnLogon"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "visual.dark_theme"
+name = "Use dark mode"
+category = "visual"
+description = "Switches Windows and apps to dark mode and uses the accent colour on Start and the taskbar."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+notes = "Cosmetic only; no measurable performance or latency effect (it saves a little power on OLED screens). FR33THY also sets an all-black accent palette; pick your own accent in Settings > Personalization > Colors."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (dark theme); 6 Windows/5 Theme Black" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+name = "AppsUseLightTheme"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+name = "SystemUsesLightTheme"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+name = "ColorPrevalence"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "visual.solid_color_background"
+name = "Use a solid black desktop background"
+category = "visual"
+description = "Replaces the wallpaper with a plain black background."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Cosmetic. A static wallpaper costs nothing measurable; only a slideshow or Spotlight wallpaper does any background work. Sign out to apply."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (solid color personalize your background)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Desktop'
+name = "WallPaper"
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers'
+name = "BackgroundType"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Colors'
+name = "Background"
+type = "string"
+value = "0 0 0"
+
+[[tweak]]
+id = "visual.disable_menu_show_delay"
+name = "Open menus without delay"
+category = "visual"
+description = "Removes the 400 ms pause before cascading menus (such as 'Send to' or 'Open with') open when you hover over them."
+risk = "safe"
+evidence = "measured"
+recommended = false
+requires_reboot = true
+notes = "Submenus can pop open while you're just moving the mouse past them. Sign out to apply."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable menu show delay)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Desktop'
+name = "MenuShowDelay"
+type = "string"
+value = "0"
+
+[[tweak]]
+id = "visual.disable_desktop_composition_win7"
+name = "Disable desktop composition (Windows 7)"
+category = "visual"
+description = "On Windows 7, switch to the Windows Classic theme and stop the Desktop Window Manager and Themes services, so windowed programs aren't composited."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+max_build = 7601
+manual_steps = """
+Windows 7 only; Windows 8 and later can't run without the Desktop Window Manager.
+1. Right-click the desktop > Personalize and choose 'Windows Classic'.
+2. In services.msc, set 'Desktop Window Manager Session Manager' and 'Themes' to Disabled.
+3. Calypto notes some fullscreen games and multi-monitor setups need DWM and Themes running, and Radeon Software needs the Aero theme to open on Windows 7."""
+sources = [
+  { guide = "calypto", ref = "Disable DWM (Windows 7 or lower)" },
+  { guide = "amitxv", ref = "Configure Windows > Visual Effects (desktop composition on Windows 7)" },
+]
+
+# ---------------------------------------------------------------------------
+# Taskbar
+# ---------------------------------------------------------------------------
+
+[[tweak]]
+id = "visual.hide_taskbar_search"
+name = "Hide the search box on the taskbar"
+category = "visual"
+description = "Removes the search box/button from the taskbar. You can still search by pressing the Windows key and typing."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+notes = "Declutter only; no performance effect."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/1 Start Menu Taskbar (remove search from taskbar)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Search'
+name = "SearchboxTaskbarMode"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "visual.hide_task_view_button"
+name = "Hide the Task View button"
+category = "visual"
+description = "Removes the Task View button from the taskbar. Win+Tab still opens Task View."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+notes = "Declutter only; no performance effect."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/1 Start Menu Taskbar (remove task view from taskbar)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "ShowTaskViewButton"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "visual.hide_chat_meet_now_copilot_buttons"
+name = "Hide Chat, Meet Now and Copilot taskbar buttons"
+category = "visual"
+description = "Removes the Teams Chat button (Windows 11), the Meet Now button (Windows 10) and the Copilot button from the taskbar."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+notes = "Declutter only. These buttons were removed from recent builds anyway, so on current Windows 11 this usually changes nothing."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/1 Start Menu Taskbar (remove chat, copilot, meet now)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "TaskbarMn"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer'
+name = "HideSCAMeetNow"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "ShowCopilotButton"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "visual.taskbar_align_left"
+name = "Align taskbar icons to the left"
+category = "visual"
+description = "Moves the Windows 11 Start button and taskbar icons to the left edge, like Windows 10."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+min_build = 22000
+notes = "Preference only."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/1 Start Menu Taskbar (left taskbar alignment)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "TaskbarAl"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "visual.disable_show_desktop_corner"
+name = "Disable 'show desktop' in the taskbar corner"
+category = "visual"
+description = "Stops the far-right corner of the taskbar from minimising everything to show the desktop when clicked."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+min_build = 22000
+notes = "Preference; avoids accidentally minimising a game. Win+D still works."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable desktop preview)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "TaskbarSd"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "visual.taskbar_end_task"
+name = "Add 'End task' to taskbar right-click menu"
+category = "visual"
+description = "Adds an 'End task' option when you right-click a program on the taskbar, so you can kill a frozen game without opening Task Manager."
+risk = "safe"
+evidence = "measured"
+recommended = false
+min_build = 22631
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (enable endtask menu taskbar)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings'
+name = "TaskbarEndTask"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "visual.disable_share_window_from_taskbar"
+name = "Disable 'share this window' from the taskbar"
+category = "visual"
+description = "Removes the hover option that offers to share a taskbar window in Teams and other meeting apps."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+min_build = 22621
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable share any window from my taskbar)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "TaskbarSn"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "visual.show_all_tray_icons_win10"
+name = "Always show all tray icons (Windows 10)"
+category = "visual"
+description = "Shows every notification-area icon instead of hiding some behind the arrow, so you can see what is running in the background."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+max_build = 19045
+notes = "On Windows 11 this setting is gone; turn icons on individually in Settings > Personalization > Taskbar > Other system tray icons. amitxv points out hidden icons can hide unwanted programs."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Show Tray Icons" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/1 Start Menu Taskbar (show all taskbar icons w10 only)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer'
+name = "EnableAutoTray"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "visual.hide_security_tray_icon"
+name = "Don't start the Windows Security tray icon"
+category = "visual"
+description = "Disables the Windows Security notification-area icon from starting at sign-in. Defender keeps running."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+notes = "Only the tray icon goes away; you can still open Windows Security from Start. Equivalent to disabling it in Task Manager > Startup apps."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/1 Start Menu Taskbar (remove security taskbar icon)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
+name = "SecurityHealth"
+type = "binary"
+value = "0700000005db8a698a49d901"
+
+[[tweak]]
+id = "visual.declutter_taskbar_and_start"
+name = "Unpin clutter from the taskbar and Start"
+category = "visual"
+description = "Unpin shortcuts and tiles you don't use from the taskbar and Start menu, and uninstall Start menu 'placeholder' apps."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+manual_steps = """
+1. Right-click taskbar icons you don't use > Unpin from taskbar.
+2. In Start, right-click pinned apps you don't use > Unpin from Start. Placeholder apps that aren't really installed yet (they download when clicked) can be uninstalled from their right-click menu without opening them.
+3. Settings > Personalization > Taskbar: turn off the items you don't want.
+FR33THY's script resets the whole taskbar and Start layout to empty; Leantune leaves layout to you because it can't be undone cleanly."""
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Declutter Interface; Handling Bloatware (residual start menu links)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/1 Start Menu Taskbar; 2 Start Menu Layout; 3 Start Menu Shortcuts" },
+]
+
+# ---------------------------------------------------------------------------
+# Start menu
+# ---------------------------------------------------------------------------
+
+[[tweak]]
+id = "visual.start_menu_no_recommendations"
+name = "Stop Start showing recent files and recommendations"
+category = "visual"
+description = "Stops the Start menu from listing recently opened files, recently added and most used apps, websites from your browsing history, account notices and promoted tips/apps."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+min_build = 22000
+notes = "Jump lists and File Explorer's Recent list are also emptied, because they use the same 'track recent items' setting."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Personalization: start)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "Start_TrackDocs"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "Start_RecoPersonalizedSites"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "Start_IrisRecommendations"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "Start_AccountNotifications"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer'
+name = "HideRecentlyAddedApps"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer'
+name = "HideRecentlyAddedApps"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer'
+name = "ShowOrHideMostUsedApps"
+type = "dword"
+value = 2
+
+[[tweak]]
+id = "visual.start_menu_hide_recommended_section"
+name = "Remove the Recommended section from Start"
+category = "visual"
+description = "Hides the whole 'Recommended' area of the Windows 11 Start menu, leaving more room for pins."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+min_build = 22621
+notes = "The policy is officially for Education editions, so FR33THY also marks the device as an education environment (IsEducationEnvironment = 1). That flag can change other defaults meant for schools (for example some consumer features and tips). Undo restores both."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/1 Start Menu Taskbar (start menu hide recommended w11)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer'
+name = "HideRecommendedSection"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Start'
+name = "HideRecommendedSection"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Education'
+name = "IsEducationEnvironment"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "visual.start_menu_more_pins"
+name = "Show more pins in Start"
+category = "visual"
+description = "Uses the 'More pins' Start layout, which shows an extra row of pinned apps and fewer recommendations."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+min_build = 22621
+notes = "Preference only."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (more pins personalization start)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "Start_Layout"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "visual.new_start_menu_layout"
+name = "Enable the new Start menu with a compact list layout"
+category = "visual"
+description = "Turns on the redesigned Windows 11 Start menu through feature overrides and sets it up minimally: pinned and 'All' sections shown, recent/suggested/most-used hidden, small size, apps listed as a list, and the Phone Link side panel off."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+min_build = 26100
+notes = "Relies on four undocumented FeatureManagement override IDs used by FR33THY; on builds where Microsoft has already rolled out (or changed) the new Start they do nothing or may stop working. Preference only."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (new start menu; start menu settings; phone companion)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\14\2792562829'
+name = "EnabledState"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\14\3036241548'
+name = "EnabledState"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\14\734731404'
+name = "EnabledState"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\14\762256525'
+name = "EnabledState"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Start'
+name = "ShowPinnedSection"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Start'
+name = "ShowAllAppsSection"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Start'
+name = "ShowRecentSection"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Start'
+name = "ShowRecentList"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Start'
+name = "ShowSuggestedFiles"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Start'
+name = "ShowFrequentList"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Start'
+name = "StartMenuSize"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Start'
+name = "AllAppsViewMode"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Start'
+name = "RightCompanionToggledOpen"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Start\Companions\Microsoft.YourPhone_8wekyb3d8bbwe'
+name = "IsEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Start\Companions\Microsoft.YourPhone_8wekyb3d8bbwe'
+name = "IsAvailable"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "visual.hide_settings_home"
+name = "Hide the Home page in Settings"
+category = "visual"
+description = "Removes the Home page (with its account, OneDrive and Game Pass cards) from the Settings app, so Settings opens on System."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+min_build = 22621
+notes = "Replaces any existing 'SettingsPageVisibility' policy (e.g. one set by your organisation); undo restores it. Declutter only."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (hide home in settings)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer'
+name = "SettingsPageVisibility"
+type = "string"
+value = "hide:home;"
+
+[[tweak]]
+id = "visual.disable_snap_layouts"
+name = "Disable Snap Assist and snap layouts"
+category = "visual"
+description = "Turns off the snap layout flyout on the maximise button, the snap bar at the top of the screen, Snap Assist suggestions, snap groups and resizing snapped windows together. Dragging a window to an edge still snaps it."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+min_build = 22000
+notes = "Preference; avoids the snap bar appearing when you drag windows."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable snap window settings)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "SnapAssist"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "DITest"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "EnableSnapBar"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "EnableTaskGroups"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "EnableSnapAssistFlyout"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "SnapFill"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "JointResize"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "visual.alt_tab_windows_only"
+name = "Show only open windows in Alt+Tab"
+category = "visual"
+description = "Stops Alt+Tab from listing Microsoft Edge tabs (and suggested apps) alongside your open windows."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+min_build = 19041
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (alt tab open windows only)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "MultiTaskingAltTabFilter"
+type = "dword"
+value = 3
+
+[[tweak]]
+id = "visual.hide_touch_keyboard_and_voice_typing"
+name = "Hide the touch keyboard button and voice typing key"
+category = "visual"
+description = "Never shows the touch keyboard taskbar icon or auto-pops the touch keyboard, hides the voice typing mic button, and turns off touch keyboard extras (auto-capitalise, key sounds, double-space period, key background, finger inking)."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+notes = "On touch-screen PCs you lose quick access to the touch keyboard. Preference only."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Time & Language: typing; touch keyboard; write with your fingertip)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\TabletTip\1.7'
+name = "TipbandDesiredVisibility"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\TabletTip\1.7'
+name = "TouchKeyboardTapInvoke"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\TabletTip\1.7'
+name = "IsKeyBackgroundEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\TabletTip\1.7'
+name = "EnableAutoShiftEngage"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\TabletTip\1.7'
+name = "EnableKeyAudioFeedback"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\TabletTip\1.7'
+name = "EnableDoubleTapSpace"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\input\Settings'
+name = "IsVoiceTypingKeyEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\TabletTip\EmbeddedInkControl'
+name = "EnableInkingWithTouch"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "visual.hide_language_bar"
+name = "Hide the floating language bar"
+category = "visual"
+description = "Hides the legacy floating language bar and its extra icons."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+notes = "Only visible with more than one input language; the taskbar language indicator is unaffected."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable language bar)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\CTF\LangBar'
+name = "ShowStatus"
+type = "dword"
+value = 3
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\CTF\LangBar'
+name = "ExtraIconsOnMinimized"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\CTF\LangBar'
+name = "Label"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\CTF\LangBar'
+name = "Transparency"
+type = "dword"
+value = 255
+
+[[tweak]]
+id = "visual.hide_recycle_bin_icon"
+name = "Hide the Recycle Bin desktop icon"
+category = "visual"
+description = "Removes the Recycle Bin icon from the desktop. It's still reachable from File Explorer."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+notes = "Preference only. FR33THY creates a Start menu shortcut to the Recycle Bin instead."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (hide recycle bin from desktop)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel'
+name = "{645FF040-5081-101B-9F08-00AA002F954E}"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\ClassicStartMenu'
+name = "{645FF040-5081-101B-9F08-00AA002F954E}"
+type = "dword"
+value = 1
+
+# ---------------------------------------------------------------------------
+# File Explorer
+# ---------------------------------------------------------------------------
+
+[[tweak]]
+id = "visual.explorer_open_this_pc"
+name = "Open File Explorer to 'This PC'"
+category = "visual"
+description = "Makes File Explorer open on 'This PC' (drives) instead of Home/Quick access, which avoids loading recent files and cloud content each time."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (open file explorer to this pc)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "LaunchTo"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "visual.explorer_hide_frequent_and_cloud_files"
+name = "Hide frequent folders and Office.com files in File Explorer"
+category = "visual"
+description = "Stops Quick access/Home from listing frequently used folders and files from Office.com/your Microsoft account."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+notes = "Pinned folders stay. Also a small privacy gain on shared PCs."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (hide frequent folders; show files from office.com)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer'
+name = "ShowFrequent"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer'
+name = "ShowCloudFilesInQuickAccess"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "visual.explorer_hide_sync_provider_ads"
+name = "Hide OneDrive and sync provider notices in File Explorer"
+category = "visual"
+description = "Stops File Explorer from showing banners promoting OneDrive and other sync providers."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable show sync provider notifications)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "ShowSyncProviderNotifications"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "visual.explorer_simplify_view"
+name = "Simplify File Explorer folder view"
+category = "visual"
+description = "Shows the full path in the title bar and turns off hover pop-ups, folder size tips, preview-pane file previews, the status bar and the sharing wizard."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+notes = "Preference. Turning off preview handlers also stops Explorer loading third-party preview code, which can make it slightly more stable."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Appearance and Personalization: folder options)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\CabinetState'
+name = "FullPath"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "FolderContentsInfoTip"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "ShowInfoTip"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "ShowPreviewHandlers"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "ShowStatusBar"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "SharingWizardOn"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "visual.explorer_hide_navigation_items"
+name = "Hide Network, Gallery and Quick access from the Explorer sidebar"
+category = "visual"
+description = "Removes the Network and Gallery entries from File Explorer's navigation pane, and hides Home/Quick access."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+min_build = 22621
+notes = "Network locations are still reachable by typing \\\\name in the address bar. Pinned folders under Quick access are no longer shown in the sidebar."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable show network; remove gallery; remove quick access)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Classes\CLSID\{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}'
+name = "System.IsPinnedToNameSpaceTree"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Classes\CLSID\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}'
+name = "System.IsPinnedToNameSpaceTree"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer'
+name = "HubMode"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "visual.explorer_remove_3d_objects"
+name = "Remove '3D Objects' from This PC (Windows 10)"
+category = "visual"
+description = "Removes the 3D Objects folder from This PC in Windows 10's File Explorer."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+max_build = 19045
+notes = "Cosmetic. The folder itself in your user profile isn't deleted. Windows 11 already removed it."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (remove 3d objects)" },
+]
+
+[[tweak.action]]
+kind = "registry_delete"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\MyComputer\NameSpace\{0DB7E03F-FC29-4DC6-9020-FF41B59E513A}'
+
+[[tweak.action]]
+kind = "registry_delete"
+path = 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Explorer\MyComputer\NameSpace\{0DB7E03F-FC29-4DC6-9020-FF41B59E513A}'
+
+# ---------------------------------------------------------------------------
+# Context menu
+# ---------------------------------------------------------------------------
+
+[[tweak]]
+id = "visual.classic_context_menu"
+name = "Restore the classic right-click menu"
+category = "visual"
+description = "Makes File Explorer show the full classic context menu straight away instead of the Windows 11 menu with 'Show more options'."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+min_build = 22000
+notes = "The classic menu opens instantly and shows all entries. Restart Explorer or sign out to apply."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/4 Context Menu (restore the classic context menu)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32'
+name = ""
+type = "string"
+value = ""
+
+[[tweak]]
+id = "visual.trim_context_menu"
+name = "Remove rarely used right-click menu entries"
+category = "visual"
+description = "Removes 'Customize this folder', 'Pin to Quick access', 'Add to Favorites', 'Troubleshoot compatibility', 'Open in Terminal', 'Scan with Microsoft Defender', 'Give access to', 'Include in library', 'Share', 'Restore previous versions' and 'Send to' from File Explorer's right-click menus."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "A shorter menu opens faster, especially when shell extensions are slow. You lose those entries; for example 'Send to > Compressed folder' goes away with Send to. FR33THY deletes the handler keys; Leantune blocks them by CLSID or hides the verb instead, which is fully reversible."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/4 Context Menu" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer'
+name = "NoCustomizeThisFolder"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer'
+name = "NoPreviousVersionsPage"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Classes\Folder\shell\pintohome'
+name = "ProgrammaticAccessOnly"
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Classes\*\shell\pintohomefile'
+name = "ProgrammaticAccessOnly"
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked'
+name = "{9F156763-7844-4DC4-B2B1-901F640F5155}"
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked'
+name = "{09A47860-11B0-4DA5-AFA5-26D86198A780}"
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked'
+name = "{f81e9010-6ea4-11ce-a7ff-00aa003ca9f6}"
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked'
+name = "{3dad6c5d-2167-4cae-9914-f99e41c12cfa}"
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked'
+name = "{e2bf9676-5f8f-435c-97eb-11607a5bedf7}"
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked'
+name = "{7BA4C740-9E81-11CF-99D3-00AA004AE837}"
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked'
+name = "{1d27f844-3a1f-4410-85ac-14651078412d}"
+type = "string"
+value = ""

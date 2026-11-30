@@ -1,0 +1,1506 @@
+# catalog-b: privacy
+# Telemetry, data collection, app permissions, search, ads and AI features.
+# Descriptions are our own words. Registry keys/values come from the credited guides.
+
+[[tweak]]
+id = "privacy.disable_telemetry"
+name = "Turn off diagnostic data (telemetry)"
+category = "privacy"
+description = "Sets the diagnostic data policy to its lowest level, limits diagnostic log and crash dump collection, hides feedback prompts, opts PowerShell out of telemetry and disables the Connected User Experiences and Telemetry service (DiagTrack)."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+min_build = 10240
+notes = "Home and Pro treat the lowest level as 'Required' rather than fully off; only Enterprise/Education honour 0. Windows Insider builds (such as 26xxx Dev/Canary) need optional diagnostic data, so this can stop Insider flights and show a warning in Settings. Not recommended by default for that reason."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable telemetry)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Privacy: disable sending required data)" },
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/17 Services (DiagTrack)" },
+  { guide = "microsoft", ref = "Configure Windows diagnostic data in your organization" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection'
+name = "AllowTelemetry"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection'
+name = "LimitDiagnosticLogCollection"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection'
+name = "LimitDumpCollection"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection'
+name = "LimitEnhancedDiagnosticDataWindowsAnalytics"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection'
+name = "DoNotShowFeedbackNotifications"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment'
+name = "POWERSHELL_TELEMETRY_OPTOUT"
+type = "string"
+value = "1"
+
+[[tweak.action]]
+kind = "service"
+name = "DiagTrack"
+start = "disabled"
+
+[[tweak]]
+id = "privacy.disable_telemetry_tasks"
+name = "Disable telemetry scheduled tasks"
+category = "privacy"
+description = "Disables the built-in scheduled tasks that gather Customer Experience Improvement Program, USB, disk-diagnostic and feedback data or queue error reports for upload."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+min_build = 10240
+notes = "These tasks only collect and upload usage data; nothing user-facing depends on them. Some may already be disabled on your system."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Scheduled Tasks" },
+]
+
+[[tweak.action]]
+kind = "scheduled_task"
+path = '\Microsoft\Windows\Customer Experience Improvement Program\Consolidator'
+enabled = false
+
+[[tweak.action]]
+kind = "scheduled_task"
+path = '\Microsoft\Windows\Customer Experience Improvement Program\UsbCeip'
+enabled = false
+
+[[tweak.action]]
+kind = "scheduled_task"
+path = '\Microsoft\Windows\Autochk\Proxy'
+enabled = false
+
+[[tweak.action]]
+kind = "scheduled_task"
+path = '\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticDataCollector'
+enabled = false
+
+[[tweak.action]]
+kind = "scheduled_task"
+path = '\Microsoft\Windows\Feedback\Siuf\DmClient'
+enabled = false
+
+[[tweak.action]]
+kind = "scheduled_task"
+path = '\Microsoft\Windows\Feedback\Siuf\DmClientOnScenarioDownload'
+enabled = false
+
+[[tweak.action]]
+kind = "scheduled_task"
+path = '\Microsoft\Windows\Windows Error Reporting\QueueReporting'
+enabled = false
+
+[[tweak]]
+id = "privacy.disable_feedback_requests"
+name = "Never ask for feedback"
+category = "privacy"
+description = "Sets the Windows feedback frequency to 'Never', so Windows stops popping up surveys and feedback requests."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+min_build = 10240
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Privacy: feedback frequency never)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\Siuf\Rules'
+name = "NumberOfSIUFInPeriod"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry_delete"
+path = 'HKCU\SOFTWARE\Microsoft\Siuf\Rules'
+name = "PeriodInNanoSeconds"
+
+[[tweak]]
+id = "privacy.disable_ceip"
+name = "Disable Customer Experience Improvement Program"
+category = "privacy"
+description = "Sets the legacy Customer Experience Improvement Program (SQM) opt-out values for Windows, Visual Studio and Messenger."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+notes = "CEIP was replaced by the diagnostic data system in Windows 10, so on current Windows these values have little or no effect. Use 'Turn off diagnostic data' and 'Disable telemetry scheduled tasks' instead. Kept for completeness."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable customer experience improvement program)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\SQMClient\Windows'
+name = "CEIPEnable"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\SQMClient\Windows'
+name = "CEIPEnable"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\WOW6432Node\Microsoft\VSCommon\15.0\SQM'
+name = "OptIn"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Messenger\Client'
+name = "CEIP"
+type = "dword"
+value = 2
+
+[[tweak]]
+id = "privacy.disable_error_reporting"
+name = "Disable Windows Error Reporting"
+category = "privacy"
+description = "Stops Windows from sending crash and hang reports (and the extra data attached to them) to Microsoft."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+requires_reboot = true
+notes = "You won't get 'check for a solution' results after crashes. Crash dumps are still written locally."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable windows error reporting)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Security and Maintenance: disable report problems)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting'
+name = "Disabled"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\PCHealth\ErrorReporting'
+name = "DoReport"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\Windows Error Reporting'
+name = "DontSendAdditionalData"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "privacy.disable_clipboard_history"
+name = "Disable clipboard history and cloud clipboard"
+category = "privacy"
+description = "Turns off the Win+V clipboard history and syncing the clipboard across devices."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+min_build = 17763
+notes = "Win+V will no longer show earlier copies. Normal copy and paste is unaffected."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable clipboard history)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System'
+name = "AllowClipboardHistory"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System'
+name = "AllowCrossDeviceClipboard"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "privacy.disable_activity_history"
+name = "Disable activity history"
+category = "privacy"
+description = "Stops Windows from recording which apps, files and sites you use (activity history) and from uploading it to your Microsoft account."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+min_build = 10240
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable activity feed)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Privacy: store my activity history)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System'
+name = "EnableActivityFeed"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System'
+name = "PublishUserActivities"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System'
+name = "UploadUserActivities"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "privacy.disable_advertising_id"
+name = "Disable the advertising ID"
+category = "privacy"
+description = "Turns off the per-user advertising ID that apps can use to show personalised ads."
+risk = "safe"
+evidence = "measured"
+recommended = true
+min_build = 9600
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable advertising id)" },
+  { guide = "microsoft", ref = "Manage connections from Windows components to Microsoft services (Advertising ID)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo'
+name = "DisabledByGroupPolicy"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "privacy.disable_consumer_experiences"
+name = "Disable Microsoft consumer experiences"
+category = "privacy"
+description = "Blocks cloud-delivered 'consumer' content: suggested apps that install themselves, Microsoft account nags, first-run tips and cloud-optimised content."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+requires_reboot = true
+min_build = 10240
+notes = "Microsoft only fully honours DisableWindowsConsumerFeatures on Enterprise and Education; on Home/Pro some parts still apply. Pair with 'Disable suggestions and promoted content'."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable cloud content)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent'
+name = "DisableWindowsConsumerFeatures"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent'
+name = "DisableSoftLanding"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent'
+name = "DisableCloudOptimizedContent"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent'
+name = "DisableConsumerAccountStateContent"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "privacy.disable_suggestions_and_ads"
+name = "Disable suggestions and promoted content"
+category = "privacy"
+description = "Turns off the Content Delivery Manager features for your account: Start and Settings suggestions, silently installed promoted apps, lock screen tips and the rotating Spotlight lock screen."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+min_build = 10240
+notes = "Windows Spotlight on the lock screen stops changing; pick a picture or slideshow instead."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Disable advertising & promotional)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "ContentDeliveryAllowed"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "FeatureManagementEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "OemPreInstalledAppsEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "PreInstalledAppsEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "PreInstalledAppsEverEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "RotatingLockScreenEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "RotatingLockScreenOverlayEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "SilentInstalledAppsEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "SlideshowEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "SoftLandingEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "SubscribedContent-310093Enabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "SubscribedContent-314563Enabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "SubscribedContent-338388Enabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "SubscribedContent-338389Enabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "SubscribedContent-338393Enabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "SubscribedContent-353694Enabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "SubscribedContent-353696Enabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "SubscribedContent-353698Enabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "SubscribedContentEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+name = "SystemPaneSuggestionsEnabled"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "privacy.disable_search_web_results"
+name = "Disable web results and suggestions in search"
+category = "privacy"
+description = "Keeps Start/taskbar search local: no Bing web results or online suggestions in the search box, and Cortana is disallowed."
+risk = "safe"
+evidence = "measured"
+recommended = true
+requires_reboot = true
+min_build = 10240
+notes = "Searching from Start no longer sends what you type to Bing. Cortana itself is gone on current Windows 11, so that part only matters on Windows 10."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable suggestions and web results in the search box)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable web search in start menu)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Policies\Microsoft\Windows\Explorer'
+name = "DisableSearchBoxSuggestions"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search'
+name = "AllowCortana"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "privacy.disable_cloud_search"
+name = "Disable cloud content in search"
+category = "privacy"
+description = "Stops Windows search from also searching your Microsoft account and work/school account cloud content (OneDrive, Outlook, Bing history)."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+min_build = 19041
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Search: cloud content search)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\SearchSettings'
+name = "IsMSACloudSearchEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\SearchSettings'
+name = "IsAADCloudSearchEnabled"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "privacy.disable_search_history"
+name = "Disable search history on this device"
+category = "privacy"
+description = "Stops Windows search from keeping a local history of what you searched for."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+min_build = 19041
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable search history)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\SearchSettings'
+name = "IsDeviceSearchHistoryEnabled"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "privacy.disable_search_highlights"
+name = "Disable search highlights"
+category = "privacy"
+description = "Removes the daily illustrations, trending searches and other online 'highlights' content from the search box and search home, plus the related holiday/weather/'gleam' extras."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+min_build = 19041
+notes = "FR33THY lists the GleamEnabled/WeatherEnabled/HolidayEnabled values under 'calendar events'; they control extra online content shown in search."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Search: disable search highlights; disable calendar events)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\SearchSettings'
+name = "IsDynamicSearchBoxEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Search'
+name = "GleamEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Search'
+name = "WeatherEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Search'
+name = "HolidayEnabled"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "privacy.disable_safe_search"
+name = "Turn off SafeSearch in Windows search"
+category = "privacy"
+description = "Sets Windows search's SafeSearch filter for web results to Off."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+notes = "No performance or privacy benefit; this is a content-filter preference. Irrelevant if web results are disabled."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Search: disable safe search)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\SearchSettings'
+name = "SafeSearchMode"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "privacy.disable_inking_typing_collection"
+name = "Stop collecting inking and typing data"
+category = "privacy"
+description = "Stops Windows from building a personal inking/typing dictionary from what you write and type, from harvesting contacts for it, and from sending typing and handwriting samples to Microsoft. Also turns off online speech recognition consent."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+min_build = 10240
+notes = "Handwriting and touch-keyboard prediction may be slightly less personalised. Online speech recognition (dictation via Microsoft's cloud) is switched off."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable sending inking and typing data to microsoft)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Privacy: personal inking and typing dictionary)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\TextInput'
+name = "AllowLinguisticDataCollection"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\InputPersonalization'
+name = "RestrictImplicitInkCollection"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\InputPersonalization'
+name = "RestrictImplicitTextCollection"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\InputPersonalization\TrainedDataStore'
+name = "HarvestContacts"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Personalization\Settings'
+name = "AcceptedPrivacyPolicy"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "privacy.disable_typing_insights"
+name = "Disable typing insights"
+category = "privacy"
+description = "Turns off the typing insights feature that tracks your typing statistics (words autocorrected, predicted, etc.)."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+min_build = 10240
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable typing insights)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Time & Language: disable typing insights)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\input\Settings'
+name = "InsightsEnabled"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "privacy.disable_tailored_experiences"
+name = "Disable tailored experiences"
+category = "privacy"
+description = "Stops Microsoft from using your diagnostic data to personalise tips, ads and recommendations."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+min_build = 15063
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Privacy: disable tailored experiences)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Privacy'
+name = "TailoredExperiencesWithDiagnosticDataEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\CPSS\Store\TailoredExperiencesWithDiagnosticDataEnabled'
+name = "Value"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "privacy.disable_language_list_access"
+name = "Don't share your language list with websites"
+category = "privacy"
+description = "Stops Windows from letting websites read your installed language list to tailor content."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Privacy: locally relevant content via language list)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\International\User Profile'
+name = "HttpAcceptLanguageOptOut"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "privacy.disable_app_launch_tracking"
+name = "Disable app launch tracking"
+category = "privacy"
+description = "Stops Windows from tracking which apps you launch to rank Start and search results."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+notes = "Start's 'most used' list will no longer be populated."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Privacy: tracking app launches)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Policies\Microsoft\Windows\EdgeUI'
+name = "DisableMFUTracking"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\EdgeUI'
+name = "DisableMFUTracking"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "privacy.disable_voice_activation"
+name = "Disable voice activation for apps"
+category = "privacy"
+description = "Stops voice assistants and apps from listening for a wake word."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Privacy: disable voice activation)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Speech_OneCore\Settings\VoiceActivation\UserPreferenceForAllApps'
+name = "AgentActivationEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Speech_OneCore\Settings\VoiceActivation\UserPreferenceForAllApps'
+name = "AgentActivationLastUsed"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "privacy.disable_location"
+name = "Disable location access"
+category = "privacy"
+description = "Turns off location services for the whole device, stops apps overriding it, and hides the 'app wants your location' prompts."
+risk = "moderate"
+evidence = "measured"
+recommended = false
+notes = "Breaks automatic time zone, Weather/Maps location, 'Find my device' and anything else that needs your position. Leave on for laptops you travel with."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Privacy: location)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\CPSS\Store\UserLocationOverridePrivacySetting'
+name = "Value"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location'
+name = "ShowGlobalPrompts"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "privacy.disable_find_my_device"
+name = "Disable Find my device"
+category = "privacy"
+description = "Stops Windows from periodically sending this device's location to your Microsoft account for 'Find my device'."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+notes = "You won't be able to locate a lost laptop from account.microsoft.com."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Privacy: disable find my device)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\MdmCommon\SettingValues'
+name = "LocationSyncEnabled"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "privacy.deny_personal_data_access"
+name = "Block apps from your personal data"
+category = "privacy"
+description = "Turns off device-wide app access to account info, contacts, calendar, phone calls, call history, email, tasks, messaging and notifications."
+risk = "moderate"
+evidence = "measured"
+recommended = false
+notes = "Breaks the Mail/Calendar/People/Outlook (new) and Phone Link apps' access to that data, and any app that reads your notifications. Desktop (Win32) programs are not affected. FR33THY also deletes the consent database to make the change stick; Leantune doesn't touch that file, so check Settings > Privacy & security after applying."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Privacy: app permissions)" },
+  { guide = "amitxv", ref = "Configure Windows > Privacy Options" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\userAccountInformation'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\contacts'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\appointments'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\phoneCall'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\phoneCallHistory'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\email'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\userDataTasks'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\chat'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\userNotificationListener'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak]]
+id = "privacy.deny_library_access"
+name = "Block apps from your files and libraries"
+category = "privacy"
+description = "Turns off device-wide Store-app access to Documents, Downloads, Music, Pictures, Videos and the whole file system."
+risk = "moderate"
+evidence = "measured"
+recommended = false
+notes = "Store apps such as Photos, Media Player, Clipchamp or Store-installed editors lose direct access to those folders (file pickers still work). Desktop programs are not affected."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Privacy: documents, downloads, music, pictures, videos, file system)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\documentsLibrary'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\downloadsFolder'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\musicLibrary'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\picturesLibrary'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\videosLibrary'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\broadFileSystemAccess'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak]]
+id = "privacy.deny_app_diagnostics"
+name = "Block apps from reading app diagnostics"
+category = "privacy"
+description = "Stops Store apps from reading diagnostic information about other running apps."
+risk = "safe"
+evidence = "measured"
+recommended = true
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Privacy: app diagnostics)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\appDiagnostics'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak]]
+id = "privacy.deny_radios_and_other_devices"
+name = "Block apps from radios and unpaired devices"
+category = "privacy"
+description = "Stops Store apps from turning Bluetooth/Wi-Fi radios on or off and from talking to unpaired wireless devices."
+risk = "moderate"
+evidence = "measured"
+recommended = false
+notes = "Breaks Store apps that pair with or control devices (e.g. some headphone, watch, RGB or smart-home apps)."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Privacy: radios, other devices)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\radios'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\bluetoothSync'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak]]
+id = "privacy.deny_generative_ai_access"
+name = "Block apps from on-device generative AI"
+category = "privacy"
+description = "Stops apps from using Windows' built-in text and image generation models."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+min_build = 26100
+notes = "AI features in Paint, Photos, Notepad and other apps that use the on-device models stop working."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Privacy: text and image generation)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\systemAIModels'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak]]
+id = "privacy.deny_passkey_access"
+name = "Block apps from passkeys"
+category = "privacy"
+description = "Stops apps from using or listing passkeys stored by Windows Hello."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+min_build = 26100
+notes = "Apps that sign you in with a passkey (and passkey autofill in some apps) will stop working. Browsers handle passkeys separately but may also be affected."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Privacy: passkey access, passkey autofill)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\passkeys'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\passkeysEnumeration'
+name = "Value"
+type = "string"
+value = "Deny"
+
+[[tweak]]
+id = "privacy.disable_settings_sync"
+name = "Disable Windows Backup and settings sync"
+category = "privacy"
+description = "Stops Windows from syncing settings (theme, passwords, language, Start layout, app list, accessibility, browser) to your Microsoft account and turns off Windows Backup."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "A new PC signed into the same account won't get your settings or app list restored. FR33THY also disables the Connected Devices Platform user service; that is a separate tweak in Services."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Accounts: disable windows backup)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableSettingSync"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableSettingSyncUserOverride"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableAccessibilitySettingSync"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableAccessibilitySettingSyncUserOverride"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableAppSyncSettingSync"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableAppSyncSettingSyncUserOverride"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableApplicationSettingSync"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableApplicationSettingSyncUserOverride"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableCredentialsSettingSync"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableCredentialsSettingSyncUserOverride"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableDesktopThemeSettingSync"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableDesktopThemeSettingSyncUserOverride"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableLanguageSettingSync"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableLanguageSettingSyncUserOverride"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisablePersonalizationSettingSync"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisablePersonalizationSettingSyncUserOverride"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableStartLayoutSettingSync"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableStartLayoutSettingSyncUserOverride"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableWebBrowserSettingSync"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableWebBrowserSettingSyncUserOverride"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableWindowsSettingSync"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableWindowsSettingSyncUserOverride"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "DisableSyncOnPaidNetwork"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\SettingSync'
+name = "EnableWindowsBackup"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "privacy.disable_cross_device_features"
+name = "Disable cross-device resume and sharing"
+category = "privacy"
+description = "Turns off 'resume on this PC' for apps and OneDrive files started on your phone, sharing across devices, and the share drag tray."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+min_build = 22000
+notes = "Phone Link app-resume, Nearby sharing between PCs and the drag-to-share tray stop working. The two FeatureManagement overrides are undocumented feature flags used by FR33THY and may stop working on future builds."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable cross device resume; share across devices; drag tray)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\CrossDeviceResume\Configuration'
+name = "IsResumeAllowed"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\CrossDeviceResume\Configuration'
+name = "IsOneDriveResumeAllowed"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\PolicyManager\default\Connectivity\DisableCrossDeviceResume'
+name = "value"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1387020943'
+name = "EnabledState"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1694661260'
+name = "EnabledState"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\CDP'
+name = "RomeSdkChannelUserAuthzPolicy"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\CDP'
+name = "CdpSessionUserAuthzPolicy"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\CDP'
+name = "DragTrayEnabled"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "privacy.disable_copilot_and_ai"
+name = "Disable Copilot, Recall and built-in AI features"
+category = "privacy"
+description = "Applies the policies that turn off Windows Copilot, Recall snapshots, Click to Do and the AI features in Paint (Cocreator, generative fill, Image Creator) and Notepad. The Copilot taskbar button is hidden by the visual tweak 'Hide Chat, Meet Now and Copilot taskbar buttons'."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+min_build = 22621
+notes = "Removes features rather than speeding anything up, unless Recall was running. The Copilot app itself is a Store app; remove it with the separate debloat tweak. Some of these policies are ignored on builds where the feature doesn't exist."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable copilot & ai)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/9 Copilot" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Policies\Microsoft\Windows\WindowsCopilot'
+name = "TurnOffWindowsCopilot"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot'
+name = "TurnOffWindowsCopilot"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI'
+name = "DisableAIDataAnalysis"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI'
+name = "AllowRecallEnablement"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI'
+name = "DisableClickToDo"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\Shell\Copilot\BingChat'
+name = "IsUserEligible"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint'
+name = "DisableGenerativeFill"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint'
+name = "DisableCocreator"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint'
+name = "DisableImageCreator"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\WindowsNotepad'
+name = "DisableAIFeatures"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "privacy.disable_cloud_notifications"
+name = "Disable cloud (push) notifications network use"
+category = "privacy"
+description = "Blocks apps from receiving notifications and live-tile updates from the cloud push service, so Windows stops keeping a connection open for them."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+min_build = 9200
+notes = "Store apps that rely on push (Mail and Calendar, new Teams, Phone Link, Xbox, some chat apps) stop getting notifications while closed. Desktop programs that use their own connection are unaffected."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable notifications network usage)" },
+  { guide = "microsoft", ref = "Manage connections from Windows components to Microsoft services (Live Tiles)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications'
+name = "NoCloudApplicationNotification"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "privacy.disable_online_tips_in_settings"
+name = "Disable online tips in Settings"
+category = "privacy"
+description = "Stops the Settings app from downloading online tips and help content."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+min_build = 16299
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable retrieval of online tips and help in the immersive control panel)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer'
+name = "AllowOnlineTips"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "privacy.disable_store_personalization"
+name = "Turn off personalised experiences in Microsoft Store"
+category = "privacy"
+description = "Stops the Microsoft Store from personalising recommendations and ads from your activity, and from auto-playing videos."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+manual_steps = """
+1. Open Microsoft Store and click your profile picture, then 'Settings' (or run ms-windows-store:settings from Win+R).
+2. Turn off 'Personalized experiences'.
+3. Optionally turn off 'Video autoplay' and 'App install notifications'.
+These settings live in the Store's private settings file, so Leantune can't change them directly."""
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Privacy Options" },
+  { guide = "fr33thy", ref = "Ultimate: 3 Setup/11 Store Settings" },
+]
+
+[[tweak]]
+id = "privacy.review_privacy_settings"
+name = "Review the Privacy & security permissions page"
+category = "privacy"
+description = "Go through every page under Settings > Privacy & security and switch off permissions you don't use (camera, microphone, location, etc.), per app or device-wide."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+manual_steps = """
+1. Press Win+I and open 'Privacy & security'.
+2. Under 'Windows permissions', turn off General options you don't want (advertising ID, local content, app launch tracking, suggested content), plus Speech, Inking & typing, Diagnostics & feedback and Activity history.
+3. Under 'App permissions', open each item and turn it off device-wide, or for individual apps you don't trust. Keep Camera and Microphone on if you use them.
+Many of these are also available as separate Leantune tweaks in this category."""
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Privacy Options" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Privacy)" },
+]

@@ -1,0 +1,290 @@
+# catalog-a: storage. File system behaviour, memory manager features that
+# affect disk I/O, drivers and drive health.
+
+[[tweak]]
+id = "storage.disable_8dot3_names"
+name = "Stop creating 8.3 short file names"
+category = "storage"
+description = "Stops NTFS from creating an extra short (8.3, DOS-style) name for every new file and folder, which saves work when creating files in large folders."
+risk = "safe"
+evidence = "plausible"
+notes = "Existing short names stay unless you strip them with fsutil. Very old 16-bit installers and a few legacy programs rely on short names. Recent Windows already disables them on new non-system volumes; this sets it for all volumes."
+sources = [
+  { guide = "amitxv", ref = "README 11.2 File System (fsutil 8dot3name set 1)" },
+  { guide = "microsoft", ref = "fsutil 8dot3name (NtfsDisable8dot3NameCreation)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem'
+name = "NtfsDisable8dot3NameCreation"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "storage.disable_last_access_updates"
+name = "Disable NTFS last-access time updates"
+category = "storage"
+description = "Stops NTFS from writing a new 'last accessed' time stamp every time a file or folder is read, which saves small writes."
+risk = "safe"
+evidence = "plausible"
+notes = "Since Windows 10 1803, Windows manages this itself and often already has it off on large drives, so the gain is usually tiny. Microsoft notes some backup and remote storage tools rely on last-access times. This sets the value to user-managed, disabled (fsutil behavior set disablelastaccess 1)."
+sources = [
+  { guide = "amitxv", ref = "README 11.2 File System (fsutil behavior set disablelastaccess 1)" },
+  { guide = "microsoft", ref = "fsutil behavior (disablelastaccess remarks)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem'
+name = "NtfsDisableLastAccessUpdate"
+type = "dword"
+value = 2147483649
+
+[[tweak]]
+id = "storage.disable_scheduled_optimization"
+name = "Disable scheduled drive optimization"
+category = "storage"
+description = "Turns off the weekly 'Optimize drives' task, which defragments hard drives and re-sends TRIM to SSDs in the background."
+risk = "moderate"
+evidence = "disputed"
+notes = "Windows doesn't defragment SSDs, but this task also does the periodic TRIM that helps SSDs keep their write speed. If you disable it, run Optimize Drives by hand now and then. The benefit is only that the task never runs while you're using the PC."
+sources = [
+  { guide = "fr33thy", ref = "WinSux reg.reg (disable defragment and optimize your drives); WinSux steptwo.ps1 (defragment scheduled task)" },
+]
+
+[[tweak.action]]
+kind = "scheduled_task"
+path = '\Microsoft\Windows\Defrag\ScheduledDefrag'
+enabled = false
+
+[[tweak]]
+id = "storage.disable_memory_compression"
+name = "Disable memory compression"
+category = "storage"
+description = "Stops Windows from compressing rarely used memory pages in RAM, which trades some CPU time for writing less to the page file."
+risk = "moderate"
+evidence = "disputed"
+requires_reboot = true
+notes = "With plenty of RAM, compression rarely runs and turning it off changes little. With limited RAM, Windows pages to disk sooner instead, which is slower. FR33THY recommends off; amitxv lists it as optional."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 3 Setup/2 Memory Compression.ps1; 8 Advanced/6 MMAgent Features.ps1" },
+  { guide = "amitxv", ref = "README 11.33 Memory Management Settings (Windows 8+)" },
+]
+
+[[tweak.action]]
+kind = "command"
+program = "powershell"
+apply = ["-NoProfile", "-Command", "Disable-MMAgent -MemoryCompression"]
+revert = ["-NoProfile", "-Command", "Enable-MMAgent -MemoryCompression"]
+
+[[tweak]]
+id = "storage.disable_prefetch_and_prelaunch"
+name = "Disable app prefetching and prelaunch"
+category = "storage"
+description = "Turns off the Windows prefetcher, app launch prefetching, Store app prelaunch and the operation recorder, which pre-load files and apps from disk ahead of time."
+risk = "moderate"
+evidence = "disputed"
+requires_reboot = true
+notes = "On an SSD-only PC, prefetching gives little, but disabling it can make some apps start a bit slower. Keep it on with hard drives (amitxv advises the same). Prefetch works with the SysMain service; disabling that service is a separate tweak. FR33THY also lowers MaxOperationAPIFiles, which Leantune leaves at the default."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/6 MMAgent Features.ps1" },
+  { guide = "amitxv", ref = "README 11.18 Superfetch and Prefetch; 11.33 Memory Management Settings" },
+  { guide = "microsoft", ref = "Soft real-time device guidance (SysMain/prefetch)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters'
+name = "EnablePrefetcher"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "command"
+program = "powershell"
+apply = ["-NoProfile", "-Command", "Disable-MMAgent -ApplicationLaunchPrefetching"]
+revert = ["-NoProfile", "-Command", "Enable-MMAgent -ApplicationLaunchPrefetching"]
+
+[[tweak.action]]
+kind = "command"
+program = "powershell"
+apply = ["-NoProfile", "-Command", "Disable-MMAgent -ApplicationPreLaunch"]
+revert = ["-NoProfile", "-Command", "Enable-MMAgent -ApplicationPreLaunch"]
+
+[[tweak.action]]
+kind = "command"
+program = "powershell"
+apply = ["-NoProfile", "-Command", "Disable-MMAgent -OperationAPI"]
+revert = ["-NoProfile", "-Command", "Enable-MMAgent -OperationAPI"]
+
+[[tweak]]
+id = "storage.disable_page_combining"
+name = "Disable memory page combining"
+category = "storage"
+description = "Stops Windows from scanning RAM for identical pages and merging them to save memory."
+risk = "safe"
+evidence = "disputed"
+requires_reboot = true
+notes = "The scan runs at low priority in the background, so the gain is small. FR33THY's script turns it off in both its 'off' and 'default' options, so on many client installs it may already be off."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/6 MMAgent Features.ps1 (disable pagecombining)" },
+  { guide = "amitxv", ref = "README 11.33 Memory Management Settings (Windows 8+)" },
+]
+
+[[tweak.action]]
+kind = "command"
+program = "powershell"
+apply = ["-NoProfile", "-Command", "Disable-MMAgent -PageCombining"]
+revert = ["-NoProfile", "-Command", "Enable-MMAgent -PageCombining"]
+
+[[tweak]]
+id = "storage.native_nvme_driver"
+name = "Use the new native NVMe driver"
+category = "storage"
+description = "Turns on, through feature overrides, the newer Windows NVMe storage stack (first released for Windows Server 2025), which talks to NVMe drives directly instead of through the older SCSI translation layer. Microsoft reported large gains in random I/O."
+risk = "advanced"
+evidence = "plausible"
+min_build = 26100
+requires_reboot = true
+notes = "An unofficial way to enable a feature Microsoft hasn't turned on for client Windows. FR33THY warns it breaks DirectStorage. Drives may show up under a different device class, so vendor tools (Samsung Magician etc.) and some backup or encryption software may not see them. The extra SafeBoot entries keep Safe Mode booting. If Windows doesn't boot, use Safe Mode or recovery to undo."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/19 NVME Faster Driver.ps1" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Policies\Microsoft\FeatureManagement\Overrides'
+name = "735209102"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Policies\Microsoft\FeatureManagement\Overrides'
+name = "3244671118"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Policies\Microsoft\FeatureManagement\Overrides'
+name = "1853569164"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Policies\Microsoft\FeatureManagement\Overrides'
+name = "156965516"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\SafeBoot\Network\{75416E63-5912-4DFA-AE8F-3EFACCAFFB14}'
+name = ""
+type = "string"
+value = "Storage disks"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\SafeBoot\Minimal\{75416E63-5912-4DFA-AE8F-3EFACCAFFB14}'
+name = ""
+type = "string"
+value = "Storage disks"
+
+# ---- Manual ----
+
+[[tweak]]
+id = "storage.disable_write_cache_flushing"
+name = "Turn off write-cache buffer flushing"
+category = "storage"
+description = "Lets drives keep writes in their cache instead of having Windows force them to flush, which can speed up write-heavy work."
+risk = "advanced"
+evidence = "disputed"
+notes = "A power cut or crash can lose or corrupt recently written data, up to an unbootable install. Only consider it with a UPS or a drive with power-loss protection. Kept manual because the setting lives on each disk's device instance, which Leantune's device actions don't cover."
+manual_steps = '''
+1. Device Manager > Disk drives > your drive > Properties > Policies.
+2. Keep 'Enable write caching on the device' ticked and tick 'Turn off Windows write-cache buffer flushing on the device'.
+3. Or run FR33THY's 6 Windows/28 Write Cache Buffer Flushing.ps1, which sets CacheIsPowerProtected for all SCSI/NVMe disks and has a revert option.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 11.36 Device Manager (disable write-cache buffer flushing)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/28 Write Cache Buffer Flushing.ps1" },
+]
+
+[[tweak]]
+id = "storage.page_file_on_ssd"
+name = "Keep the page file on, system-managed, on an SSD"
+category = "storage"
+description = "Keeps the page file enabled at a system-managed size on your fastest SSD, and removes any page file Windows put on a hard drive."
+risk = "safe"
+evidence = "plausible"
+notes = "amitxv advises against disabling the page file even with lots of RAM: some games stutter or crash without it. A page file on an HDD causes slow paging."
+manual_steps = '''
+1. Win+R > sysdm.cpl > Advanced > Performance Settings > Advanced > Virtual memory > Change.
+2. Untick automatic management, select the SSD with Windows and choose 'System managed size'.
+3. Select any hard drives and choose 'No paging file'. Click Set, then OK, and reboot.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 11.51 Paging File" },
+]
+
+[[tweak]]
+id = "storage.vendor_nvme_driver"
+name = "Use a vendor NVMe or storage driver"
+category = "storage"
+description = "Installs the drive or chipset vendor's NVMe/AHCI driver instead of the generic Windows one, which can give lower latency on some drives."
+risk = "moderate"
+evidence = "disputed"
+requires_reboot = true
+notes = "Calypto recommends Fernando's modded Samsung NVMe driver, which works with non-Samsung drives but is a modified third-party package; amitxv points to the same source for NVMe/SATA drivers. A bad storage driver can stop Windows booting, so have recovery media ready."
+manual_steps = '''
+1. Benchmark the drive first (CrystalDiskMark 'Real World Performance' profile, or ATTO).
+2. Get the vendor NVMe/AHCI driver (see the 'Recommended AHCI/RAID and NVMe drivers' thread on winraid.level1techs.com).
+3. Install it through Device Manager > Storage controllers > Update driver > Browse, then reboot.
+4. Benchmark again; roll back the driver if it's not better.
+'''
+sources = [
+  { guide = "calypto", ref = "Storage (modded Samsung NVMe driver)" },
+  { guide = "amitxv", ref = "README 11.8 Installing Drivers (NVMe, SATA)" },
+]
+
+[[tweak]]
+id = "storage.drive_health_and_space"
+name = "Check drive health, firmware and free space"
+category = "storage"
+description = "Checks SSD health and firmware, keeps at least 10% free space, and keeps Windows and games on internal SSD/NVMe drives rather than HDDs or external drives."
+risk = "safe"
+evidence = "measured"
+notes = "SSDs slow down as they fill up. Some drives have known firmware bugs (e.g. early Samsung 990 Pro firmware); check reviews and the vendor's notes before updating."
+manual_steps = '''
+1. Check health and SMART data with CrystalDiskInfo; benchmark with CrystalDiskMark.
+2. Update SSD firmware with the vendor's tool or bootable ISO if a fix is listed.
+3. Keep each SSD at least 10% free (FR33THY's 1 Check/2 Storage Check.ps1 shows free space per drive).
+4. Install Windows and games on an internal NVMe/SATA SSD.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 4 Physical Setup (SSD, CrystalDiskInfo, firmware)" },
+  { guide = "fr33thy", ref = "Ultimate: 1 Check/2 Storage Check.ps1" },
+  { guide = "calypto", ref = "Storage" },
+]
+
+[[tweak]]
+id = "storage.nvme_slot_and_cooling"
+name = "Use CPU-connected M.2 slots and cool the NVMe drive"
+category = "storage"
+description = "Puts the main NVMe drive in an M.2 slot wired to the CPU rather than the chipset, and adds a heatsink so it never throttles."
+risk = "safe"
+evidence = "measured"
+notes = "Chipset-attached M.2 slots add a little latency and share bandwidth with other chipset devices. The motherboard manual shows which slots are CPU-attached."
+manual_steps = '''
+1. Check the motherboard manual or HWiNFO's PCIe bus view for which M.2 slots connect to the CPU.
+2. Put the Windows/game drive in a CPU slot and confirm its link width/speed in HWiNFO.
+3. Fit the board's M.2 heatsink (or an aftermarket one) and check the temperature under a long benchmark.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 4 Physical Setup (PCIe ports connected to the CPU); 5 Cooling (M.2 heat sink)" },
+  { guide = "calypto", ref = "Storage (CPU vs. chipset M.2, thermal throttling)" },
+]

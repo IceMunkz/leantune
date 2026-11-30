@@ -1,0 +1,25 @@
+[package]
+name = "leantune-gpu"
+description = "GPU detection, telemetry and guarded overclocking (NVIDIA first, AMD best effort)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+leantune-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+log.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dxgi",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Wdk_Graphics_Direct3D",
+] }
+
+[dev-dependencies]
+tempfile.workspace = true

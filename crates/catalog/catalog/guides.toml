@@ -1,0 +1,36 @@
+# Guides the catalog draws from. Tweaks reference these ids in `sources`.
+# URLs and licenses checked against the live sources on 2026-11-30.
+# Section references in `sources.ref` use each guide's own headings or file
+# names so users can find the original text.
+
+[[guide]]
+id = "calypto"
+name = "Calypto's Latency Guide"
+author = "Calypto"
+url = "https://calypto.us"
+license = "None stated (all rights reserved)"
+notes = "A single Google Doc (calypto.us redirects to it). Latency-focused advice for gamers covering BIOS, Windows, drivers and hardware buying. No license is given, so only facts (setting names, values) are used here, never its text. Several older sections (BCDEdit, timer tweaks) are no longer in the current version."
+
+[[guide]]
+id = "fr33thy"
+name = "FR33THY's Ultimate Windows Optimization Guide"
+author = "FR33THY"
+url = "https://github.com/FR33THYFR33THY/Ultimate"
+license = "MIT"
+notes = "A set of numbered PowerShell scripts (Check, Refresh, Setup, Graphics, Windows, Hardware, Advanced), each with an apply and a revert option, plus the one-click WinSux script (https://github.com/FR33THYFR33THY/WinSux, also MIT). Some scripts go further than Leantune does, such as deleting all other power plans or running steps as TrustedInstaller. Where that happens, Leantune does the reversible part or makes the step manual."
+
+[[guide]]
+id = "amitxv"
+name = "PC-Tuning"
+author = "amitxv (now valleyofdoom)"
+url = "https://github.com/valleyofdoom/PC-Tuning"
+license = "GPL-3.0"
+notes = "A detailed README covering physical setup, BIOS, Windows install and configuration, with docs for NVIDIA/AMD drivers, the registry options and research notes. The author's GitHub account was renamed, so the old github.com/amitxv/PC-Tuning link no longer works. It stresses benchmarking each change rather than applying it blindly. Some sections (Power Options, BIOS Power States) are marked as unfinished."
+
+[[guide]]
+id = "microsoft"
+name = "Microsoft documentation"
+author = "Microsoft"
+url = "https://learn.microsoft.com/windows/"
+license = "Varies by docs repository (most Learn docs are CC BY 4.0)"
+notes = "Official references used to confirm what a setting does: power and processor power management settings, fsutil, Spectre/Meltdown registry controls (KB4073119), 'Options to optimize gaming performance in Windows 11', soft real-time device guidance for Windows IoT Enterprise, and hardware-accelerated GPU scheduling."

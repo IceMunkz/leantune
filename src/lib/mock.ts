@@ -1,0 +1,1533 @@
+// Realistic, stateful mock backend for previewing the UI in a normal browser.
+// Never loaded inside Tauri (see api.ts). Nothing here touches the system.
+
+import { describeAction } from "./format";
+import type {
+  Action,
+  AppSettings,
+  AutopilotStatus,
+  Catalog,
+  CleanupReport,
+  CleanupTarget,
+  GameProfile,
+  GpuInfo,
+  GpuSettings,
+  GpuTelemetry,
+  Guide,
+  HistoryItem,
+  OperationReport,
+  PlannedChange,
+  SystemInfo,
+  Tweak,
+  TweakStatus,
+} from "./types";
+
+// ---------- catalog ----------
+
+const guides: Guide[] = [
+  {
+    id: "calypto",
+    name: "Calypto's Latency Guide",
+    author: "Calypto",
+    // Placeholder in mock data; the real URL comes from guides.toml.
+    url: "https://example.com/mock/calypto-latency-guide",
+    license: null,
+    notes: "Latency-focused guide covering BIOS, timers, power and input.",
+  },
+  {
+    id: "fr33thy",
+    name: "FR33THY's Ultimate Windows Optimization Guide",
+    author: "FR33THY",
+    url: "https://github.com/FR33THYFR33THY/Ultimate-Windows-Optimization-Guide",
+    license: null,
+    notes: "Step-by-step guide with accompanying scripts.",
+  },
+  {
+    id: "amitxv",
+    name: "PC-Tuning",
+    author: "amitxv",
+    url: "https://github.com/amitxv/PC-Tuning",
+    license: null,
+    notes: "Research-oriented guide; documents which settings are measurable.",
+  },
+  {
+    id: "microsoft",
+    name: "Microsoft documentation",
+    author: "Microsoft",
+    url: "https://learn.microsoft.com/windows/",
+    license: null,
+    notes: null,
+  },
+];
+
+type TweakInit = Partial<Tweak> & Pick<Tweak, "id" | "name" | "category" | "description" | "risk" | "evidence">;
+
+function t(init: TweakInit): Tweak {
+  return {
+    recommended: false,
+    requires_reboot: false,
+    sources: [],
+    notes: null,
+    min_build: null,
+    max_build: null,
+    manual_steps: null,
+    conflicts: [],
+    actions: [],
+    ...init,
+  };
+}
+
+const reg = (path: string, name: string, value: number | string, type: "dword" | "string" = "dword"): Action => ({
+  kind: "registry",
+  path,
+  name,
+  type,
+  value,
+});
+
+const MM = "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management";
+const SYSPROF = "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile";
+
+const tweaks: Tweak[] = [
+  // ---- power ----
+  t({
+    id: "power.ultimate_performance_plan",
+    name: "Use the Ultimate Performance power plan",
+    category: "power",
+    description:
+      "Activates Windows' hidden Ultimate Performance plan, which keeps the CPU out of deep idle states and stops it from ramping clocks down aggressively.",
+    risk: "safe",
+    evidence: "plausible",
+    recommended: true,
+    notes: "Uses more power at idle. On laptops, switch back when on battery.",
+    sources: [
+      { guide: "fr33thy", ref: "Power plan" },
+      { guide: "calypto", ref: "Power > Power plan" },
+    ],
+    actions: [{ kind: "power_scheme", scheme: "ultimate" }],
+  }),
+  t({
+    id: "power.disable_power_throttling",
+    name: "Disable power throttling",
+    category: "power",
+    description:
+      "Stops Windows from lowering CPU performance for background processes it considers unimportant.",
+    risk: "moderate",
+    evidence: "plausible",
+    recommended: true,
+    requires_reboot: true,
+    notes: "Raises power use on laptops on battery.",
+    sources: [
+      { guide: "calypto", ref: "Power > Power throttling" },
+      { guide: "fr33thy", ref: "Registry tweaks" },
+    ],
+    actions: [reg("HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power\\PowerThrottling", "PowerThrottlingOff", 1)],
+  }),
+  t({
+    id: "power.disable_core_parking",
+    name: "Disable core parking",
+    category: "power",
+    description: "Keeps every CPU core unparked so work can be scheduled on any core without a wake-up delay.",
+    risk: "moderate",
+    evidence: "disputed",
+    notes:
+      "On Ryzen X3D chips the AMD driver parks the non-V-Cache CCD on purpose during games; disabling parking can lower performance there.",
+    sources: [
+      { guide: "calypto", ref: "Power > Core parking" },
+      { guide: "amitxv", ref: "Power options" },
+    ],
+    actions: [{ kind: "powercfg_setting", subgroup: "SUB_PROCESSOR", setting: "CPMINCORES", ac: 100, dc: 100 }],
+  }),
+  t({
+    id: "power.disable_usb_selective_suspend",
+    name: "Disable USB selective suspend",
+    category: "power",
+    description: "Prevents Windows from putting idle USB devices to sleep, which can cause a short delay when they wake.",
+    risk: "safe",
+    evidence: "plausible",
+    recommended: true,
+    sources: [{ guide: "fr33thy", ref: "Power plan > USB settings" }],
+    actions: [
+      {
+        kind: "powercfg_setting",
+        subgroup: "2a737441-1930-4402-8d77-b2bebba308a3",
+        setting: "48e6b7a6-50f5-4782-a5d4-53bb8f07e226",
+        ac: 0,
+        dc: 0,
+      },
+    ],
+  }),
+  t({
+    id: "power.disable_hibernation",
+    name: "Disable hibernation",
+    category: "power",
+    description: "Turns off hibernation and deletes hiberfil.sys, freeing disk space roughly the size of your RAM.",
+    risk: "moderate",
+    evidence: "measured",
+    notes: "Also disables Fast Startup. Laptops can no longer hibernate when the battery runs low.",
+    sources: [{ guide: "amitxv", ref: "Hibernation" }],
+    actions: [{ kind: "command", program: "powercfg", apply: ["/hibernate", "off"], revert: ["/hibernate", "on"], check: null }],
+  }),
+
+  // ---- cpu ----
+  t({
+    id: "cpu.win32_priority_separation",
+    name: "Favour the foreground app with short, fixed time slices",
+    category: "cpu",
+    description:
+      "Changes how long threads run before the scheduler switches, giving the focused window a larger share of CPU time.",
+    risk: "moderate",
+    evidence: "disputed",
+    notes: "Benchmarks disagree; the Windows default (2) is already tuned for desktop use.",
+    sources: [
+      { guide: "calypto", ref: "Scheduling > Win32PrioritySeparation" },
+      { guide: "amitxv", ref: "Win32PrioritySeparation" },
+    ],
+    actions: [reg("HKLM\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl", "Win32PrioritySeparation", 38)],
+  }),
+  t({
+    id: "cpu.disable_spectre_meltdown",
+    name: "Disable Spectre and Meltdown mitigations",
+    category: "cpu",
+    description:
+      "Turns off CPU side-channel mitigations. Can reduce overhead in some workloads at the cost of exposing the system to known attacks.",
+    risk: "security",
+    evidence: "disputed",
+    requires_reboot: true,
+    notes: "Modern CPUs have hardware fixes, so the gain is usually small. Any program you run could read memory it shouldn't.",
+    sources: [
+      { guide: "calypto", ref: "Security > Mitigations" },
+      { guide: "fr33thy", ref: "Spectre Meltdown" },
+      { guide: "microsoft", ref: "KB4073119" },
+    ],
+    actions: [reg(MM, "FeatureSettingsOverride", 3), reg(MM, "FeatureSettingsOverrideMask", 3)],
+  }),
+  t({
+    id: "cpu.disable_dynamic_tick",
+    name: "Disable dynamic tick",
+    category: "cpu",
+    description: "Keeps the system timer ticking at a fixed rate instead of skipping ticks when idle.",
+    risk: "advanced",
+    evidence: "disputed",
+    requires_reboot: true,
+    notes: "Raises idle power use. No consistent latency improvement on Windows 11.",
+    sources: [{ guide: "calypto", ref: "Timers > Dynamic tick" }],
+    actions: [{ kind: "bcdedit", name: "disabledynamictick", value: "yes" }],
+  }),
+  t({
+    id: "cpu.force_hpet",
+    name: "Force HPET as the platform clock",
+    category: "cpu",
+    description: "Makes Windows use the HPET timer instead of the CPU's invariant TSC.",
+    risk: "advanced",
+    evidence: "disputed",
+    requires_reboot: true,
+    notes: "HPET is slower to read than TSC, so this usually adds timer overhead rather than removing it.",
+    sources: [
+      { guide: "calypto", ref: "Timers > HPET" },
+      { guide: "amitxv", ref: "Timer resolution" },
+    ],
+    actions: [{ kind: "bcdedit", name: "useplatformclock", value: "true" }],
+  }),
+  t({
+    id: "cpu.tsc_sync_enhanced",
+    name: "Set TSC sync policy to enhanced",
+    category: "cpu",
+    description: "Changes how Windows synchronises the CPU timestamp counter across cores at boot.",
+    risk: "moderate",
+    evidence: "placebo",
+    requires_reboot: true,
+    notes: "Current CPUs have an invariant, synchronised TSC; this setting has no measurable effect.",
+    sources: [{ guide: "fr33thy", ref: "BCD edits" }],
+    actions: [{ kind: "bcdedit", name: "tscsyncpolicy", value: "enhanced" }],
+  }),
+  t({
+    id: "cpu.disable_memory_compression",
+    name: "Disable memory compression",
+    category: "cpu",
+    description: "Stops Windows compressing rarely used memory pages, trading RAM capacity for a little CPU time.",
+    risk: "moderate",
+    evidence: "disputed",
+    notes: "With 16 GB or less, disabling it can cause more paging to disk.",
+    sources: [{ guide: "fr33thy", ref: "Memory compression" }],
+    actions: [
+      {
+        kind: "command",
+        program: "powershell",
+        apply: ["-NoProfile", "-Command", "Disable-MMAgent -MemoryCompression"],
+        revert: ["-NoProfile", "-Command", "Enable-MMAgent -MemoryCompression"],
+        check: { args: ["-NoProfile", "-Command", "Get-MMAgent"], expect_contains: "MemoryCompression   : False" },
+      },
+    ],
+  }),
+
+  // ---- gpu ----
+  t({
+    id: "gpu.hardware_accelerated_scheduling",
+    name: "Enable hardware-accelerated GPU scheduling",
+    category: "gpu",
+    description: "Lets the graphics card manage its own memory and work queue, reducing CPU overhead and latency in some games.",
+    risk: "safe",
+    evidence: "measured",
+    recommended: true,
+    requires_reboot: true,
+    min_build: 19041,
+    notes: "Required for DLSS Frame Generation.",
+    sources: [
+      { guide: "microsoft", ref: "Hardware-accelerated GPU scheduling" },
+      { guide: "fr33thy", ref: "Graphics settings" },
+    ],
+    actions: [reg("HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers", "HwSchMode", 2)],
+  }),
+  t({
+    id: "gpu.msi_mode",
+    name: "Use message-signaled interrupts for the graphics card",
+    category: "gpu",
+    description: "Switches the GPU from line-based to message-signaled interrupts, which have lower overhead.",
+    risk: "moderate",
+    evidence: "plausible",
+    requires_reboot: true,
+    notes: "Most current drivers already enable this. If the system fails to boot, use Safe Mode and undo.",
+    sources: [
+      { guide: "calypto", ref: "Interrupts > MSI mode" },
+      { guide: "amitxv", ref: "Message signaled interrupts" },
+    ],
+    actions: [
+      {
+        kind: "device_registry",
+        class: "display",
+        key: "device_parameters",
+        subkey: "Interrupt Management\\MessageSignaledInterruptProperties",
+        name: "MSISupported",
+        type: "dword",
+        value: 1,
+      },
+    ],
+  }),
+  t({
+    id: "gpu.disable_tdr",
+    name: "Disable GPU timeout detection and recovery",
+    category: "gpu",
+    description: "Stops Windows resetting the graphics driver when the GPU stops responding for two seconds.",
+    risk: "advanced",
+    evidence: "disputed",
+    requires_reboot: true,
+    notes: "A hung driver will freeze the whole PC instead of recovering. Only useful for long compute jobs.",
+    sources: [{ guide: "microsoft", ref: "TDR registry keys" }],
+    actions: [reg("HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers", "TdrLevel", 0)],
+  }),
+  t({
+    id: "gpu.windowed_optimizations",
+    name: "Enable optimizations for windowed games",
+    category: "gpu",
+    description: "Uses the modern flip presentation model for older DirectX 10/11 games running in a window or borderless.",
+    risk: "safe",
+    evidence: "measured",
+    recommended: true,
+    min_build: 22000,
+    sources: [{ guide: "microsoft", ref: "Optimizations for windowed games" }],
+    actions: [
+      reg(
+        "HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences",
+        "DirectXUserGlobalSettings",
+        "SwapEffectUpgradeEnable=1;",
+        "string",
+      ),
+    ],
+  }),
+
+  // ---- input ----
+  t({
+    id: "input.disable_mouse_acceleration",
+    name: "Disable mouse acceleration",
+    category: "input",
+    description: "Turns off 'Enhance pointer precision' so the cursor moves the same distance for the same hand movement.",
+    risk: "safe",
+    evidence: "measured",
+    recommended: true,
+    sources: [
+      { guide: "fr33thy", ref: "Mouse settings" },
+      { guide: "calypto", ref: "Input > Pointer precision" },
+    ],
+    actions: [
+      reg("HKCU\\Control Panel\\Mouse", "MouseSpeed", "0", "string"),
+      reg("HKCU\\Control Panel\\Mouse", "MouseThreshold1", "0", "string"),
+      reg("HKCU\\Control Panel\\Mouse", "MouseThreshold2", "0", "string"),
+    ],
+  }),
+  t({
+    id: "input.keyboard_data_queue",
+    name: "Shrink the keyboard input buffer",
+    category: "input",
+    description: "Lowers the number of key events the keyboard driver buffers.",
+    risk: "advanced",
+    evidence: "placebo",
+    requires_reboot: true,
+    notes: "The buffer size only matters when it overflows; it does not change input latency. Too small a value drops keystrokes.",
+    sources: [{ guide: "fr33thy", ref: "Keyboard data queue size" }],
+    actions: [reg("HKLM\\SYSTEM\\CurrentControlSet\\Services\\kbdclass\\Parameters", "KeyboardDataQueueSize", 20)],
+  }),
+  t({
+    id: "input.mouse_data_queue",
+    name: "Shrink the mouse input buffer",
+    category: "input",
+    description: "Lowers the number of mouse events the mouse driver buffers.",
+    risk: "advanced",
+    evidence: "placebo",
+    requires_reboot: true,
+    notes: "Like the keyboard buffer, this does not change latency; very small values can drop movement at high polling rates.",
+    sources: [{ guide: "fr33thy", ref: "Mouse data queue size" }],
+    actions: [reg("HKLM\\SYSTEM\\CurrentControlSet\\Services\\mouclass\\Parameters", "MouseDataQueueSize", 20)],
+  }),
+  t({
+    id: "input.disable_sticky_keys_shortcut",
+    name: "Disable the Sticky Keys shortcut",
+    category: "input",
+    description: "Stops pressing Shift five times from opening the Sticky Keys prompt in the middle of a game.",
+    risk: "safe",
+    evidence: "measured",
+    recommended: true,
+    sources: [{ guide: "fr33thy", ref: "Accessibility" }],
+    actions: [reg("HKCU\\Control Panel\\Accessibility\\StickyKeys", "Flags", "506", "string")],
+  }),
+
+  // ---- network ----
+  t({
+    id: "network.msmq_tcp_no_delay",
+    name: "Set TCPNoDelay for Message Queuing",
+    category: "network",
+    description: "Disables Nagle's algorithm for the Microsoft Message Queuing service.",
+    risk: "safe",
+    evidence: "placebo",
+    notes: "Only affects MSMQ, which games don't use. Most games send their traffic over UDP anyway.",
+    sources: [{ guide: "fr33thy", ref: "Network > Nagle" }],
+    actions: [reg("HKLM\\SOFTWARE\\Microsoft\\MSMQ\\Parameters", "TCPNoDelay", 1)],
+  }),
+  t({
+    id: "network.disable_network_throttling",
+    name: "Remove multimedia network throttling",
+    category: "network",
+    description: "Stops Windows limiting non-multimedia network traffic while audio or video is playing.",
+    risk: "moderate",
+    evidence: "disputed",
+    sources: [
+      { guide: "fr33thy", ref: "Network > Throttling index" },
+      { guide: "microsoft", ref: "Multimedia Class Scheduler Service" },
+    ],
+    actions: [reg(SYSPROF, "NetworkThrottlingIndex", 4294967295)],
+  }),
+  t({
+    id: "network.disable_interrupt_moderation",
+    name: "Disable interrupt moderation on network adapters",
+    category: "network",
+    description: "Makes the network card raise an interrupt for every packet instead of batching them.",
+    risk: "advanced",
+    evidence: "disputed",
+    requires_reboot: true,
+    notes: "Can lower latency by microseconds but increases CPU load, especially on fast connections.",
+    sources: [
+      { guide: "calypto", ref: "Network > Interrupt moderation" },
+      { guide: "amitxv", ref: "Network adapter settings" },
+    ],
+    actions: [
+      {
+        kind: "device_registry",
+        class: "net",
+        key: "driver",
+        subkey: "",
+        name: "*InterruptModeration",
+        type: "string",
+        value: "0",
+      },
+    ],
+  }),
+  t({
+    id: "network.disable_lso",
+    name: "Disable large send offload",
+    category: "network",
+    description: "Makes Windows split large TCP sends itself instead of handing that work to the network card.",
+    risk: "moderate",
+    evidence: "disputed",
+    sources: [{ guide: "fr33thy", ref: "Network adapter > LSO" }],
+    actions: [
+      {
+        kind: "command",
+        program: "powershell",
+        apply: ["-NoProfile", "-Command", "Set-NetAdapterAdvancedProperty -Name * -RegistryKeyword '*LsoV2IPv4' -RegistryValue 0"],
+        revert: ["-NoProfile", "-Command", "Set-NetAdapterAdvancedProperty -Name * -RegistryKeyword '*LsoV2IPv4' -RegistryValue 1"],
+        check: null,
+      },
+    ],
+  }),
+  t({
+    id: "network.disable_teredo",
+    name: "Disable Teredo tunnelling",
+    category: "network",
+    description: "Turns off the Teredo IPv6-over-IPv4 tunnel, which some games and VPNs route through unexpectedly.",
+    risk: "moderate",
+    evidence: "plausible",
+    notes: "Xbox party chat on PC may report a 'Teredo unable to qualify' error.",
+    sources: [{ guide: "fr33thy", ref: "Network > Teredo" }],
+    actions: [
+      {
+        kind: "command",
+        program: "netsh",
+        apply: ["interface", "teredo", "set", "state", "disabled"],
+        revert: ["interface", "teredo", "set", "state", "default"],
+        check: { args: ["interface", "teredo", "show", "state"], expect_contains: "disabled" },
+      },
+    ],
+  }),
+
+  // ---- services ----
+  t({
+    id: "services.disable_sysmain",
+    name: "Disable SysMain (Superfetch)",
+    category: "services",
+    description: "Stops the service that preloads frequently used programs into memory.",
+    risk: "moderate",
+    evidence: "disputed",
+    notes: "On SSDs the benefit is small either way. App launches from a hard drive get slower.",
+    sources: [
+      { guide: "fr33thy", ref: "Services" },
+      { guide: "amitxv", ref: "Services" },
+    ],
+    actions: [{ kind: "service", name: "SysMain", start: "disabled" }],
+  }),
+  t({
+    id: "services.disable_diagtrack",
+    name: "Disable the telemetry service",
+    category: "services",
+    description: "Stops Connected User Experiences and Telemetry (DiagTrack), which collects and uploads diagnostic data.",
+    risk: "safe",
+    evidence: "plausible",
+    recommended: true,
+    sources: [{ guide: "fr33thy", ref: "Services" }],
+    actions: [{ kind: "service", name: "DiagTrack", start: "disabled" }],
+  }),
+  t({
+    id: "services.disable_windows_search",
+    name: "Disable Windows Search indexing",
+    category: "services",
+    description: "Stops the indexer that keeps a database of file contents for instant search.",
+    risk: "moderate",
+    evidence: "disputed",
+    notes: "Searching in Start and Explorer becomes much slower. Outlook search may stop working.",
+    sources: [{ guide: "amitxv", ref: "Services" }],
+    actions: [{ kind: "service", name: "WSearch", start: "disabled" }],
+  }),
+  t({
+    id: "services.disable_print_spooler",
+    name: "Disable the print spooler",
+    category: "services",
+    description: "Stops the printing service, which also closes off a history of spooler vulnerabilities.",
+    risk: "moderate",
+    evidence: "plausible",
+    notes: "You won't be able to print or use 'Print to PDF' until it's undone.",
+    sources: [{ guide: "fr33thy", ref: "Services" }],
+    actions: [{ kind: "service", name: "Spooler", start: "disabled" }],
+  }),
+  t({
+    id: "services.disable_windows_update",
+    name: "Disable Windows Update",
+    category: "services",
+    description: "Stops the Windows Update and Update Orchestrator services from running.",
+    risk: "security",
+    evidence: "disputed",
+    notes: "You will stop receiving security fixes. Windows may re-enable the services on its own.",
+    sources: [{ guide: "fr33thy", ref: "Windows Update" }],
+    actions: [
+      { kind: "service", name: "wuauserv", start: "disabled" },
+      { kind: "service", name: "UsoSvc", start: "disabled" },
+    ],
+  }),
+
+  // ---- privacy ----
+  t({
+    id: "privacy.disable_advertising_id",
+    name: "Turn off the advertising ID",
+    category: "privacy",
+    description: "Stops apps from using a per-user ID to show personalised ads.",
+    risk: "safe",
+    evidence: "measured",
+    recommended: true,
+    sources: [{ guide: "microsoft", ref: "Privacy > General" }],
+    actions: [reg("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", "Enabled", 0)],
+  }),
+  t({
+    id: "privacy.telemetry_minimum",
+    name: "Set diagnostic data to the minimum",
+    category: "privacy",
+    description: "Sets the AllowTelemetry policy to its lowest value.",
+    risk: "safe",
+    evidence: "measured",
+    recommended: true,
+    notes: "On Home and Pro the lowest level Windows honours is 'Required' (1); 0 only applies to Enterprise and Education.",
+    sources: [
+      { guide: "microsoft", ref: "Configure Windows diagnostic data" },
+      { guide: "fr33thy", ref: "Privacy" },
+    ],
+    actions: [reg("HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", "AllowTelemetry", 0)],
+  }),
+  t({
+    id: "privacy.disable_ceip_tasks",
+    name: "Disable customer experience scheduled tasks",
+    category: "privacy",
+    description: "Turns off the scheduled tasks that gather compatibility and usage data in the background.",
+    risk: "safe",
+    evidence: "plausible",
+    recommended: true,
+    sources: [{ guide: "fr33thy", ref: "Scheduled tasks" }],
+    actions: [
+      { kind: "scheduled_task", path: "\\Microsoft\\Windows\\Customer Experience Improvement Program\\Consolidator", enabled: false },
+      { kind: "scheduled_task", path: "\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser", enabled: false },
+      { kind: "scheduled_task", path: "\\Microsoft\\Windows\\Autochk\\Proxy", enabled: false },
+    ],
+  }),
+  t({
+    id: "privacy.disable_activity_history",
+    name: "Disable activity history",
+    category: "privacy",
+    description: "Stops Windows recording which apps and files you use for the Timeline and Recall-style features.",
+    risk: "safe",
+    evidence: "measured",
+    recommended: true,
+    sources: [{ guide: "microsoft", ref: "Activity history" }],
+    actions: [reg("HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", "PublishUserActivities", 0)],
+  }),
+
+  // ---- visual ----
+  t({
+    id: "visual.disable_transparency",
+    name: "Disable transparency effects",
+    category: "visual",
+    description: "Makes the taskbar, Start and window backgrounds opaque.",
+    risk: "safe",
+    evidence: "plausible",
+    notes: "Saves a little GPU work on very weak integrated graphics; no difference on a dedicated GPU.",
+    sources: [{ guide: "fr33thy", ref: "Personalisation" }],
+    actions: [reg("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "EnableTransparency", 0)],
+  }),
+  t({
+    id: "visual.disable_window_animations",
+    name: "Disable minimise and maximise animations",
+    category: "visual",
+    description: "Windows appear and disappear instantly instead of animating.",
+    risk: "safe",
+    evidence: "measured",
+    recommended: true,
+    sources: [{ guide: "fr33thy", ref: "Visual effects" }],
+    actions: [reg("HKCU\\Control Panel\\Desktop\\WindowMetrics", "MinAnimate", "0", "string")],
+  }),
+  t({
+    id: "visual.menu_show_delay",
+    name: "Remove the menu open delay",
+    category: "visual",
+    description: "Sub-menus open as soon as you hover instead of after a 400 ms pause.",
+    risk: "safe",
+    evidence: "measured",
+    sources: [{ guide: "fr33thy", ref: "Visual effects" }],
+    actions: [reg("HKCU\\Control Panel\\Desktop", "MenuShowDelay", "0", "string")],
+  }),
+
+  // ---- storage ----
+  t({
+    id: "storage.disable_last_access",
+    name: "Stop updating last-access timestamps",
+    category: "storage",
+    description: "NTFS stops writing a timestamp every time a file is read.",
+    risk: "safe",
+    evidence: "plausible",
+    recommended: true,
+    notes: "Windows 10 1803 and later already manage this automatically on most systems.",
+    sources: [{ guide: "amitxv", ref: "File system" }],
+    actions: [
+      {
+        kind: "command",
+        program: "fsutil",
+        apply: ["behavior", "set", "disablelastaccess", "1"],
+        revert: ["behavior", "set", "disablelastaccess", "2"],
+        check: { args: ["behavior", "query", "disablelastaccess"], expect_contains: "= 1" },
+      },
+    ],
+  }),
+  t({
+    id: "storage.disable_8dot3_names",
+    name: "Disable 8.3 short file names",
+    category: "storage",
+    description: "Stops NTFS creating legacy DOS-style short names for new files.",
+    risk: "moderate",
+    evidence: "plausible",
+    notes: "Some very old installers rely on short names.",
+    sources: [{ guide: "amitxv", ref: "File system" }],
+    actions: [
+      {
+        kind: "command",
+        program: "fsutil",
+        apply: ["8dot3name", "set", "1"],
+        revert: ["8dot3name", "set", "2"],
+        check: { args: ["8dot3name", "query"], expect_contains: "1 (Disable 8dot3 name creation on all volumes)" },
+      },
+    ],
+  }),
+  t({
+    id: "storage.large_system_cache",
+    name: "Disable the large system cache",
+    category: "storage",
+    description: "Tells the memory manager to favour programs over the file cache.",
+    risk: "safe",
+    evidence: "placebo",
+    notes: "This is already the default on every desktop edition of Windows.",
+    sources: [{ guide: "fr33thy", ref: "Memory" }],
+    actions: [reg(MM, "LargeSystemCache", 0)],
+  }),
+
+  // ---- gaming ----
+  t({
+    id: "gaming.disable_game_dvr",
+    name: "Disable background game recording",
+    category: "gaming",
+    description: "Turns off Xbox Game Bar's background recording, which keeps a video encoder busy while you play.",
+    risk: "safe",
+    evidence: "measured",
+    recommended: true,
+    sources: [
+      { guide: "fr33thy", ref: "Game Bar" },
+      { guide: "microsoft", ref: "Game DVR policy" },
+    ],
+    actions: [
+      reg("HKCU\\System\\GameConfigStore", "GameDVR_Enabled", 0),
+      reg("HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR", "AllowGameDVR", 0),
+    ],
+  }),
+  t({
+    id: "gaming.enable_game_mode",
+    name: "Enable Game Mode",
+    category: "gaming",
+    description: "Lets Windows prioritise the active game and hold back Windows Update installs while it runs.",
+    risk: "safe",
+    evidence: "plausible",
+    recommended: true,
+    sources: [{ guide: "microsoft", ref: "Game Mode" }],
+    actions: [reg("HKCU\\Software\\Microsoft\\GameBar", "AutoGameModeEnabled", 1)],
+  }),
+  t({
+    id: "gaming.mmcss_games_priority",
+    name: "Raise the MMCSS priority for games",
+    category: "gaming",
+    description: "Gives threads registered as 'Games' a higher GPU and scheduling priority in the multimedia scheduler.",
+    risk: "moderate",
+    evidence: "disputed",
+    notes: "Only affects games that register with MMCSS, which few do.",
+    sources: [
+      { guide: "fr33thy", ref: "MMCSS" },
+      { guide: "calypto", ref: "Scheduling > MMCSS" },
+    ],
+    actions: [
+      reg(`${SYSPROF}\\Tasks\\Games`, "GPU Priority", 8),
+      reg(`${SYSPROF}\\Tasks\\Games`, "Priority", 6),
+      reg(`${SYSPROF}\\Tasks\\Games`, "Scheduling Category", "High", "string"),
+    ],
+  }),
+  t({
+    id: "gaming.disable_fullscreen_optimizations",
+    name: "Disable fullscreen optimizations globally",
+    category: "gaming",
+    description: "Makes exclusive-fullscreen games use true exclusive mode instead of an optimised borderless window.",
+    risk: "moderate",
+    evidence: "disputed",
+    notes: "Alt-Tab gets slower and overlays may break. Modern flip-model presentation usually matches exclusive mode.",
+    conflicts: ["gpu.windowed_optimizations"],
+    sources: [{ guide: "fr33thy", ref: "Fullscreen optimizations" }],
+    actions: [reg("HKCU\\System\\GameConfigStore", "GameDVR_FSEBehaviorMode", 2)],
+  }),
+
+  // ---- system ----
+  t({
+    id: "system.disable_fast_startup",
+    name: "Disable Fast Startup",
+    category: "system",
+    description: "Makes shutdown a real shutdown, so drivers and the kernel start fresh every boot.",
+    risk: "safe",
+    evidence: "plausible",
+    recommended: true,
+    notes: "Cold boots take a few seconds longer.",
+    sources: [{ guide: "amitxv", ref: "Fast startup" }],
+    actions: [reg("HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power", "HiberbootEnabled", 0)],
+  }),
+  t({
+    id: "system.disable_memory_integrity",
+    name: "Disable memory integrity (HVCI)",
+    category: "system",
+    description: "Turns off hypervisor-protected code integrity, which checks drivers before they can run in the kernel.",
+    risk: "security",
+    evidence: "measured",
+    requires_reboot: true,
+    notes: "Small, measurable gains in some CPU-bound games. Malicious or vulnerable drivers become much easier to exploit.",
+    sources: [
+      { guide: "microsoft", ref: "Memory integrity" },
+      { guide: "amitxv", ref: "Virtualization based security" },
+    ],
+    actions: [
+      reg("HKLM\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity", "Enabled", 0),
+    ],
+  }),
+  t({
+    id: "system.disable_uac",
+    name: "Disable User Account Control",
+    category: "system",
+    description: "Runs every program with full administrator rights without asking.",
+    risk: "security",
+    evidence: "placebo",
+    requires_reboot: true,
+    notes: "No performance effect. Any program, including malware, gets admin rights silently. Store apps may stop working.",
+    sources: [{ guide: "fr33thy", ref: "UAC" }],
+    actions: [reg("HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System", "EnableLUA", 0)],
+  }),
+  t({
+    id: "system.svchost_split_threshold",
+    name: "Group services into fewer svchost processes",
+    category: "system",
+    description: "Raises the RAM threshold above which Windows runs each service in its own svchost.exe.",
+    risk: "moderate",
+    evidence: "placebo",
+    requires_reboot: true,
+    notes: "Fewer processes in Task Manager, but no measurable change in memory use or performance. One crash can take down several services.",
+    sources: [{ guide: "fr33thy", ref: "Svchost" }],
+    actions: [reg("HKLM\\SYSTEM\\CurrentControlSet\\Control", "SvcHostSplitThresholdInKB", 33554432)],
+  }),
+
+  // ---- debloat ----
+  t({
+    id: "debloat.remove_bing_news",
+    name: "Remove Microsoft News",
+    category: "debloat",
+    description: "Uninstalls the preinstalled News app for all users.",
+    risk: "safe",
+    evidence: "plausible",
+    notes: "Leantune can't undo this. Reinstall it from the Microsoft Store if you want it back.",
+    sources: [{ guide: "fr33thy", ref: "Bloatware" }],
+    actions: [{ kind: "appx_remove", package: "Microsoft.BingNews" }],
+  }),
+  t({
+    id: "debloat.remove_clipchamp",
+    name: "Remove Clipchamp",
+    category: "debloat",
+    description: "Uninstalls the preinstalled Clipchamp video editor for all users.",
+    risk: "safe",
+    evidence: "plausible",
+    notes: "Leantune can't undo this. Reinstall it from the Microsoft Store if you want it back.",
+    sources: [{ guide: "fr33thy", ref: "Bloatware" }],
+    actions: [{ kind: "appx_remove", package: "Clipchamp.Clipchamp" }],
+  }),
+  t({
+    id: "debloat.disable_copilot",
+    name: "Turn off Windows Copilot",
+    category: "debloat",
+    description: "Hides Copilot and stops it from starting through the policy setting.",
+    risk: "safe",
+    evidence: "plausible",
+    recommended: true,
+    min_build: 22621,
+    sources: [{ guide: "microsoft", ref: "WindowsAI policy" }],
+    actions: [reg("HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot", "TurnOffWindowsCopilot", 1)],
+  }),
+  t({
+    id: "debloat.disable_start_suggestions",
+    name: "Turn off Start menu suggestions",
+    category: "debloat",
+    description: "Stops Windows showing suggested apps and promotions in Start and Settings.",
+    risk: "safe",
+    evidence: "measured",
+    recommended: true,
+    sources: [{ guide: "fr33thy", ref: "Start menu" }],
+    actions: [
+      reg("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "SubscribedContent-338388Enabled", 0),
+      reg("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "SystemPaneSuggestionsEnabled", 0),
+    ],
+  }),
+  t({
+    id: "debloat.disable_widgets",
+    name: "Disable Widgets",
+    category: "debloat",
+    description: "Removes the Widgets board and its background process.",
+    risk: "safe",
+    evidence: "plausible",
+    min_build: 22000,
+    sources: [{ guide: "microsoft", ref: "News and interests policy" }],
+    actions: [reg("HKLM\\SOFTWARE\\Policies\\Microsoft\\Dsh", "AllowNewsAndInterests", 0)],
+  }),
+  t({
+    id: "debloat.hide_cortana_button",
+    name: "Hide the Cortana taskbar button",
+    category: "debloat",
+    description: "Removes the Cortana button from the Windows 10 taskbar.",
+    risk: "safe",
+    evidence: "measured",
+    max_build: 19045,
+    sources: [{ guide: "fr33thy", ref: "Taskbar" }],
+    actions: [reg("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "ShowCortanaButton", 0)],
+  }),
+
+  // ---- manual ----
+  t({
+    id: "bios.enable_xmp_expo",
+    name: "Enable the XMP / EXPO memory profile",
+    category: "bios",
+    description: "Runs your RAM at its rated speed and timings instead of the slow JEDEC default.",
+    risk: "moderate",
+    evidence: "measured",
+    sources: [
+      { guide: "calypto", ref: "BIOS > Memory" },
+      { guide: "amitxv", ref: "BIOS > RAM" },
+    ],
+    manual_steps:
+      "Restart and enter the BIOS (usually Del or F2 during boot).\nFind the memory settings (often under 'AI Tweaker', 'OC' or 'Extreme Tweaker').\nSet the profile to XMP / EXPO Profile 1.\nSave and exit. Run a memory test such as TestMem5 or OCCT if the PC behaves oddly.",
+  }),
+  t({
+    id: "bios.resizable_bar",
+    name: "Enable Resizable BAR",
+    category: "bios",
+    description: "Lets the CPU access the whole graphics memory at once, which helps some games.",
+    risk: "safe",
+    evidence: "measured",
+    sources: [{ guide: "fr33thy", ref: "BIOS > ReBAR" }],
+    manual_steps:
+      "In the BIOS, enable 'Above 4G Decoding'.\nEnable 'Re-Size BAR Support'.\nCSM must be disabled (UEFI boot).\nSave and exit, then check NVIDIA Control Panel > System Information shows Resizable BAR: Yes.",
+  }),
+  t({
+    id: "bios.disable_csm",
+    name: "Boot in pure UEFI mode (disable CSM)",
+    category: "bios",
+    description: "Turns off legacy BIOS compatibility. Needed for Resizable BAR and Secure Boot.",
+    risk: "moderate",
+    evidence: "plausible",
+    sources: [{ guide: "amitxv", ref: "BIOS > CSM" }],
+    manual_steps:
+      "Make sure Windows is installed on a GPT disk (Disk Management > disk properties > Volumes).\nIn the BIOS boot section, set CSM / Legacy support to Disabled.\nSave and exit. If Windows doesn't boot, turn CSM back on.",
+  }),
+  t({
+    id: "bios.pbo_curve_optimizer",
+    name: "Tune PBO and Curve Optimizer",
+    category: "bios",
+    description: "Lowers per-core voltage so the CPU can boost higher within the same power and heat budget.",
+    risk: "advanced",
+    evidence: "measured",
+    notes: "Unstable values cause crashes that may only show up at idle or in specific games. Test thoroughly.",
+    sources: [{ guide: "calypto", ref: "BIOS > PBO" }],
+    manual_steps:
+      "In the BIOS, open Precision Boost Overdrive and set it to Advanced.\nSet Curve Optimizer to All Cores, Negative, magnitude 10.\nBoot and run a per-core stability test (for example CoreCycler) for several hours.\nIf stable, lower in steps of 5; if not, raise the magnitude back.",
+  }),
+  t({
+    id: "bios.disable_c_states",
+    name: "Disable CPU C-states",
+    category: "bios",
+    description: "Keeps cores out of deep sleep to avoid wake-up latency.",
+    risk: "advanced",
+    evidence: "disputed",
+    notes: "Much higher idle power and heat. Can lower boost clocks on Ryzen, which rely on idle cores to boost others.",
+    sources: [{ guide: "calypto", ref: "BIOS > C-states" }],
+    manual_steps: "In the BIOS, find Global C-state Control (AMD) or C-States (Intel).\nSet it to Disabled.\nSave and exit. Watch idle temperatures afterwards.",
+  }),
+  t({
+    id: "bios.update_firmware",
+    name: "Update the BIOS",
+    category: "bios",
+    description: "Newer firmware fixes memory compatibility, boost behaviour and security issues.",
+    risk: "moderate",
+    evidence: "measured",
+    sources: [{ guide: "amitxv", ref: "BIOS > Updating" }],
+    manual_steps:
+      "Download the latest BIOS for your exact motherboard model from the manufacturer's website.\nCopy it to a FAT32 USB drive.\nUse the BIOS's built-in flash tool (EZ Flash, Q-Flash, M-Flash).\nDon't turn off the PC during the update. Re-apply XMP/EXPO afterwards.",
+  }),
+  t({
+    id: "gpu.clean_driver_install",
+    name: "Clean-install the graphics driver",
+    category: "gpu",
+    description: "Removes leftovers from old drivers and installs only the driver, without optional extras.",
+    risk: "moderate",
+    evidence: "plausible",
+    sources: [
+      { guide: "fr33thy", ref: "Drivers > GPU" },
+      { guide: "amitxv", ref: "GPU driver" },
+    ],
+    manual_steps:
+      "Download the latest driver from NVIDIA, AMD or Intel.\nDisconnect from the internet so Windows Update doesn't install its own driver.\nBoot into Safe Mode and run Display Driver Uninstaller.\nReboot and install the downloaded driver (choose 'Custom' and only the driver component).",
+  }),
+  t({
+    id: "input.mouse_polling_rate",
+    name: "Set mouse polling rate to 1000 Hz or higher",
+    category: "input",
+    description: "A higher polling rate reports mouse movement more often, lowering input delay.",
+    risk: "safe",
+    evidence: "measured",
+    notes: "Rates above 2000 Hz can cost noticeable CPU time in some games.",
+    sources: [{ guide: "calypto", ref: "Input > Polling rate" }],
+    manual_steps: "Open your mouse vendor's software (or the button on the mouse).\nSet the polling rate to 1000 Hz.\nTest with a polling-rate checker to confirm it's stable.",
+  }),
+];
+
+const catalog: Catalog = { guides, tweaks };
+
+// ---------- mutable mock state ----------
+
+const now = () => Math.floor(Date.now() / 1000);
+const byId = new Map(tweaks.map((tw) => [tw.id, tw]));
+const OS_BUILD = 26300;
+const FAILING_TWEAK = "network.disable_lso";
+
+const status: Record<string, TweakStatus> = {};
+for (const tw of tweaks) {
+  if (tw.actions.length === 0) status[tw.id] = "manual";
+  else if ((tw.min_build && OS_BUILD < tw.min_build) || (tw.max_build && OS_BUILD > tw.max_build)) status[tw.id] = "unsupported";
+  else status[tw.id] = "not_applied";
+}
+
+let history: HistoryItem[] = [];
+function journal(id: string, appliedAt: number) {
+  const tw = byId.get(id)!;
+  status[id] = "applied";
+  history.push({
+    tweak_id: id,
+    name: tw.name,
+    applied_at: appliedAt,
+    reversible: !tw.actions.some((a) => a.kind === "appx_remove"),
+  });
+}
+journal("power.ultimate_performance_plan", now() - 86400 * 3);
+journal("services.disable_diagtrack", now() - 86400 * 3);
+journal("gaming.disable_game_dvr", now() - 86400 * 3 + 40);
+journal("privacy.disable_advertising_id", now() - 86400 * 3 + 40);
+journal("debloat.remove_bing_news", now() - 86400 * 2);
+journal("visual.disable_window_animations", now() - 3600 * 5);
+// Already in the target state, but not changed by Leantune (not in the journal).
+status["input.disable_mouse_acceleration"] = "applied";
+status["gpu.hardware_accelerated_scheduling"] = "applied";
+// Something else re-enabled one of the tasks.
+status["privacy.disable_ceip_tasks"] = "partial";
+
+let settings: AppSettings = {
+  background_enabled: true,
+  start_with_windows: true,
+  restore_point_before_apply: true,
+  autopilot: true,
+};
+
+// ---- autopilot (mock) ----
+
+const nowSecs = () => Math.floor(Date.now() / 1000);
+let autopilot: AutopilotStatus = {
+  enabled: true,
+  dry_run: false,
+  running: false,
+  last_run: nowSecs() - 2 * 3600,
+  last_cleanup: nowSecs() - 3 * 86400,
+  next_run: nowSecs() + 4 * 3600,
+  managed_ids: [],
+  applied_last_run: [],
+  failed_last_run: [],
+  freed_bytes_last_cleanup: 3_412_000_000,
+  reboot_pending: true,
+  battery_device: false,
+  blocked: [{ id: "privacy.disable_ceip_tasks", error: "changing \\Microsoft\\Windows\\...: Access is denied." }],
+  undoable_ids: [],
+  excluded: [],
+};
+const autopilotListeners = new Set<(s: AutopilotStatus) => void>();
+
+export function onMockAutopilot(handler: (s: AutopilotStatus) => void): () => void {
+  autopilotListeners.add(handler);
+  return () => autopilotListeners.delete(handler);
+}
+
+function mockAutopilotIds(): string[] {
+  return tweaks.filter(
+    (t) => t.recommended && t.actions.length > 0 && (t.risk === "safe" || t.risk === "moderate") && !t.actions.some((a) => a.kind === "appx_remove"),
+  ).map((t) => t.id);
+}
+
+function autopilotSnapshot(): AutopilotStatus {
+  if (!autopilot.managed_ids.length) {
+    autopilot.managed_ids = mockAutopilotIds();
+    autopilot.applied_last_run = autopilot.managed_ids.slice(0, 3);
+  }
+  const inJournal = (id: string) => history.some((h) => h.tweak_id === id);
+  return {
+    ...autopilot,
+    enabled: settings.autopilot,
+    next_run: settings.autopilot ? autopilot.next_run : null,
+    managed_ids: autopilot.managed_ids.filter((id) => !autopilot.excluded.includes(id)),
+    undoable_ids: mockAutopilotIds().filter(inJournal),
+  };
+}
+
+function noteRevert(r: OperationReport): OperationReport {
+  const set = mockAutopilotIds();
+  for (const id of r.succeeded) if (set.includes(id) && !autopilot.excluded.includes(id)) autopilot.excluded.push(id);
+  return r;
+}
+
+async function mockAutopilotPass() {
+  autopilot.running = true;
+  autopilotListeners.forEach((h) => h(autopilotSnapshot()));
+  await delay(1800);
+  const pending = autopilot.managed_ids.filter(
+    (id) => status[id] !== "applied" && status[id] !== "unsupported" && !autopilot.excluded.includes(id),
+  );
+  for (const id of pending) journal(id, nowSecs());
+  autopilot = { ...autopilot, running: false, last_run: nowSecs(), last_cleanup: nowSecs(), next_run: nowSecs() + 6 * 3600, applied_last_run: pending, freed_bytes_last_cleanup: 412_000_000 };
+  autopilotListeners.forEach((h) => h(autopilotSnapshot()));
+}
+let restorePointMade = false;
+
+let profiles: GameProfile[] = [
+  {
+    id: "p-cs2",
+    name: "Counter-Strike 2",
+    executables: ["cs2.exe"],
+    tweak_ids: ["power.disable_core_parking", "gaming.mmcss_games_priority"],
+    gpu: { core_offset_mhz: 90, mem_offset_mhz: 500, power_limit_pct: 105 },
+    priority: "high",
+    enabled: true,
+  },
+];
+
+const GB = 1024 ** 3;
+const MB = 1024 ** 2;
+let cleanup: CleanupTarget[] = [
+  {
+    id: "user_temp",
+    name: "Your temporary files",
+    description: "Files programs left in your temp folder. Files in use are skipped.",
+    risk: "safe",
+    permanent: false,
+    paths: ["C:\\Users\\Alex\\AppData\\Local\\Temp"],
+    bytes: Math.round(2.31 * GB),
+    files: 8412,
+  },
+  {
+    id: "windows_temp",
+    name: "Windows temporary files",
+    description: "System-wide temp folder used by installers and services.",
+    risk: "safe",
+    permanent: false,
+    paths: ["C:\\Windows\\Temp"],
+    bytes: Math.round(412 * MB),
+    files: 1290,
+  },
+  {
+    id: "directx_shader_cache",
+    name: "DirectX shader cache",
+    description: "Compiled shaders. Rebuilt automatically; the first launch of each game may stutter briefly.",
+    risk: "safe",
+    permanent: false,
+    paths: ["C:\\Users\\Alex\\AppData\\Local\\D3DSCache"],
+    bytes: Math.round(684 * MB),
+    files: 233,
+  },
+  {
+    id: "nvidia_shader_cache",
+    name: "NVIDIA shader caches",
+    description: "DirectX, OpenGL and driver shader caches. Rebuilt automatically as you play.",
+    risk: "safe",
+    permanent: false,
+    paths: [
+      "C:\\Users\\Alex\\AppData\\Local\\NVIDIA\\DXCache",
+      "C:\\Users\\Alex\\AppData\\Local\\NVIDIA\\GLCache",
+      "C:\\ProgramData\\NVIDIA Corporation\\NV_Cache",
+    ],
+    bytes: Math.round(1.72 * GB),
+    files: 3021,
+  },
+  {
+    id: "windows_update_download",
+    name: "Windows Update downloads",
+    description: "Update packages that were already installed. Windows downloads them again if needed.",
+    risk: "safe",
+    permanent: false,
+    paths: ["C:\\Windows\\SoftwareDistribution\\Download"],
+    bytes: Math.round(1.05 * GB),
+    files: 512,
+  },
+  {
+    id: "delivery_optimization",
+    name: "Delivery Optimization cache",
+    description: "Update pieces kept to share with other PCs.",
+    risk: "safe",
+    permanent: false,
+    paths: ["C:\\Windows\\ServiceProfiles\\NetworkService\\AppData\\Local\\Microsoft\\Windows\\DeliveryOptimization\\Cache"],
+    bytes: Math.round(318 * MB),
+    files: 41,
+  },
+  {
+    id: "error_reports",
+    name: "Windows Error Reporting files",
+    description: "Crash reports queued for or already sent to Microsoft.",
+    risk: "safe",
+    permanent: false,
+    paths: ["C:\\ProgramData\\Microsoft\\Windows\\WER\\ReportArchive", "C:\\ProgramData\\Microsoft\\Windows\\WER\\ReportQueue"],
+    bytes: Math.round(96 * MB),
+    files: 77,
+  },
+  {
+    id: "thumbnail_cache",
+    name: "Thumbnail cache",
+    description: "Explorer's cached previews. Rebuilt when you open folders again.",
+    risk: "safe",
+    permanent: false,
+    paths: ["C:\\Users\\Alex\\AppData\\Local\\Microsoft\\Windows\\Explorer"],
+    bytes: Math.round(152 * MB),
+    files: 18,
+  },
+  {
+    id: "crash_dumps",
+    name: "Crash dumps",
+    description: "Memory dumps from crashed programs and blue screens. Useful only if you're debugging a crash.",
+    risk: "moderate",
+    permanent: false,
+    paths: ["C:\\Users\\Alex\\AppData\\Local\\CrashDumps", "C:\\Windows\\Minidump"],
+    bytes: Math.round(845 * MB),
+    files: 9,
+  },
+  {
+    id: "recycle_bin",
+    name: "Recycle Bin",
+    description: "Files you deleted earlier. Emptying it can't be undone.",
+    risk: "moderate",
+    permanent: true,
+    paths: ["All drives"],
+    bytes: Math.round(3.4 * GB),
+    files: 1764,
+  },
+];
+
+const gpus: GpuInfo[] = [
+  {
+    index: 0,
+    vendor: "nvidia",
+    name: "NVIDIA GeForce RTX 3080",
+    driver_version: "591.44",
+    oc_supported: true,
+    limits: {
+      core_offset_mhz: { min: -500, max: 250 },
+      mem_offset_mhz: { min: -1000, max: 1500 },
+      power_limit_pct: { min: 31, max: 115 },
+    },
+    unsupported_reason: null,
+  },
+  {
+    index: 1,
+    vendor: "amd",
+    name: "AMD Radeon(TM) Graphics",
+    driver_version: "32.0.21025.1010",
+    oc_supported: false,
+    limits: null,
+    unsupported_reason: "Overclocking isn't available for integrated Radeon graphics.",
+  },
+];
+const gpuSettings: GpuSettings[] = [
+  { core_offset_mhz: 0, mem_offset_mhz: 0, power_limit_pct: 100 },
+  { core_offset_mhz: 0, mem_offset_mhz: 0, power_limit_pct: null },
+];
+const tele = { core: 1410, mem: 9502, temp: 46, power: 92, usage: 14, fan: 34 };
+
+// ---------- helpers ----------
+
+function delay(ms: number) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+function currentOf(a: Action): string {
+  switch (a.kind) {
+    case "registry":
+      if (a.path.includes("\\Policies\\")) return "(not set)";
+      if (typeof a.value === "number") return a.value === 0 ? "1 (dword)" : "(not set)";
+      return a.value === "1" ? '"0" (string)' : '"1" (string)';
+    case "device_registry":
+      return "(not set) on 1 device";
+    case "registry_delete":
+      return "exists";
+    case "service":
+      return a.name === "wuauserv" || a.name === "WSearch" ? "automatic" : "manual";
+    case "scheduled_task":
+      return "enabled";
+    case "bcdedit":
+      return "(not set)";
+    case "power_scheme":
+      return "Balanced (381b4222-f694-41f0-9685-ff5bb260df2e)";
+    case "powercfg_setting":
+      return "AC 1, DC 1";
+    case "command":
+      return a.check ? "not detected" : "unknown (can't be checked)";
+    case "appx_remove":
+      return "installed";
+  }
+}
+
+function targetOf(a: Action): string {
+  switch (a.kind) {
+    case "registry":
+    case "device_registry":
+      return `${typeof a.value === "string" ? JSON.stringify(a.value) : a.value} (${a.type})`;
+    case "registry_delete":
+      return "deleted";
+    case "service":
+      return a.start;
+    case "scheduled_task":
+      return a.enabled ? "enabled" : "disabled";
+    case "bcdedit":
+      return a.value ?? "(deleted)";
+    case "power_scheme":
+      return a.scheme === "ultimate" ? "Ultimate Performance (e9a42b02-d5df-448d-aa00-03f14749eb61)" : a.scheme;
+    case "powercfg_setting":
+      return `AC ${a.ac}${a.dc !== null ? `, DC ${a.dc}` : ""}`;
+    case "command":
+      return a.check ? `output contains "${a.check.expect_contains}"` : "applied";
+    case "appx_remove":
+      return "removed";
+  }
+}
+
+function emptyReport(): OperationReport {
+  return { succeeded: [], skipped: [], failed: [], reboot_required: false, restore_point_created: false, warnings: [] };
+}
+
+function revertIds(ids: string[]): OperationReport {
+  const r = emptyReport();
+  for (const id of ids) {
+    const h = history.find((x) => x.tweak_id === id);
+    if (!h) {
+      r.skipped.push(id);
+      continue;
+    }
+    if (!h.reversible) {
+      r.failed.push({ id, error: "Removed Store apps can't be restored by Leantune. Reinstall it from the Microsoft Store." });
+      continue;
+    }
+    history = history.filter((x) => x.tweak_id !== id);
+    status[id] = "not_applied";
+    r.succeeded.push(id);
+    if (byId.get(id)?.requires_reboot) r.reboot_required = true;
+  }
+  return r;
+}
+
+function clamp(v: number, lo: number, hi: number) {
+  return Math.min(hi, Math.max(lo, v));
+}
+
+function walk(v: number, target: number, jitter: number, lo: number, hi: number) {
+  return clamp(v + (target - v) * 0.25 + (Math.random() - 0.5) * jitter, lo, hi);
+}
+
+// ---------- command dispatch ----------
+
+export async function mockInvoke(cmd: string, args: Record<string, unknown>): Promise<unknown> {
+  const slow: Record<string, number> = { apply_tweaks: 1100, revert_tweaks: 700, revert_all: 900, cleanup_scan: 900, cleanup_run: 1400, plan_tweaks: 250 };
+  await delay(slow[cmd] ?? 60);
+  const ids = (args.ids as string[] | undefined) ?? [];
+
+  switch (cmd) {
+    case "system_info":
+      return {
+        os_name: "Windows 11 Pro",
+        os_build: OS_BUILD,
+        cpu: "AMD Ryzen 7 9850X3D 8-Core Processor",
+        ram_gb: 32,
+        gpus: gpus.map((g) => g.name),
+        is_admin: true,
+        app_version: "0.1.0",
+      } satisfies SystemInfo;
+
+    case "get_catalog":
+      return structuredClone(catalog);
+
+    case "get_status":
+      return { ...status };
+
+    case "plan_tweaks": {
+      const out: PlannedChange[] = [];
+      for (const id of ids) {
+        const tw = byId.get(id);
+        if (!tw) throw `Unknown tweak: ${id}`;
+        for (const a of tw.actions) {
+          out.push({ tweak_id: id, description: describeAction(a), current: currentOf(a), target: targetOf(a) });
+        }
+      }
+      return out;
+    }
+
+    case "apply_tweaks": {
+      const r = emptyReport();
+      if (args.restore_point) {
+        if (restorePointMade) {
+          r.warnings.push("Windows only allows one restore point every 24 hours; the one created earlier today still covers this change.");
+        }
+        restorePointMade = true;
+        r.restore_point_created = true;
+      }
+      for (const id of ids) {
+        const tw = byId.get(id);
+        const st = status[id];
+        if (!tw || st === "applied" || st === "manual" || st === "unsupported") {
+          r.skipped.push(id);
+          continue;
+        }
+        if (id === FAILING_TWEAK) {
+          r.failed.push({ id, error: "Set-NetAdapterAdvancedProperty: No matching keyword value found for '*LsoV2IPv4'. Rolled back." });
+          continue;
+        }
+        journal(id, now());
+        r.succeeded.push(id);
+        autopilot.excluded = autopilot.excluded.filter((x) => x !== id);
+        if (tw.requires_reboot) r.reboot_required = true;
+      }
+      return r;
+    }
+
+    case "revert_tweaks":
+      return noteRevert(revertIds(ids));
+
+    case "revert_all":
+      return noteRevert(revertIds(history.filter((h) => h.reversible).map((h) => h.tweak_id)));
+
+    case "autopilot_undo": {
+      settings.autopilot = false;
+      if (args.remove_startup) settings.start_with_windows = false;
+      const undoIds = mockAutopilotIds().filter((id) => history.some((h) => h.tweak_id === id)).reverse();
+      const r = revertIds(undoIds);
+      autopilot = { ...autopilot, excluded: [], blocked: [], applied_last_run: [], failed_last_run: [] };
+      autopilotListeners.forEach((h) => h(autopilotSnapshot()));
+      return r;
+    }
+
+    case "get_history":
+      return [...history].sort((a, b) => b.applied_at - a.applied_at);
+
+    case "cleanup_scan":
+      return structuredClone(cleanup);
+
+    case "cleanup_run": {
+      const rep: CleanupReport = { freed_bytes: 0, deleted_files: 0, skipped_files: 0, errors: [] };
+      cleanup = cleanup.map((c) => {
+        if (!ids.includes(c.id)) return c;
+        const inUse = c.id === "user_temp" ? 23 : c.id === "windows_temp" ? 6 : 0;
+        const keptBytes = inUse ? Math.round(c.bytes * 0.02) : 0;
+        rep.freed_bytes += c.bytes - keptBytes;
+        rep.deleted_files += c.files - inUse;
+        rep.skipped_files += inUse;
+        return { ...c, bytes: keptBytes, files: inUse };
+      });
+      if (ids.includes("windows_temp")) rep.errors.push("C:\\Windows\\Temp\\MpCmdRun.log: in use by another process");
+      return rep;
+    }
+
+    case "profiles_list":
+      return structuredClone(profiles);
+
+    case "profiles_save": {
+      const p = args.profile as GameProfile;
+      if (!p?.name?.trim()) throw "Profile name is required.";
+      const i = profiles.findIndex((x) => x.id === p.id);
+      if (i >= 0) profiles[i] = structuredClone(p);
+      else profiles.push(structuredClone(p));
+      return structuredClone(profiles);
+    }
+
+    case "profiles_delete":
+      profiles = profiles.filter((p) => p.id !== args.id);
+      return structuredClone(profiles);
+
+    case "list_processes":
+      return [
+        "Discord.exe",
+        "EpicGamesLauncher.exe",
+        "Spotify.exe",
+        "cs2.exe",
+        "chrome.exe",
+        "explorer.exe",
+        "obs64.exe",
+        "r5apex.exe",
+        "steam.exe",
+        "steamwebhelper.exe",
+        "VALORANT-Win64-Shipping.exe",
+        "FortniteClient-Win64-Shipping.exe",
+        "msedgewebview2.exe",
+        "Code.exe",
+      ];
+
+    case "get_settings":
+      return { ...settings };
+
+    case "set_settings": {
+      const turnedOn = (args.settings as AppSettings).autopilot && !settings.autopilot;
+      settings = { ...(args.settings as AppSettings) };
+      if (turnedOn) void mockAutopilotPass();
+      return { ...settings };
+    }
+
+    case "autopilot_status":
+      return autopilotSnapshot();
+
+    case "autopilot_run_now":
+      if (!settings.autopilot) throw "Autopilot is off";
+      void mockAutopilotPass();
+      return null;
+
+    case "gpu_list":
+      return structuredClone(gpus);
+
+    case "gpu_telemetry": {
+      const index = args.index as number;
+      if (index === 1) {
+        return { core_clock_mhz: 600, mem_clock_mhz: null, temp_c: 41 + Math.random() * 2, power_w: null, usage_pct: Math.round(Math.random() * 3), fan_pct: null } satisfies GpuTelemetry;
+      }
+      const busy = Math.random() < 0.15;
+      const oc = gpuSettings[0];
+      tele.usage = walk(tele.usage, busy ? 70 : 12, 10, 0, 100);
+      tele.core = walk(tele.core, (tele.usage > 40 ? 1905 : 1410) + oc.core_offset_mhz, 40, 210, 2100);
+      tele.mem = walk(tele.mem, 9502 + oc.mem_offset_mhz, 2, 405, 11000);
+      tele.power = walk(tele.power, 60 + tele.usage * 2.4, 8, 20, 370);
+      tele.temp = walk(tele.temp, 42 + tele.usage * 0.32, 0.8, 30, 90);
+      tele.fan = walk(tele.fan, tele.temp > 55 ? 52 : 34, 1, 0, 100);
+      return {
+        core_clock_mhz: Math.round(tele.core),
+        mem_clock_mhz: Math.round(tele.mem),
+        temp_c: Math.round(tele.temp * 10) / 10,
+        power_w: Math.round(tele.power * 10) / 10,
+        usage_pct: Math.round(tele.usage),
+        fan_pct: Math.round(tele.fan),
+      } satisfies GpuTelemetry;
+    }
+
+    case "gpu_current":
+      return { ...gpuSettings[args.index as number] };
+
+    case "gpu_apply": {
+      const index = args.index as number;
+      const s = args.settings as GpuSettings;
+      const lim = gpus[index]?.limits;
+      if (!gpus[index]?.oc_supported || !lim) throw "Overclocking isn't supported on this GPU.";
+      const inRange = (v: number, r: { min: number; max: number }) => v >= r.min && v <= r.max;
+      if (!inRange(s.core_offset_mhz, lim.core_offset_mhz)) throw "Core offset is outside the allowed range.";
+      if (!inRange(s.mem_offset_mhz, lim.mem_offset_mhz)) throw "Memory offset is outside the allowed range.";
+      if (s.power_limit_pct !== null && lim.power_limit_pct && !inRange(s.power_limit_pct, lim.power_limit_pct)) {
+        throw "Power limit is outside the allowed range.";
+      }
+      gpuSettings[index] = { ...s };
+      return null;
+    }
+
+    case "gpu_reset": {
+      const index = args.index as number;
+      gpuSettings[index] = { core_offset_mhz: 0, mem_offset_mhz: 0, power_limit_pct: gpus[index]?.limits?.power_limit_pct ? 100 : null };
+      return null;
+    }
+
+    case "open_url":
+      return null;
+
+    default:
+      throw `Mock: unknown command ${cmd}`;
+  }
+}

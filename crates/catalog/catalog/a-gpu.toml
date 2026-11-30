@@ -1,0 +1,641 @@
+# catalog-a: gpu. Graphics driver registry settings, presentation, and the
+# control-panel / driver-install steps that must be done by hand.
+# device_registry actions apply to every physical PCI display adapter
+# (virtual adapters such as Parsec or Microsoft Basic Display are skipped).
+
+[[tweak]]
+id = "gpu.enable_msi_mode"
+name = "Enable MSI mode for the GPU"
+category = "gpu"
+description = "Tells Windows to use message-signaled interrupts for the graphics card instead of legacy line-based interrupts, which are slower and can be shared with other devices."
+risk = "moderate"
+evidence = "plausible"
+requires_reboot = true
+notes = "Recent NVIDIA and AMD drivers already enable MSI on most cards, so this often changes nothing. Driver reinstalls can reset it. If the display misbehaves after rebooting, undo it."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/10 Msi Mode.ps1" },
+  { guide = "calypto", ref = "Enable MSI mode for drivers" },
+  { guide = "amitxv", ref = "README 11.38 Message Signaled Interrupts" },
+]
+
+[[tweak.action]]
+kind = "device_registry"
+class = "display"
+key = "device_parameters"
+subkey = 'Interrupt Management\MessageSignaledInterruptProperties'
+name = "MSISupported"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "gpu.nvidia_force_p0_state"
+name = "Force NVIDIA GPU to stay in P-State 0"
+category = "gpu"
+description = "Sets DisableDynamicPstate in the NVIDIA driver key so the GPU stays in its highest performance state instead of dropping clocks between loads."
+risk = "advanced"
+evidence = "disputed"
+requires_reboot = true
+notes = "Much higher idle power and temperature. On some cards clocks can overshoot a tuned curve. Calypto no longer recommends it and suggests 'Prefer maximum performance' in the control panel instead (see gpu.nvidia_power_management_max_performance). NVIDIA only; harmless but pointless on other GPUs."
+sources = [
+  { guide = "amitxv", ref = "docs/configure-nvidia.md 3.4 Lock GPU Clocks/P-State 0" },
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/9 P0 State.ps1" },
+  { guide = "calypto", ref = "Lock GPU clocks (Nvidia only)" },
+]
+
+[[tweak.action]]
+kind = "device_registry"
+class = "display"
+key = "driver"
+name = "DisableDynamicPstate"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "gpu.nvidia_disable_hdcp"
+name = "Disable HDCP on NVIDIA GPUs"
+category = "gpu"
+description = "Sets RMHdcpKeyglobZero in the NVIDIA driver key, which turns off High-bandwidth Digital Content Protection on the outputs."
+risk = "moderate"
+evidence = "placebo"
+requires_reboot = true
+notes = "HDCP only runs when protected content is playing, and there is no shown latency gain in games. Turning it off breaks protected video (Netflix, Disney+, Blu-ray) and some capture cards. NVIDIA only."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/8 Hdcp.ps1" },
+]
+
+[[tweak.action]]
+kind = "device_registry"
+class = "display"
+key = "driver"
+name = "RMHdcpKeyglobZero"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "gpu.amd_disable_ulps"
+name = "Disable AMD Ultra Low Power State"
+category = "gpu"
+description = "Sets EnableUlps to 0 in the AMD driver key, so the GPU doesn't enter its deepest idle state, which can cause wake-up stutter and multi-GPU problems."
+risk = "moderate"
+evidence = "plausible"
+requires_reboot = true
+notes = "Higher idle power. FR33THY doesn't recommend turning ULPS off with hardware-accelerated GPU scheduling on. AMD only; on other GPUs the value does nothing."
+conflicts = ["gpu.enable_hags"]
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/14 Ulps.ps1" },
+]
+
+[[tweak.action]]
+kind = "device_registry"
+class = "display"
+key = "driver"
+name = "EnableUlps"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "gpu.enable_hags"
+name = "Enable hardware-accelerated GPU scheduling"
+category = "gpu"
+description = "Lets the graphics card manage its own memory and work scheduling instead of the Windows graphics kernel. This is required for features like DLSS Frame Generation."
+risk = "moderate"
+evidence = "disputed"
+min_build = 19041
+requires_reboot = true
+notes = "Needs a supported GPU and driver (NVIDIA GTX 10 series and newer, AMD RX 5000 and newer). Results in games are mixed: some get smoother, some stutter more. FR33THY turns it on in WinSux; test both."
+sources = [
+  { guide = "fr33thy", ref = "WinSux reg.reg (turn on hardware accelerated gpu scheduling); Ultimate: 5 Graphics/14 Hags Windowed.ps1" },
+  { guide = "microsoft", ref = "Hardware-accelerated GPU scheduling" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers'
+name = "HwSchMode"
+type = "dword"
+value = 2
+
+[[tweak]]
+id = "gpu.disable_mpo"
+name = "Disable multiplane overlay (MPO)"
+category = "gpu"
+description = "Sets DWM's OverlayTestMode to 5, which turns off multiplane overlays. This fixes flicker and stutter with some drivers and multi-monitor setups, and gets games out of the 'Hardware Composed: Independent Flip' mode."
+risk = "moderate"
+evidence = "disputed"
+requires_reboot = true
+notes = "MPO normally lowers latency and power in windowed and borderless games, so turning it off can make those worse. Only use it if you have flicker or black-screen problems, or want a different presentation mode. Check the presentation mode with PresentMon."
+sources = [
+  { guide = "amitxv", ref = "README 11.42.4 Presentation Mode" },
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/11 Mpo.ps1" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\Dwm'
+name = "OverlayTestMode"
+type = "dword"
+value = 5
+
+[[tweak]]
+id = "gpu.force_flip_immediate_mode"
+name = "Force immediate flips (Hardware Composed Independent Flip)"
+category = "gpu"
+description = "Sets ForceFlipTrueImmediateMode in the graphics scheduler key, which makes the GPU present frames immediately (tearing allowed) in flip-model games."
+risk = "moderate"
+evidence = "disputed"
+requires_reboot = true
+notes = "Undocumented setting. It can add tearing and its effect depends on driver and game. FR33THY's revert deletes the whole Scheduler key; Leantune restores only this value."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/13 Hardware Composed Independent Flip.ps1" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Scheduler'
+name = "ForceFlipTrueImmediateMode"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "gpu.nvidia_hide_tray_icon"
+name = "Don't start the NVIDIA tray icon"
+category = "gpu"
+description = "Stops the NVIDIA notification tray icon from starting at sign-in."
+risk = "safe"
+evidence = "plausible"
+notes = "Saves a tiny amount of background work; no game performance effect. NVIDIA only."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/5 Nvidia Settings.ps1 (disable show notification tray icon)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\NVIDIA Corporation\NvTray'
+name = "StartOnLogin"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "gpu.nvidia_physx_on_gpu"
+name = "Run PhysX on the GPU instead of auto-select"
+category = "gpu"
+description = "Changes the NVIDIA PhysX processor setting from auto-select to a fixed choice (the GPU)."
+risk = "safe"
+evidence = "placebo"
+notes = "Auto-select already uses the NVIDIA GPU on single-GPU systems, and few current games use GPU PhysX. NVIDIA only."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/5 Nvidia Settings.ps1 (set physx to gpu)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm\Parameters\Global\NVTweak'
+name = "NvCplPhysxAuto"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "gpu.nvidia_show_developer_settings"
+name = "Show the NVIDIA Control Panel developer menu"
+category = "gpu"
+description = "Makes the Developer section visible in the NVIDIA Control Panel."
+risk = "safe"
+evidence = "placebo"
+notes = "Only shows a menu; no performance effect. NVIDIA only."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/5 Nvidia Settings.ps1 (enable developer settings)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm\Parameters\Global\NVTweak'
+name = "NvDevToolsVisible"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "gpu.nvidia_perf_counters_all_users"
+name = "Allow GPU performance counters for all users"
+category = "gpu"
+description = "Lets programs running without admin rights read NVIDIA GPU performance counters, which some profiling and monitoring tools need."
+risk = "security"
+evidence = "placebo"
+notes = "NVIDIA restricts these counters to admins by default because they were shown to leak information across processes (CVE-2018-6260). No performance gain. NVIDIA only."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/5 Nvidia Settings.ps1 (allow access to the gpu performance counters to all users)" },
+]
+
+[[tweak.action]]
+kind = "device_registry"
+class = "display"
+key = "driver"
+name = "RmProfilingAdminOnly"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm\Parameters\Global\NVTweak'
+name = "RmProfilingAdminOnly"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "gpu.nvidia_legacy_sharpen"
+name = "Use NVIDIA's legacy image sharpening"
+category = "gpu"
+description = "Brings back the older driver-level image sharpening filter in the NVIDIA Control Panel in place of the newer NVIDIA App version."
+risk = "safe"
+evidence = "plausible"
+requires_reboot = true
+notes = "A feature switch, not a speed-up. NVIDIA only."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/5 Nvidia Settings.ps1 (enable nvidia legacy sharpen)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm\FTS'
+name = "EnableGR535"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm\Parameters\FTS'
+name = "EnableGR535"
+type = "dword"
+value = 0
+
+# ---- Manual: driver installation ----
+
+[[tweak]]
+id = "gpu.clean_driver_install"
+name = "Clean-install a debloated graphics driver"
+category = "gpu"
+description = "Removes the old driver completely, then installs only the core driver components without the telemetry and extra services the full installer adds."
+risk = "moderate"
+evidence = "plausible"
+requires_reboot = true
+notes = "Stripped installs can lose features you use (NVIDIA App, ShadowPlay, HD Audio over HDMI). Keep the control panel component. Windows Update may replace the driver unless driver updates are blocked."
+manual_steps = '''
+1. Download the latest driver from NVIDIA/AMD/Intel directly.
+2. Optionally remove the old driver with DDU in safe mode (FR33THY's 5 Graphics/1 Driver Clean.ps1 automates this).
+3. NVIDIA: extract the installer with 7-Zip and keep only Display.Driver, NVI2, EULA.txt, ListDevices.txt, setup.cfg and setup.exe; remove the EULA/consent/privacy file lines near the end of setup.cfg; run setup.exe. NVSlimmer does the same thing with a GUI.
+4. AMD: install the INF driver from Packages\Drivers\Display\XXXX_INF through Device Manager, then the Radeon Software MSI on its own; disable unneeded AMD startup entries with Autoruns.
+5. If the Microsoft Store is removed, the NVIDIA Control Panel can be installed separately (DCH-ControlPanel).
+'''
+sources = [
+  { guide = "amitxv", ref = "docs/configure-nvidia.md 2 Strip and Install the Driver; docs/configure-amd.md" },
+  { guide = "calypto", ref = "How to properly install NVIDIA drivers" },
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/1 Driver Clean.ps1; 5 Graphics/4 Driver Debloat Install & Settings.ps1" },
+]
+
+# ---- Manual: NVIDIA Control Panel / Profile Inspector ----
+
+[[tweak]]
+id = "gpu.nvidia_low_latency_mode"
+name = "NVIDIA: Low Latency Mode On"
+category = "gpu"
+description = "Limits the CPU to queuing about one frame ahead of the GPU in games without Reflex, which lowers input latency when the GPU is the bottleneck."
+risk = "safe"
+evidence = "measured"
+notes = "Games with NVIDIA Reflex override this. Ultra can cause stutter in some games; Calypto and amitxv suggest On. FR33THY's profile sets Ultra."
+manual_steps = '''
+1. NVIDIA Control Panel > Manage 3D settings > Global Settings.
+2. Set Low Latency Mode to On (try Ultra only if it doesn't stutter).
+'''
+sources = [
+  { guide = "amitxv", ref = "docs/configure-nvidia.md 3.1 Manage 3D Settings" },
+  { guide = "calypto", ref = "Nvidia 3D settings" },
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/5 Nvidia Settings.ps1 (Ultra Low Latency profile settings)" },
+]
+
+[[tweak]]
+id = "gpu.nvidia_power_management_max_performance"
+name = "NVIDIA: Prefer maximum performance"
+category = "gpu"
+description = "Stops the driver from lowering GPU clocks during light 3D loads, which avoids clock-switching stutter. The GPU still downclocks at the desktop."
+risk = "safe"
+evidence = "plausible"
+notes = "Slightly higher power use while games and 3D apps run."
+manual_steps = '''
+1. NVIDIA Control Panel > Manage 3D settings > Global Settings.
+2. Set Power management mode to Prefer maximum performance.
+'''
+sources = [
+  { guide = "amitxv", ref = "docs/configure-nvidia.md 3.1 Manage 3D Settings" },
+  { guide = "calypto", ref = "Lock GPU clocks (use Prefer maximum performance instead)" },
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/5 Nvidia Settings.ps1 (Power Management - Mode)" },
+]
+
+[[tweak]]
+id = "gpu.nvidia_shader_cache_unlimited"
+name = "NVIDIA: Unlimited shader cache"
+category = "gpu"
+description = "Lets the driver keep all compiled shaders on disk, so games don't have to recompile them and stutter after the cache fills up."
+risk = "safe"
+evidence = "plausible"
+notes = "Uses more disk space over time. Leantune's Cleanup page can clear the cache."
+manual_steps = '''
+1. NVIDIA Control Panel > Manage 3D settings > Global Settings.
+2. Set Shader Cache Size to Unlimited.
+'''
+sources = [
+  { guide = "amitxv", ref = "docs/configure-nvidia.md 3.1 Manage 3D Settings" },
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/5 Nvidia Settings.ps1 (Shader Cache - Cache Size)" },
+]
+
+[[tweak]]
+id = "gpu.nvidia_texture_filtering_performance"
+name = "NVIDIA: Texture filtering quality High performance"
+category = "gpu"
+description = "Lets the driver use cheaper texture filtering, trading a little image quality for slightly less GPU work."
+risk = "safe"
+evidence = "plausible"
+notes = "The FPS gain on modern GPUs is usually very small. FR33THY's profile also changes anisotropic and trilinear optimizations."
+manual_steps = '''
+1. NVIDIA Control Panel > Manage 3D settings > Global Settings.
+2. Set Texture filtering - Quality to High performance.
+'''
+sources = [
+  { guide = "amitxv", ref = "docs/configure-nvidia.md 3.1 Manage 3D Settings" },
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/5 Nvidia Settings.ps1 (Texture Filtering - Quality)" },
+]
+
+[[tweak]]
+id = "gpu.nvidia_check_program_overrides"
+name = "NVIDIA: Check per-game overrides"
+category = "gpu"
+description = "Makes sure no per-game profile silently overrides your global settings, e.g. image sharpening that the driver enables by default for some games."
+risk = "safe"
+evidence = "measured"
+notes = "Some games (e.g. Apex Legends and some EAC titles) ship with driver profile overrides."
+manual_steps = '''
+1. NVIDIA Control Panel > Manage 3D settings > Program Settings.
+2. Select each game you play and look for settings that differ from Global (e.g. Image Sharpening) and reset them.
+'''
+sources = [
+  { guide = "amitxv", ref = "docs/configure-nvidia.md 3.1 Manage 3D Settings" },
+  { guide = "calypto", ref = "Nvidia 3D settings" },
+]
+
+[[tweak]]
+id = "gpu.nvidia_full_dynamic_range"
+name = "NVIDIA: Full output and video dynamic range"
+category = "gpu"
+description = "Sends full-range (0-255) colour to PC monitors instead of limited range, which avoids washed-out blacks."
+risk = "safe"
+evidence = "measured"
+notes = "A picture-quality fix, not a performance change. TVs that expect limited range may crush blacks; match the display's setting."
+manual_steps = '''
+1. NVIDIA Control Panel > Change resolution: under 'Use NVIDIA color settings', set Output dynamic range to Full.
+2. Video > Adjust video color settings: With the NVIDIA settings > Advanced > Dynamic range: Full.
+'''
+sources = [
+  { guide = "amitxv", ref = "docs/configure-nvidia.md 3.2 Change Resolution; 3.3 Adjust Video Color Settings" },
+]
+
+[[tweak]]
+id = "gpu.nvidia_profile_inspector_tweaks"
+name = "NVIDIA Profile Inspector: Ansel off, CUDA P2 off"
+category = "gpu"
+description = "Uses NVIDIA Profile Inspector to turn off Ansel (which the driver injects into every game) and to turn off 'CUDA - Force P2 State', which drops memory clocks during CUDA work."
+risk = "safe"
+evidence = "plausible"
+notes = "Ansel can conflict with third-party overlays and injectors. CUDA P2 matters for compute and stress-testing loads, not most games."
+manual_steps = '''
+1. Download NVIDIA Profile Inspector (Orbmu2k/nvidiaProfileInspector).
+2. In the global profile, set 'Enable Ansel' to off.
+3. Set 'CUDA - Force P2 State' to Off.
+4. Click Apply changes.
+'''
+sources = [
+  { guide = "amitxv", ref = "docs/configure-nvidia.md 3.5 Configure NVIDIA Inspector; README 9.6 GPU" },
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/5 Nvidia Settings.ps1 (CUDA - Force P2 State)" },
+]
+
+[[tweak]]
+id = "gpu.nvidia_fr33thy_profile"
+name = "NVIDIA: FR33THY's global 3D profile"
+category = "gpu"
+description = "FR33THY's script imports a global driver profile that forces V-Sync and G-SYNC off, sets max pre-rendered frames to 1, prefers the highest refresh rate, turns off driver antialiasing overrides, and enables threaded optimization."
+risk = "moderate"
+evidence = "disputed"
+notes = "Forcing G-SYNC and V-Sync off is a preference: it lowers latency but allows tearing, and many players prefer VRR. Apply settings one at a time rather than importing a whole profile."
+manual_steps = '''
+1. In NVIDIA Control Panel (or Profile Inspector) global settings, choose your sync approach: V-Sync off and G-SYNC off for lowest latency, or keep G-SYNC with an FPS cap a few frames below the refresh rate.
+2. Set Max Frame Rate / Frame Rate Limiter off if you cap in-game or with RTSS.
+3. Set Preferred refresh rate to Highest available.
+4. Leave antialiasing to the application (no driver override) and set Threaded optimization to On or Auto.
+5. Or run FR33THY's 5 Graphics/5 Nvidia Settings.ps1, which imports all of these (it has a Default option to revert).
+'''
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/5 Nvidia Settings.ps1" },
+]
+
+[[tweak]]
+id = "gpu.nvidia_force_rebar"
+name = "NVIDIA: Force Resizable BAR in unsupported games"
+category = "gpu"
+description = "Uses NVIDIA Profile Inspector to turn on Resizable BAR for games that aren't on NVIDIA's allow list."
+risk = "moderate"
+evidence = "disputed"
+notes = "Needs ReBAR working in the BIOS first (bios.enable_resizable_bar). Some games run slower with ReBAR, which is why NVIDIA allow-lists it per game. Benchmark each game."
+manual_steps = '''
+1. Confirm Resizable BAR is enabled in GPU-Z.
+2. In NVIDIA Profile Inspector, set 'rBAR - Feature', 'rBAR - Options' and 'rBAR - Size Limit' for the game's profile (or globally).
+3. Benchmark against the default; revert per game if slower.
+'''
+sources = [
+  { guide = "amitxv", ref = "docs/configure-nvidia.md 3.5 Configure NVIDIA Inspector (rBAR)" },
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/7 ReBar Force.ps1" },
+]
+
+[[tweak]]
+id = "gpu.lock_gpu_clocks"
+name = "Lock or flatten the GPU clock curve"
+category = "gpu"
+description = "Uses a voltage/frequency curve tool to hold the GPU at a fixed clock and voltage, so it doesn't keep switching clocks under changing load."
+risk = "advanced"
+evidence = "disputed"
+notes = "Modern NVIDIA GPUs still change clocks with temperature and power limits. Keep load temperatures reasonable. Leantune's GPU page handles simple offsets; curve locking needs MSI Afterburner or similar."
+manual_steps = '''
+1. Read Cancerogeno's 'A slightly better way to overclock and tweak your Nvidia GPU' (linked from Calypto's and amitxv's guides).
+2. In MSI Afterburner's curve editor (Ctrl+F), flatten the curve at your chosen clock/voltage point and apply.
+3. Stress-test (e.g. memtest_vulkan, OCCT, UNIGINE Superposition) and watch for artifacts or crashes.
+4. Save it as a profile; optionally load it at boot with a scheduled task ('MSIAfterburner.exe /Profile1 /Q').
+'''
+sources = [
+  { guide = "calypto", ref = "Lock GPU clocks (Cancerogeno's guide)" },
+  { guide = "amitxv", ref = "docs/configure-nvidia.md 3.4 Lock GPU Clocks/P-State 0; README 9.6 GPU; 11.27 MSI Afterburner" },
+  { guide = "fr33thy", ref = "Ultimate: 4 Installers/2 MSI Afterburner.ps1" },
+]
+
+[[tweak]]
+id = "gpu.static_fan_speed"
+name = "Use a static or aggressive GPU fan curve"
+category = "gpu"
+description = "Sets a fixed fan speed or a steeper fan curve so the GPU, its memory and VRM run cooler and keep higher boost clocks."
+risk = "safe"
+evidence = "measured"
+notes = "Louder. A software fan curve needs its program (e.g. Afterburner) running all the time; a static speed or a curve stored in the GPU BIOS doesn't. Calypto suggests 100% fan by 80 C or lower."
+manual_steps = '''
+1. In MSI Afterburner (or vendor tool), set a static, acceptable-noise fan speed or a curve reaching 100% at or below 80 C.
+2. On AMD RDNA cards, consider turning off Zero RPM in the driver (or MorePowerTool).
+3. Watch the hotspot and memory temperatures, not only core temperature.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 11.27 MSI Afterburner" },
+  { guide = "calypto", ref = "AMD GPUs (MoreClockTool fan curve, Zero RPM)" },
+]
+
+[[tweak]]
+id = "gpu.gpu_slot_and_link"
+name = "Check GPU slot, PCIe link and display cable"
+category = "gpu"
+description = "Makes sure the GPU sits in the top CPU-connected PCIe slot, runs at its full link width and speed, and that the monitor is plugged into the GPU, not the motherboard."
+risk = "safe"
+evidence = "measured"
+notes = "GPUs drop link speed at idle, so check under load. A heavy card can sag and damage the slot; a support bracket helps."
+manual_steps = '''
+1. Plug the display cable into the graphics card, not the motherboard outputs.
+2. In GPU-Z (Bus Interface, use the '?' render test) or HWiNFO's PCIe bus view, confirm the link runs at the card's maximum (e.g. x16 4.0) under load.
+3. Use the top x16 slot wired to the CPU; avoid running multiple GPUs.
+4. Fit an anti-sag bracket for large cards.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 4 Physical Setup (PCIe ports, display cable, GPU sag)" },
+  { guide = "fr33thy", ref = "Ultimate: 1 Check/4 Gpu Check.ps1" },
+]
+
+[[tweak]]
+id = "gpu.display_scaling_and_refresh"
+name = "Use native resolution, display scaling and the highest refresh rate"
+category = "gpu"
+description = "Runs the monitor at its native resolution and highest refresh rate, at an exact integer rate (e.g. 240.00 Hz, not 239.76), with scaling done by the display or not at all."
+risk = "safe"
+evidence = "measured"
+notes = "A wrong refresh rate (e.g. left at 60 Hz) is one of the most common setup mistakes. Fewer monitors also means less compositing work."
+manual_steps = '''
+1. Settings > System > Display > Advanced display: choose the highest refresh rate.
+2. Check the exact rate (rundll32.exe display.dll,ShowAdapterSettings > List All Modes) and prefer an integer rate; Custom Resolution Utility can add one.
+3. NVIDIA Control Panel > Adjust desktop size and position: Perform scaling on Display (or 'No scaling' at native resolution); uncheck 'Override the scaling mode set by games and programs'.
+4. Consider unplugging extra monitors while gaming if they cause overhead.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 11.28 Display Resolutions and Scaling Modes; 4 Physical Setup (multi-monitor)" },
+  { guide = "calypto", ref = "Nvidia 3D settings (use display scaling)" },
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/13 Resolution Refresh Rate.ps1; 6 Windows/12 Scaling.ps1" },
+]
+
+[[tweak]]
+id = "gpu.monitor_settings"
+name = "Tune monitor settings (overdrive, overclock)"
+category = "gpu"
+description = "Sets the monitor's own options for responsiveness: highest refresh or overclock mode, a suitable overdrive level, and no adaptive brightness or dynamic backlight."
+risk = "moderate"
+evidence = "measured"
+notes = "Too much overdrive causes overshoot (inverse ghosting). Overclocking with CRU can cause frame skipping; check it on testufo.com/frameskipping. FR33THY suggests turning VRR/G-SYNC off; that is a latency-versus-tearing preference."
+manual_steps = '''
+1. Optionally factory-reset the monitor, then re-configure it.
+2. Enable any overclock / highest refresh mode in the monitor menu.
+3. Pick the highest overdrive level that doesn't overshoot (testufo.com ghosting test).
+4. Turn off adaptive brightness, dynamic contrast and variable backlight.
+5. Optionally overclock with Custom Resolution Utility and check for frame skipping.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 8.7 Monitor" },
+  { guide = "fr33thy", ref = "Ultimate: 7 Hardware/6 Monitor Optimization.ps1" },
+  { guide = "calypto", ref = "Monitors" },
+]
+
+[[tweak]]
+id = "gpu.amd_radeon_settings"
+name = "AMD: Radeon Software latency settings"
+category = "gpu"
+description = "Turns off Radeon features that add latency or processing (Chill, Boost, Enhanced Sync, image sharpening, Super Resolution, Fluid Motion Frames), and configures Anti-Lag and Wait for Vertical Refresh."
+risk = "safe"
+evidence = "plausible"
+notes = "Guides disagree on Anti-Lag: Calypto turns the driver version off but measured a small gain from Anti-Lag 2 in supported games; FR33THY turns Anti-Lag on. FreeSync trades a little latency for no tearing."
+manual_steps = '''
+1. Radeon Software > Gaming > Graphics: Radeon Super Resolution, Fluid Motion Frames, Boost, Chill, Image Sharpening and Enhanced Sync off; Wait for Vertical Refresh: Always off.
+2. Anti-Lag: test on/off, or use Anti-Lag 2 in games that support it.
+3. Texture filtering quality: Performance; Tessellation mode: override, maximum level off (FR33THY's choices).
+4. Display: Virtual Super Resolution off, GPU Scaling off unless the monitor can't scale, colour enhancement off; FreeSync to taste.
+5. Preferences: turn off overlay, notifications, ads and hotkeys you don't use. FR33THY's 5 Graphics/6 Amd Settings.ps1 applies a full set.
+'''
+sources = [
+  { guide = "calypto", ref = "AMD GPUs (Radeon Software settings)" },
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/6 Amd Settings.ps1" },
+]
+
+[[tweak]]
+id = "gpu.amd_morepowertool_min_clocks"
+name = "AMD RDNA1/2: raise minimum clocks with MorePowerTool"
+category = "gpu"
+description = "Uses MorePowerTool and MoreClockTool to set sensible minimum SoC, fabric and core clocks and a stronger fan curve, so RX 5000/6000 cards stop downclocking mid-game."
+risk = "advanced"
+evidence = "disputed"
+notes = "RX 5000/6000 only (RX 7000 PowerPlay tables are locked). Values that are too high cause stutter or crashes and the driver silently falls back to defaults. Driver updates wipe the soft PowerPlay table; save your settings."
+manual_steps = '''
+1. Dump your VBIOS with GPU-Z and load it in MorePowerTool.
+2. Set modest minimum SoC and Fclk frequencies (Calypto's starting point for RX 6000: about 1100 and 1800 MHz); leave Dcefclk and the GFX range at default.
+3. Optionally turn Zero RPM off, then Write SPPT and restart the driver or reboot.
+4. Use MoreClockTool for min/max core clocks and the fan curve.
+5. Check in HWiNFO that the minimums hold; save the profile for after driver updates.
+'''
+sources = [
+  { guide = "calypto", ref = "AMD GPUs (MorePowerTool, MoreClockTool)" },
+]
+
+[[tweak]]
+id = "gpu.amd_remove_extras"
+name = "AMD: Remove optional Radeon components"
+category = "gpu"
+description = "Disables extra components installed with the Radeon driver that most people don't need, such as AMD Crash Defender, AMD External Events Utility and some virtual audio and USB devices."
+risk = "moderate"
+evidence = "plausible"
+notes = "AMD External Events Utility is required for FreeSync. Don't disable the core kernel driver."
+manual_steps = '''
+1. In Autoruns or services.msc, disable AMD Crash Defender and (if you don't use FreeSync) AMD External Events Utility.
+2. In Device Manager, disable unused AMD devices such as AMD Streaming Audio, AMD Link Controller Emulation, AMD-Dynamic Audio Noise Suppression and the GPU's HD Audio controller if unused.
+'''
+sources = [
+  { guide = "calypto", ref = "AMD GPUs (Remove Radeon-related bloatware)" },
+  { guide = "amitxv", ref = "docs/configure-amd.md 2 Strip and Install the Driver (Autoruns)" },
+]
+
+[[tweak]]
+id = "gpu.amd_disable_dx11_navi"
+name = "AMD RDNA1/2: Disable DX11 'NAVI' optimizations"
+category = "gpu"
+description = "Switches RX 5000/6000 cards back to the older DirectX 11 driver path, which some users find fixes microstutter in DX11 games."
+risk = "advanced"
+evidence = "disputed"
+notes = "Average FPS usually drops a lot. Has to be redone after every driver update. Only for RX 5000/6000."
+manual_steps = '''
+1. Use NzDXSwitch or Radeon-DX-Configurator and choose the 'DX9 NAVI with regular DX11' option.
+2. Restart the GPU driver and compare frame times in your DX11 games.
+3. Repeat after each driver update, or switch back if FPS loss isn't worth it.
+'''
+sources = [
+  { guide = "calypto", ref = "AMD GPUs (Optional: Disable DX11 NAVI)" },
+]
+
+[[tweak]]
+id = "gpu.intel_graphics_settings"
+name = "Intel Arc / iGPU: V-Sync off and low latency"
+category = "gpu"
+description = "Sets Intel graphics global settings for lower latency: frame synchronization (V-Sync) off and low latency mode on."
+risk = "safe"
+evidence = "plausible"
+notes = "FR33THY's script also turns off a global variable refresh setting to avoid flicker with some displays."
+manual_steps = '''
+1. Open Intel Graphics Software / Arc Control > Graphics > Global settings.
+2. Set Frame Synchronization (V-Sync) to off and Low Latency Mode to On.
+3. Or run FR33THY's 5 Graphics/7 Intel Settings.ps1 (has a Default option).
+'''
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 5 Graphics/7 Intel Settings.ps1" },
+]

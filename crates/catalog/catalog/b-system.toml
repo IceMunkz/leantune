@@ -1,0 +1,1863 @@
+# catalog-b: system
+# Security features, Windows Update, maintenance, memory manager, notifications,
+# sounds and general Windows behaviour. Security-lowering tweaks are marked
+# risk = "security" and are never recommended.
+
+# ---------------------------------------------------------------------------
+# Security features
+# ---------------------------------------------------------------------------
+
+[[tweak]]
+id = "system.disable_windows_defender"
+name = "Disable Microsoft Defender Antivirus"
+category = "system"
+description = "Turns off Defender's real-time scanning, cloud protection, sample submission and its services. Real-time scanning costs CPU and disk time whenever files are opened or written, which shows up as stutter during game loads and installs."
+risk = "security"
+evidence = "plausible"
+recommended = false
+manual_steps = """
+Windows protects Defender's settings and services (Tamper Protection), so an app running as administrator cannot turn it off reliably. If you accept running without real-time antivirus:
+1. Open Windows Security > Virus & threat protection > Manage settings. Turn off Tamper Protection, then Real-time protection, Cloud-delivered protection and Automatic sample submission.
+2. Lighter alternative: keep Defender on and add exclusions for your game and Steam library folders under 'Exclusions'.
+3. To disable it fully, the guides apply policies and set the Defender services (WinDefend, WdFilter, WdBoot, WdNisSvc, WdNisDrv, Sense, SecurityHealthService, wscsvc, MsSecCore) to Disabled from Safe Mode with TrustedInstaller rights (amitxv: 'disable windows defender' option of apply-registry.ps1 run via MinSudo; FR33THY: '8 Advanced/1 Defender'; Calypto: DisableDefender.reg via PowerRun). Note this also disables the firewall in Calypto's file.
+4. Afterwards: scan downloads manually (e.g. VirusTotal), use an ad blocker, keep UAC on, and re-enable Defender before running anything you don't trust.
+To undo, run the same tool's revert option or re-enable the services and turn Real-time protection back on."""
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable windows defender)" },
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/1 Defender; 6 Windows/33 Defender Optimize" },
+  { guide = "calypto", ref = "Disable your antivirus" },
+]
+
+[[tweak]]
+id = "system.disable_defender_scheduled_tasks"
+name = "Disable Defender scheduled scans and maintenance"
+category = "system"
+description = "Disables Defender's scheduled scan, cache maintenance, cleanup and verification tasks and the Exploit Guard policy refresh task, so no full scans start in the background."
+risk = "security"
+evidence = "plausible"
+recommended = false
+notes = "Real-time protection still works if it's on, but periodic full scans and Defender self-checks stop. Run a scan manually now and then."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/33 Defender Optimize (scheduled tasks)" },
+]
+
+[[tweak.action]]
+kind = "scheduled_task"
+path = '\Microsoft\Windows\Windows Defender\Windows Defender Scheduled Scan'
+enabled = false
+
+[[tweak.action]]
+kind = "scheduled_task"
+path = '\Microsoft\Windows\Windows Defender\Windows Defender Cache Maintenance'
+enabled = false
+
+[[tweak.action]]
+kind = "scheduled_task"
+path = '\Microsoft\Windows\Windows Defender\Windows Defender Cleanup'
+enabled = false
+
+[[tweak.action]]
+kind = "scheduled_task"
+path = '\Microsoft\Windows\Windows Defender\Windows Defender Verification'
+enabled = false
+
+[[tweak.action]]
+kind = "scheduled_task"
+path = '\Microsoft\Windows\ExploitGuard\ExploitGuard MDM policy Refresh'
+enabled = false
+
+[[tweak]]
+id = "system.disable_smartscreen"
+name = "Disable SmartScreen"
+category = "system"
+description = "Turns off SmartScreen reputation checks for downloaded apps and files, for Store app web content, in Microsoft Edge, and the enhanced phishing protection component."
+risk = "security"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Unknown or known-malicious downloads will run without a warning. SmartScreen sends file hashes and URLs to Microsoft, so this also has a privacy side. amitxv additionally renames smartscreen.exe on later builds; Leantune doesn't touch system files."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable windows defender: SmartScreen values)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/33 Defender Optimize (reputation based protection, phishing protection)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer'
+name = "SmartScreenEnabled"
+type = "string"
+value = "Off"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\AppHost'
+name = "EnableWebContentEvaluation"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\Edge\SmartScreenEnabled'
+name = ""
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\Edge\SmartScreenPuaEnabled'
+name = ""
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components'
+name = "ServiceEnabled"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.disable_smart_app_control"
+name = "Turn off Smart App Control"
+category = "system"
+description = "Turns off Smart App Control, which blocks apps that are unsigned or have no reputation with Microsoft."
+risk = "security"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+min_build = 22621
+notes = "Once Smart App Control is off, Windows has historically only allowed turning it back on with a clean install or reset, so Leantune's undo may not bring it back. On most upgraded PCs it is already off."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable windows defender: VerifiedAndReputablePolicyState)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/33 Defender Optimize (smart app control settings)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy'
+name = "VerifiedAndReputablePolicyState"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.disable_uac"
+name = "Disable User Account Control"
+category = "system"
+description = "Turns off User Account Control completely, so every program you start runs with full administrator rights without a prompt."
+risk = "security"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Any program, including malware, gets admin rights silently. Microsoft Store/UWP apps and some Windows features refuse to run with UAC fully off. There is no performance gain. amitxv recommends the opposite: set UAC to 'Always notify'."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/31 UAC" },
+]
+conflicts = ["system.uac_always_notify"]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+name = "EnableLUA"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.uac_always_notify"
+name = "Set UAC to 'Always notify'"
+category = "system"
+description = "Raises User Account Control to its highest level, so even Windows settings changes ask for confirmation on the secure desktop. This closes the auto-elevation loopholes that many UAC bypasses use at the default level."
+risk = "safe"
+evidence = "measured"
+recommended = false
+notes = "You'll see more prompts, e.g. when changing some Control Panel settings."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > User Account Control" },
+]
+conflicts = ["system.disable_uac"]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+name = "ConsentPromptBehaviorAdmin"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+name = "PromptOnSecureDesktop"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "system.disable_lsa_protection"
+name = "Disable LSA protection"
+category = "system"
+description = "Turns off Local Security Authority protection, which runs the credential process as a protected process so other programs can't read passwords from its memory."
+risk = "security"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Makes credential theft tools (mimikatz-style) work against this PC. It has no measurable performance cost to begin with. Only some old plug-ins (smart card or password-filter add-ons) need it off."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/33 Defender Optimize (local security authority protection)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa'
+name = "RunAsPPL"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.disable_vulnerable_driver_blocklist"
+name = "Disable the vulnerable driver blocklist"
+category = "system"
+description = "Turns off Microsoft's list of known-vulnerable drivers that Windows refuses to load."
+risk = "security"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Lets drivers with known exploitable bugs load, which malware and cheat tools abuse to get kernel access. No performance effect. Only needed for a few old hardware tools (some fan/RGB/overclocking utilities) that use blocked drivers."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/33 Defender Optimize (microsoft vulnerable driver blocklist)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\CI\Config'
+name = "VulnerableDriverBlocklistEnable"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.disable_attachment_zone_marking"
+name = "Don't mark downloaded files as coming from the internet"
+category = "system"
+description = "Stops Windows recording a file's internet origin ('Mark of the Web') on downloads and attachments, so you aren't asked to unblock them."
+risk = "security"
+evidence = "plausible"
+recommended = false
+notes = "SmartScreen, Office Protected View and the 'this file came from another computer' warning rely on this mark, so dangerous downloads open with fewer warnings."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable windows marking file attachments with information about their zone of origin)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Attachments'
+name = "SaveZoneInformation"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "system.disable_download_security_warning"
+name = "Disable the 'Open File - Security Warning' prompt"
+category = "system"
+description = "Lets programs from the Internet zone launch without the 'Open File - Security Warning' dialog, and stops Windows nagging about insecure Internet settings."
+risk = "security"
+evidence = "plausible"
+recommended = false
+notes = "You lose a last warning before running downloaded programs."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/5 File Download Security Warning" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings\Zones\3'
+name = "1806"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\Software\Microsoft\Windows\CurrentVersion\Internet Settings\Zones\3'
+name = "1806"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Internet Explorer\Security'
+name = "DisableSecuritySettingsCheck"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "system.allow_password_sign_in"
+name = "Allow password sign-in for Microsoft accounts"
+category = "system"
+description = "Turns off 'For improved security, only allow Windows Hello sign-in', so the password option appears again on the sign-in screen."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+min_build = 19041
+notes = "Slightly weaker than Hello-only sign-in, but fixes being stuck when the PIN or face sign-in breaks. FR33THY applies it before debloating so you can't get locked out."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Accounts); 6 Windows/13 Bloatware (allow password sign in)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\PasswordLess\Device'
+name = "DevicePasswordLessBuildVersion"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.disable_bitlocker"
+name = "Turn off BitLocker / device encryption"
+category = "system"
+description = "Decrypt drives encrypted with BitLocker or automatic device encryption. Software BitLocker costs some SSD throughput and CPU, most visible on fast NVMe drives."
+risk = "security"
+evidence = "measured"
+recommended = false
+manual_steps = """
+1. First save your recovery key somewhere safe (Control Panel > BitLocker Drive Encryption > Back up your recovery key) in case something goes wrong.
+2. Open Control Panel > BitLocker Drive Encryption (or Settings > Privacy & security > Device encryption on Home).
+3. Click 'Turn off BitLocker' for each drive and wait for decryption to finish (run 'manage-bde -status' to watch progress). Keep the PC powered on.
+Anyone with physical access (a stolen laptop) can then read your files. Desktops at home are the usual case where people accept this."""
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 3 Setup/1 BitLocker" },
+]
+
+# ---------------------------------------------------------------------------
+# Windows Update and Store updates
+# ---------------------------------------------------------------------------
+
+[[tweak]]
+id = "system.disable_windows_update"
+name = "Disable Windows Update (policies)"
+category = "system"
+description = "Points Windows Update at an empty update server and removes access to it, so Windows can't download any updates, upgrades or drivers. Updates stop using CPU, disk and bandwidth at random times."
+risk = "security"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+min_build = 10240
+notes = "No security fixes until you undo this. It also breaks Microsoft Store downloads, installing optional features/.NET 3.5/language packs, and Defender updates through Windows Update. amitxv's own default leaves this off and only disables automatic updates. Undo it every month or so to update. amitxv's full option also sets the values in 'Disable automatic Windows updates' and 'Stop Windows Update installing drivers'; apply those too to match it."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable windows update)" },
+  { guide = "fr33thy", ref = "Ultimate: 2 Refresh/5 Updates Drivers Block (block all windows updates)" },
+  { guide = "microsoft", ref = "Windows IoT Enterprise: soft real-time device configuration" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
+name = "WUServer"
+type = "string"
+value = " "
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
+name = "WUStatusServer"
+type = "string"
+value = " "
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
+name = "UpdateServiceUrlAlternate"
+type = "string"
+value = " "
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
+name = "DisableWindowsUpdateAccess"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
+name = "DisableOSUpgrade"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
+name = "SetDisableUXWUAccess"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
+name = "DoNotConnectToWindowsUpdateInternetLocations"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'
+name = "UseWUServer"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "system.disable_automatic_updates"
+name = "Disable automatic Windows updates"
+category = "system"
+description = "Stops Windows from downloading and installing updates on its own; you check for and install them yourself in Settings > Windows Update. Avoids updates kicking in during games or forcing restarts."
+risk = "security"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+min_build = 10240
+notes = "Security fixes only arrive when you remember to check, so check regularly. Feature updates are handled separately. Overridden by 'Disable Windows Update (policies)'."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable automatic windows updates)" },
+  { guide = "fr33thy", ref = "Ultimate: 2 Refresh/5 Updates Drivers Block (NoAutoUpdate)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'
+name = "NoAutoUpdate"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "system.disable_driver_updates_via_wu"
+name = "Stop Windows Update installing drivers"
+category = "system"
+description = "Stops Windows Update from installing or replacing drivers and from downloading device metadata/icons, so the drivers you installed from the vendor (GPU, NIC, chipset) aren't swapped for older generic ones."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+min_build = 10240
+notes = "New devices you plug in won't get drivers automatically; install them from the manufacturer instead. Windows won't send 'driver not found' reports either."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable driver installation via windows update)" },
+  { guide = "fr33thy", ref = "Ultimate: 2 Refresh/5 Updates Drivers Block (block all windows driver updates); 6 Windows/22 Control Panel Settings (device installation settings)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
+name = "ExcludeWUDriversInQualityUpdate"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings'
+name = "ExcludeWUDriversInQualityUpdate"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching'
+name = "SearchOrderConfig"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DriverSearching'
+name = "SearchOrderConfig"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DriverSearching'
+name = "DontSearchWindowsUpdate"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata'
+name = "PreventDeviceMetadataFromNetwork"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Device Metadata'
+name = "PreventDeviceMetadataFromNetwork"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Settings'
+name = "DisableSendGenericDriverNotFoundToWER"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Settings'
+name = "DisableSendRequestAdditionalSoftwareToWER"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "system.disable_optional_update_content"
+name = "Block optional and featured update content"
+category = "system"
+description = "Stops Windows Update from offering optional updates, recommended/featured software, and gradually rolled-out feature changes that arrive with monthly updates."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+min_build = 19041
+notes = "New Windows features ship to you only with the next annual feature update. Security updates are unaffected."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 2 Refresh/5 Updates Drivers Block (block all windows driver updates)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
+name = "SetAllowOptionalContent"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
+name = "AllowTemporaryEnterpriseFeatureControl"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'
+name = "IncludeRecommendedUpdates"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'
+name = "EnableFeaturedSoftware"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.disable_msrt_updates"
+name = "Don't offer the Malicious Software Removal Tool"
+category = "system"
+description = "Stops Windows Update from downloading and running the monthly Malicious Software Removal Tool scan."
+risk = "security"
+evidence = "plausible"
+recommended = false
+notes = "You lose a monthly scan for widespread malware, which matters most if Defender is off."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable malicious software removal tool updates)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\MRT'
+name = "DontOfferThroughWUAU"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "system.disable_store_auto_updates"
+name = "Disable automatic Microsoft Store app updates"
+category = "system"
+description = "Stops the Microsoft Store from downloading and installing app updates in the background; you update apps yourself from the Store's Library page."
+risk = "security"
+evidence = "plausible"
+recommended = false
+min_build = 9600
+notes = "Store apps (including parts of Windows shipped through the Store, such as Notepad, Photos and media codecs) miss security fixes until you update them manually."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable automatic store app updates)" },
+  { guide = "fr33thy", ref = "Ultimate: 3 Setup/11 Store Settings (disable apps updates)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\WindowsStore'
+name = "AutoDownload"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsStore\WindowsUpdate'
+name = "AutoDownload"
+type = "dword"
+value = 2
+
+[[tweak]]
+id = "system.defer_feature_updates"
+name = "Stay on your current Windows version"
+category = "system"
+description = "Pin Windows to the feature version you have now (e.g. 24H2), so it doesn't upgrade to the next yearly version until you choose to."
+risk = "security"
+evidence = "plausible"
+recommended = false
+manual_steps = """
+1. Find your version: Win+R > winver (e.g. 'Version 24H2').
+2. Pro/Enterprise/Education: run gpedit.msc > Computer Configuration > Administrative Templates > Windows Components > Windows Update > Manage updates offered from Windows Update > 'Select the target Feature Update version'. Enable it and enter the product ('Windows 11') and version ('24H2').
+3. Monthly security updates keep coming for that version until it reaches end of service; after that the policy stops working and you must upgrade.
+Doesn't apply to Windows Insider builds. Leantune can't automate this because the values depend on your current version."""
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable feature updates)" },
+]
+
+[[tweak]]
+id = "system.pause_updates"
+name = "Pause Windows updates"
+category = "system"
+description = "Temporarily pause all Windows updates, e.g. during a tournament or before a deadline."
+risk = "security"
+evidence = "plausible"
+recommended = false
+manual_steps = """
+1. Settings > Windows Update > 'Pause updates' and choose how long (up to 5 weeks in the UI).
+2. Resume updates as soon as you can; Windows installs everything it missed when the pause ends.
+FR33THY's script writes pause dates a year ahead into the registry; Leantune doesn't, because the values are date-based and a year without security fixes is risky."""
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 3 Setup/12 Updates Pause" },
+]
+
+# ---------------------------------------------------------------------------
+# Maintenance, memory manager and background behaviour
+# ---------------------------------------------------------------------------
+
+[[tweak]]
+id = "system.disable_automatic_maintenance"
+name = "Disable automatic maintenance"
+category = "system"
+description = "Stops Windows' daily automatic maintenance window, which runs disk optimisation, Defender scans, update clean-up and diagnostics in the background when the PC is idle (and can wake it to do so)."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "SSD TRIM/optimisation, disk clean-up and other scheduled upkeep no longer run on their own. Run 'Optimize Drives' and Disk Cleanup yourself every few weeks."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable automatic maintenance); Cleanup and Maintenance" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Troubleshooting: disable automatic maintenance)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance'
+name = "MaintenanceDisabled"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "system.disable_fault_tolerant_heap"
+name = "Disable Fault Tolerant Heap"
+category = "system"
+description = "Stops Windows from silently applying slower 'crash-proof' heap behaviour to programs that crashed several times, which can leave a game or app permanently slower."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Programs that crash repeatedly won't get Windows' automatic heap workaround."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable fault tolerant heap)" },
+  { guide = "microsoft", ref = "Fault Tolerant Heap" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\FTH'
+name = "Enabled"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.disable_background_apps"
+name = "Disable background apps"
+category = "system"
+description = "Stops Store (UWP) apps from running in the background when you're not using them. Windows 11 no longer has a global switch for this in Settings."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+min_build = 10240
+notes = "Store apps such as Mail and Calendar, Phone Link, Alarms, Teams (free) and Xbox won't sync or show notifications while closed. Desktop programs are unaffected."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable background apps)" },
+  { guide = "fr33thy", ref = "Ultimate: 3 Setup/9 Background Apps" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy'
+name = "LetAppsRunInBackground"
+type = "dword"
+value = 2
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications'
+name = "GlobalUserDisabled"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search'
+name = "BackgroundAppGlobalToggle"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.disable_input_and_widgets_prelaunch"
+name = "Don't preload the input host and widgets"
+category = "system"
+description = "Stops Windows from starting the text input experience host and the widgets board in advance, before you use them."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+min_build = 22000
+notes = "The touch keyboard, emoji panel or widgets may take a moment longer to open the first time."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable windows input experience preload)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\input'
+name = "IsInputAppPreloadEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Dsh'
+name = "IsPrelaunchEnabled"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.disable_app_archiving"
+name = "Disable automatic app archiving"
+category = "system"
+description = "Stops Windows from automatically archiving (partly uninstalling) Store apps you haven't used for a while."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+min_build = 22000
+notes = "Unused Store apps keep their full disk space instead of being shrunk and re-downloaded when opened."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Apps: disable archive apps)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Appx'
+name = "AllowAutomaticAppArchiving"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.disable_maps_auto_update"
+name = "Disable automatic offline map updates"
+category = "system"
+description = "Stops Windows from automatically downloading updates for offline maps."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+notes = "Only matters if you downloaded offline maps; otherwise there is nothing to update."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Apps: disable automatically update maps)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\Maps'
+name = "AutoUpdateEnabled"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.disable_auto_troubleshooters"
+name = "Don't run recommended troubleshooters automatically"
+category = "system"
+description = "Stops Windows from running 'recommended troubleshooters' on its own; it won't change settings without asking."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable recommended troubleshooter preferences)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\WindowsMitigation'
+name = "UserPreference"
+type = "dword"
+value = 1
+
+# ---------------------------------------------------------------------------
+# Hardening and sign-in
+# ---------------------------------------------------------------------------
+
+[[tweak]]
+id = "system.disable_remote_assistance"
+name = "Disable Remote Assistance"
+category = "system"
+description = "Stops this PC from accepting Remote Assistance invitations, where someone else can view and control your desktop."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable remote assistance)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (System and Security: disable remote assistance)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\Remote Assistance'
+name = "fAllowToGetHelp"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.disable_restart_auto_sign_in"
+name = "Don't auto sign in after updates"
+category = "system"
+description = "Stops Windows from using your saved sign-in to automatically sign in and lock the PC after an update restart."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+min_build = 18362
+notes = "After an update restart you sign in yourself; some apps finish setting up a little later."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable sign-in and lock last interactive user after a restart)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Accounts: use my sign in info after restart)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+name = "DisableAutomaticRestartSignOn"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "system.show_file_extensions"
+name = "Show file name extensions"
+category = "system"
+description = "Shows extensions such as .exe and .pdf in File Explorer, which makes disguised files like 'invoice.pdf.exe' easy to spot."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (show file extensions)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (show file name extensions)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+name = "HideFileExt"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.disable_autoplay"
+name = "Disable AutoPlay and AutoRun"
+category = "system"
+description = "Stops Windows from automatically opening or running anything when you plug in a USB drive, disc, phone or memory card."
+risk = "safe"
+evidence = "measured"
+recommended = true
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable autoplay)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Hardware and Sound: disable autoplay)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer'
+name = "NoDriveTypeAutoRun"
+type = "dword"
+value = 255
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer'
+name = "NoAutorun"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer'
+name = "NoAutoplayfornonVolume"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers'
+name = "DisableAutoplay"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "system.disable_eos_notification"
+name = "Disable 'your PC is out of support' message (Windows 8.1 and older)"
+category = "system"
+description = "Suppresses the end-of-support nag shown on Windows 7 and 8.1."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+max_build = 9600
+notes = "Only applies to Windows 8.1 and earlier."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable computer is out of support message)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\EOSNotify'
+name = "DiscontinueEOS"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "system.disable_explorer_web_services"
+name = "Disable Explorer web service tasks"
+category = "system"
+description = "Removes legacy File Explorer web tasks such as 'Publish to the Web' and online print ordering."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+notes = "These wizards are long obsolete; there is no performance effect."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (no web services in explorer)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer'
+name = "NoWebServices"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "system.show_bsod_details"
+name = "Show details on blue screens"
+category = "system"
+description = "Shows the stop-code parameters on the blue screen, which helps identify a crashing driver."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (more info on bsod)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\CrashControl'
+name = "DisplayParameters"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "system.enable_long_paths"
+name = "Enable long file paths"
+category = "system"
+description = "Lets programs that opt in use file paths longer than 260 characters."
+risk = "safe"
+evidence = "measured"
+recommended = false
+min_build = 14393
+notes = "No performance effect; fixes 'path too long' errors in tools such as Git, Node.js and Python that support it."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (enable long paths)" },
+  { guide = "microsoft", ref = "Maximum Path Length Limitation" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem'
+name = "LongPathsEnabled"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "system.use_console_host"
+name = "Open command-line apps in the classic console"
+category = "system"
+description = "Makes cmd and PowerShell windows open in the classic console host instead of Windows Terminal."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+min_build = 22000
+notes = "Preference. The classic console starts slightly faster and uses less memory; Terminal has tabs and better rendering. FR33THY also sets a black background for the PowerShell console; that's cosmetic and left out."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable open terminal by default)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Console\%%Startup'
+name = "DelegationConsole"
+type = "string"
+value = "{B23D10C0-E52E-411E-9D5B-C09FDF709C7D}"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Console\%%Startup'
+name = "DelegationTerminal"
+type = "string"
+value = "{B23D10C0-E52E-411E-9D5B-C09FDF709C7D}"
+
+[[tweak]]
+id = "system.manual_default_printer"
+name = "Don't let Windows change the default printer"
+category = "system"
+description = "Stops Windows from switching your default printer to whichever one you used last."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+min_build = 10586
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Devices: let windows manage my default printer)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows NT\CurrentVersion\Windows'
+name = "LegacyDefaultPrinterMode"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "system.disable_dynamic_lighting"
+name = "Disable Dynamic Lighting"
+category = "system"
+description = "Stops Windows from controlling RGB lighting on compatible devices and from letting foreground apps or the accent colour drive it."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+min_build = 22631
+notes = "Use this if Windows fights your keyboard/mouse vendor's RGB software. Lighting is then left to the device's own software."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Personalization: dynamic lighting)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Lighting'
+name = "AmbientLightingEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Lighting'
+name = "ControlledByForegroundApp"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Lighting'
+name = "UseSystemAccentColor"
+type = "dword"
+value = 0
+
+# ---------------------------------------------------------------------------
+# Notifications and nags
+# ---------------------------------------------------------------------------
+
+[[tweak]]
+id = "system.disable_notifications"
+name = "Turn off all app notifications"
+category = "system"
+description = "Turns off toast notifications for all apps, their sounds, and notifications on the lock screen."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "You won't see any banners: messages, reminders, download-complete or Windows alerts. Notifications are still collected in the notification centre where supported."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (System: disable notifications)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\PushNotifications'
+name = "ToastEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings'
+name = "NOC_GLOBAL_SETTING_ALLOW_NOTIFICATION_SOUND"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings'
+name = "NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings'
+name = "NOC_GLOBAL_SETTING_ALLOW_CRITICAL_TOASTS_ABOVE_LOCK"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.disable_windows_nags"
+name = "Disable Windows tips and setup nags"
+category = "system"
+description = "Turns off Windows' own promotional and nag notifications: suggestions, 'finish setting up your device', new startup app alerts, Settings app and OneDrive promos, AutoPlay toasts, account notices in Settings and the daylight-saving change notice."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+notes = "Only Windows' own suggestion-type notifications are affected; normal app notifications keep working."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (notifications suggested; finish setting up; show me notifications in settings; clock change)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.Suggested'
+name = "Enabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\UserProfileEngagement'
+name = "ScoobeSystemSettingEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.StartupApp'
+name = "Enabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel'
+name = "Enabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Microsoft.SkyDrive.Desktop'
+name = "Enabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.AutoPlay'
+name = "Enabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\SystemSettings\AccountNotifications'
+name = "EnableAccountNotifications"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\TimeDate'
+name = "DstNotification"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.hide_security_notifications"
+name = "Hide Security and Maintenance and app-permission notifications"
+category = "system"
+description = "Turns off notifications from Security and Maintenance and the 'an app is using your camera/microphone/location' alerts."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "You won't be told about security problems (e.g. antivirus off, backup failing) or when an app starts using your camera or microphone."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (System: disable notifications)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance'
+name = "Enabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.CapabilityAccess'
+name = "Enabled"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.hide_usb_error_notifications"
+name = "Hide USB problem notifications"
+category = "system"
+description = "Stops Windows from notifying you about USB problems such as a device drawing too much power or a slow port."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+notes = "Real USB faults go unreported; use only if the warnings are false alarms."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Devices: disable usb issues notify)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Shell\USB'
+name = "NotifyOnUsbErrors"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.disable_suggested_actions"
+name = "Disable suggested actions"
+category = "system"
+description = "Stops Windows from offering actions (call, add to calendar, etc.) when you copy phone numbers or dates."
+risk = "safe"
+evidence = "plausible"
+recommended = true
+min_build = 22621
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable suggested actions)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Windows\CurrentVersion\SmartActionPlatform\SmartClipboard'
+name = "Disabled"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "system.disable_focus_auto_rules"
+name = "Disable automatic Do Not Disturb rules"
+category = "system"
+description = "Stop Windows from switching on Do Not Disturb by itself (while gaming, in full screen, when duplicating a display, after an update)."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+manual_steps = """
+1. Settings > System > Notifications > 'Turn on do not disturb automatically'.
+2. Untick the rules you don't want (during these times, when duplicating your display, when playing a game, when using an app in full-screen mode, for the first hour after a feature update).
+3. Optionally under 'Set priority notifications', remove apps you don't want breaking through.
+FR33THY writes these as binary CloudStore blobs; they are undocumented and change between builds, so Leantune leaves them to Settings."""
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable focus assist; turn on do not disturb automatically; set priority notifications)" },
+]
+
+# ---------------------------------------------------------------------------
+# Sounds, accessibility and input-related extras
+# ---------------------------------------------------------------------------
+
+[[tweak]]
+id = "system.disable_startup_sound"
+name = "Disable the startup sound"
+category = "system"
+description = "Turns off the sound Windows plays at the sign-in screen after boot."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+notes = "Cosmetic; no performance effect."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable startup sound)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\LogonUI\BootAnimation'
+name = "DisableStartupSound"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\EditionOverrides'
+name = "UserSetting_DisableStartupSound"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "system.no_sound_scheme"
+name = "Use the 'No Sounds' sound scheme"
+category = "system"
+description = "Switches to the 'No Sounds' scheme and clears the sound for each common system event (notifications, errors, device connect/disconnect, UAC, speech recognition)."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+notes = "Cosmetic; you won't hear error dings, device plug-in sounds or notification sounds. No performance effect."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (sound scheme none)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes'
+name = ""
+type = "string"
+value = ".None"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\.Default\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\CriticalBatteryAlarm\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\DeviceConnect\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\DeviceDisconnect\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\DeviceFail\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\FaxBeep\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\LowBatteryAlarm\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\MailBeep\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\MessageNudge\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\Notification.Default\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\Notification.IM\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\Notification.Mail\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\Notification.Proximity\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\Notification.Reminder\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\Notification.SMS\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\ProximityConnection\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\SystemAsterisk\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\SystemExclamation\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\SystemHand\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\SystemNotification\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\.Default\WindowsUAC\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\sapisvr\DisNumbersSound\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\sapisvr\HubOffSound\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\sapisvr\HubOnSound\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\sapisvr\HubSleepSound\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\sapisvr\MisrecoSound\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\AppEvents\Schemes\Apps\sapisvr\PanelSound\.Current'
+name = ""
+type = "string"
+value = ""
+
+[[tweak]]
+id = "system.disable_narrator_extras"
+name = "Turn off Narrator and Magnifier extras"
+category = "system"
+description = "Disables the Narrator start shortcut (Win+Ctrl+Enter), Narrator auto-start, scripting and online services, Narrator echo/hint options, ease-of-access voice/scan features and Magnifier's follow options."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+notes = "If you rely on Narrator or Magnifier, don't apply this. Otherwise it mainly prevents launching Narrator by accident."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Ease of Access: narrator, magnifier, ease of access settings)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Narrator\NoRoam'
+name = "WinEnterLaunchEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Narrator\NoRoam'
+name = "DuckAudio"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Narrator\NoRoam'
+name = "ScriptingEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Narrator\NoRoam'
+name = "OnlineServicesEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Narrator\NoRoam'
+name = "EchoToggleKeys"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Narrator'
+name = "NarratorCursorHighlight"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Narrator'
+name = "CoupleNarratorCursorKeyboard"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Narrator'
+name = "IntonationPause"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Narrator'
+name = "ReadHints"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Narrator'
+name = "ErrorNotificationType"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Narrator'
+name = "EchoChars"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Narrator'
+name = "EchoWords"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Narrator\NarratorHome'
+name = "AutoStart"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Narrator\NarratorHome'
+name = "MinimizeType"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Ease of Access'
+name = "selfvoice"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\Ease of Access'
+name = "selfscan"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Accessibility'
+name = "Sound on Activation"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Accessibility'
+name = "Warning Sounds"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\ScreenMagnifier'
+name = "FollowCaret"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\ScreenMagnifier'
+name = "FollowNarrator"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\ScreenMagnifier'
+name = "FollowMouse"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Software\Microsoft\ScreenMagnifier'
+name = "FollowFocus"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.disable_print_screen_snipping"
+name = "Don't open Snipping Tool with Print Screen"
+category = "system"
+description = "Makes the Print Screen key copy the screen to the clipboard (the classic behaviour) instead of opening the Snipping Tool overlay."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+notes = "Useful if a game or screenshot tool (Steam, ShareX, OBS) uses Print Screen. Preference only."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable use the print screen key to open screen capture)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Keyboard'
+name = "PrintScreenKeyForSnippingEnabled"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "system.disable_language_hotkeys"
+name = "Disable keyboard layout switching hotkeys"
+category = "system"
+description = "Removes the Alt+Shift and Ctrl+Shift shortcuts that switch input language or keyboard layout, which are easy to press by accident in games."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+notes = "You can still switch layouts with Win+Space or from the taskbar. Only matters if you have more than one keyboard layout or language."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (disable language hotkey)" },
+  { guide = "amitxv", ref = "Configure Windows > Time, Language and Region (language bar hotkeys)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Keyboard Layout\Toggle'
+name = "Language Hotkey"
+type = "string"
+value = "3"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Keyboard Layout\Toggle'
+name = "Hotkey"
+type = "string"
+value = "3"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Keyboard Layout\Toggle'
+name = "Layout Hotkey"
+type = "string"
+value = "3"
+
+# ---------------------------------------------------------------------------
+# Manual steps
+# ---------------------------------------------------------------------------
+
+[[tweak]]
+id = "system.review_startup_apps"
+name = "Remove unneeded startup programs"
+category = "system"
+description = "Stop launchers, RGB/peripheral utilities, chat apps and updaters from starting with Windows; start them yourself when needed. Fewer background programs means fewer CPU interruptions and faster boot."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+manual_steps = """
+1. Open Task Manager (Ctrl+Shift+Esc) > Startup apps, or Settings > Apps > Startup.
+2. Disable everything you don't need running all the time (game launchers, Discord, Spotify, vendor utilities, updaters).
+3. For a complete view, use Sysinternals Autoruns: check the Logon, Scheduled Tasks and Services tabs and untick third-party entries you don't need. Untick rather than delete so you can undo.
+4. Re-check after installing new software. FR33THY's script deletes all third-party Run entries and scheduled tasks outright; unticking is safer."""
+sources = [
+  { guide = "calypto", ref = "Startup" },
+  { guide = "fr33thy", ref = "Ultimate: 3 Setup/7-8 Startup Apps; 6 Windows/34 Autoruns Startup Tasks & Apps Check" },
+  { guide = "amitxv", ref = "Configure Windows > Cleanup and Maintenance (Autoruns)" },
+]
+
+[[tweak]]
+id = "system.review_scheduled_tasks"
+name = "Review scheduled tasks"
+category = "system"
+description = "Look through Windows' and third-party scheduled tasks and disable ones that run things you don't need (updaters, telemetry, vendor 'helpers')."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+manual_steps = """
+1. Download NirSoft TaskSchedulerView (or use taskschd.msc).
+2. Sort by 'Next Run' and look at 'Last Run' and 'Triggers' to see what actually runs and how often.
+3. Disable (don't delete) third-party updater tasks you don't want and telemetry tasks; leave Windows tasks you don't understand alone.
+4. Leantune's 'Disable telemetry scheduled tasks' already covers the common Windows telemetry tasks."""
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Scheduled Tasks" },
+]
+
+[[tweak]]
+id = "system.review_optional_features"
+name = "Remove unneeded optional features"
+category = "system"
+description = "Turn off Windows optional features and capabilities you never use, and install the ones you need (e.g. .NET 3.5 for older programs)."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+manual_steps = """
+1. Win+R > optionalfeatures: untick legacy features you don't use (e.g. Windows PowerShell 2.0, XPS services, Work Folders client, SMB 1.0 if present). Keep .NET Framework, and Hyper-V/Virtual Machine Platform/WSL if you use them.
+2. Settings > System > Optional features: uninstall capabilities you don't use (e.g. Steps Recorder, WordPad, Math Recognizer, Windows Media Player Legacy). Keep Notepad, Paint, Wi-Fi/Ethernet drivers, WMIC and VBScript (some installers need them).
+3. amitxv recommends installing .NET 3.5 in the same window, as some apps still need it.
+Most features that are installed but unused don't run, so this mostly frees disk space and attack surface rather than performance. FR33THY's script removes nearly every feature and capability at once, which can break apps; do it selectively."""
+sources = [
+  { guide = "calypto", ref = "Disable optional features" },
+  { guide = "amitxv", ref = "Configure Windows > Optional Features; NET 3.5" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/13 Bloatware (capabilities and optional features)" },
+]
+
+[[tweak]]
+id = "system.use_local_account"
+name = "Set up Windows with a local account"
+category = "system"
+description = "Use a local account instead of a Microsoft account, which keeps sign-in, settings sync and many cloud features off by default."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+manual_steps = """
+On an existing install: Settings > Accounts > Your info > 'Sign in with a local account instead' and follow the steps (you keep your files and apps).
+During a fresh Windows 11 install: at the network screen press Shift+F10, run 'regedit', add the DWORD BypassNRO = 1 under HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\OOBE, then run 'shutdown /r /t 0'. After the restart choose 'I don't have internet' and 'Continue with limited setup'. Newer builds may block this; then create a Microsoft account and switch to local as above.
+Store purchases, OneDrive and Xbox still work by signing into those apps individually."""
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > OOBE Setup" },
+  { guide = "fr33thy", ref = "Ultimate: 2 Refresh/2 Account Local; 4 Autounattend" },
+]
+
+[[tweak]]
+id = "system.replace_task_manager"
+name = "Use Process Explorer for monitoring"
+category = "system"
+description = "Replace Task Manager with Sysinternals Process Explorer, which shows real CPU cycles, context switches and I/O per process, to find what actually runs in the background."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+manual_steps = """
+1. Download Process Explorer from Microsoft Sysinternals and copy procexp64.exe to a permanent folder (e.g. C:\\Windows).
+2. Run it as administrator, then Options > Replace Task Manager.
+3. Add the columns Context Switch Delta, CPU Cycles Delta and the Delta Read/Write/Other I/O columns, and optionally the VirusTotal column.
+4. Sort by Cycles Delta or Context Switch Delta to see which background processes are worth removing.
+To undo, untick Options > Replace Task Manager."""
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Process Explorer; Handling Bloatware" },
+]
+
+[[tweak]]
+id = "system.disable_start_and_search_hosts"
+name = "Stop the Start menu and Search hosts from running"
+category = "system"
+description = "Stop Windows' own Start menu, Search and shell experience hosts from running in the background, usually together with a lightweight replacement Start menu."
+risk = "advanced"
+evidence = "disputed"
+recommended = false
+manual_steps = """
+This needs changes to protected system files, so Leantune doesn't automate it.
+1. Install a replacement first (Open-Shell, see 'Use Open-Shell instead of the Start menu').
+2. FR33THY's '8 Advanced/18 Start Search Shell Mobsync' takes ownership of and moves the Microsoft.Windows.Search, StartMenuExperienceHost and ShellExperienceHost folders out of C:\\Windows\\SystemApps (plus mobsync.exe) and disables the search service; its second option moves them back. Calypto renames StartMenuExperienceHost.exe and SearchApp.exe to *.old instead.
+3. Expect side effects: no Windows Start menu or search, Action Center/quick settings and notification flyouts may break, and Windows updates can restore or fail on the moved files. Revert before installing feature updates."""
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/18 Start Search Shell Mobsync" },
+  { guide = "calypto", ref = "Windows 10 Specific (rename StartMenuExperienceHost.exe and SearchApp.exe)" },
+]
+
+[[tweak]]
+id = "system.use_open_shell"
+name = "Use Open-Shell instead of the Start menu"
+category = "system"
+description = "Install Open-Shell, a lightweight classic Start menu that starts faster and uses less memory than the built-in one."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+manual_steps = """
+1. Download Open-Shell from its GitHub releases page and install only 'Open-Shell Menu'.
+2. Pick a style (Classic or Windows 7) and set it to replace the Start button.
+3. Optionally import a Windows 7-like settings XML via 'Backup' in Open-Shell settings (Calypto links one).
+4. To undo, uninstall Open-Shell from Settings > Apps."""
+sources = [
+  { guide = "calypto", ref = "Windows 10 Specific (replace the start menu with OpenShell)" },
+  { guide = "amitxv", ref = "Configure Windows > Open-Shell" },
+]

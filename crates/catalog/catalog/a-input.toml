@@ -1,0 +1,303 @@
+# catalog-a: input. Mouse, keyboard, USB and peripheral settings.
+
+[[tweak]]
+id = "input.disable_pointer_acceleration"
+name = "Disable mouse acceleration (Enhance pointer precision)"
+category = "input"
+description = "Turns off Enhance pointer precision, so the cursor moves the same distance for the same hand movement no matter how fast you move the mouse."
+risk = "safe"
+evidence = "measured"
+recommended = true
+notes = "Changes how the desktop cursor feels; you may want to lower or raise the pointer speed afterwards. Games that use raw input already ignore this setting, but older games and menus don't. Takes effect after signing out."
+sources = [
+  { guide = "amitxv", ref = "Registry option 'disable pointer acceleration' (docs/registry-opts.md)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/11 Pointer Precision.ps1; 7 Hardware/1 Scaling Higher No Accel.ps1; WinSux reg.reg" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Mouse'
+name = "MouseSpeed"
+type = "string"
+value = "0"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Mouse'
+name = "MouseThreshold1"
+type = "string"
+value = "0"
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Mouse'
+name = "MouseThreshold2"
+type = "string"
+value = "0"
+
+[[tweak]]
+id = "input.default_pointer_speed"
+name = "Set pointer speed to the default (6/11)"
+category = "input"
+description = "Puts the Windows pointer speed slider back to the middle notch, the only position where Windows doesn't scale mouse movement up or down."
+risk = "safe"
+evidence = "measured"
+notes = "Other notches skip or repeat pixels in programs that use the desktop cursor. If your game uses raw input, amitxv notes you can lower the slider to compensate for a high mouse DPI instead. Takes effect after signing out."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 7 Hardware/1 Scaling Higher No Accel.ps1 (6-11 pointer speed); 7 Hardware/3 Mouse Polling Rate Test.ps1" },
+  { guide = "amitxv", ref = "README 8.4 DPI" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Mouse'
+name = "MouseSensitivity"
+type = "string"
+value = "10"
+
+[[tweak]]
+id = "input.display_scaling_100"
+name = "Use 100% display scaling"
+category = "input"
+description = "Sets Windows display scaling to 100% (96 DPI) and turns off 'fix scaling for apps', which avoids the cursor scaling that some older games apply at higher scaling levels."
+risk = "moderate"
+evidence = "plausible"
+requires_reboot = true
+notes = "Text and UI get small on high-resolution or laptop screens. It only matters for games that read the desktop cursor; raw-input games aren't affected. For 1:1 movement at higher scaling, see input.higher_scaling_without_acceleration. Signing out is enough to apply it."
+sources = [
+  { guide = "fr33thy", ref = "WinSux reg.reg (100% dpi scaling, disable fix scaling for apps); Ultimate: 7 Hardware/1 Scaling Higher No Accel.ps1" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Desktop'
+name = "LogPixels"
+type = "dword"
+value = 96
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Desktop'
+name = "Win8DpiScaling"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Desktop'
+name = "EnablePerProcessSystemDPI"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "input.higher_scaling_without_acceleration"
+name = "1:1 mouse movement at display scaling above 100%"
+category = "input"
+description = "At scaling above 100%, Windows multiplies cursor movement. FR33THY's script pairs each scaling level with a custom acceleration curve (the 'MarkC' approach) that cancels this out, so movement stays 1:1."
+risk = "moderate"
+evidence = "plausible"
+notes = "The curve values depend on your exact scaling level, so this stays manual. It turns Enhance pointer precision back on (with a flat curve), so don't combine it with input.disable_pointer_acceleration."
+manual_steps = '''
+1. Note your display scaling (Settings > System > Display > Scale).
+2. Run FR33THY's 7 Hardware/1 Scaling Higher No Accel.ps1 and pick the matching percentage; it sets the scaling, pointer speed 6/11 and the SmoothMouseXCurve/YCurve values for that level.
+3. Sign out and back in, then check the cursor feels the same at slow and fast movement.
+'''
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 7 Hardware/1 Scaling Higher No Accel.ps1; WinSux reg.reg (mouse fix)" },
+]
+
+[[tweak]]
+id = "input.disable_sticky_keys_prompt"
+name = "Disable the Sticky Keys shortcut prompt"
+category = "input"
+description = "Stops the 'Do you want to turn on Sticky Keys?' popup from appearing when Shift is pressed five times, which can interrupt games."
+risk = "safe"
+evidence = "measured"
+recommended = true
+notes = "Sticky Keys itself can still be turned on in Settings > Accessibility > Keyboard. Takes effect after signing out."
+sources = [
+  { guide = "amitxv", ref = "Registry option 'disable sticky keys' (docs/registry-opts.md)" },
+  { guide = "fr33thy", ref = "WinSux reg.reg (ease of access settings)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Accessibility\StickyKeys'
+name = "Flags"
+type = "string"
+value = "506"
+
+[[tweak]]
+id = "input.disable_background_raw_input_throttle"
+name = "Don't throttle mouse input to background windows"
+category = "input"
+description = "Windows 11 22H2 and later limit raw mouse input to background windows to about 125 Hz. This turns that limit off, so tools and apps not in focus get the full polling rate."
+risk = "safe"
+evidence = "plausible"
+min_build = 22621
+notes = "The foreground game is never throttled, so this only matters for apps that read mouse input while in the background (e.g. some overlays, macro or recording tools). amitxv measured the throttle with Mouse Tester; the related RawMouseThrottleDuration value (3-20 ms, default 8) changes the interval instead."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 7 Hardware/2 Background Polling Rate Cap.ps1; WinSux reg.reg (unlock background polling rate cap)" },
+  { guide = "amitxv", ref = "README 11.52 Background Window Message Rate (Windows 11 22H2+)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKCU\Control Panel\Mouse'
+name = "RawMouseThrottleEnabled"
+type = "dword"
+value = 0
+
+# ---- Manual ----
+
+[[tweak]]
+id = "input.mouse_dpi_and_polling"
+name = "Configure mouse DPI, polling rate and sensor options"
+category = "input"
+description = "Sets a higher sensor DPI, a high polling rate and turns off features like angle snapping and motion sync, all of which affect input latency and consistency."
+risk = "safe"
+evidence = "measured"
+notes = "Higher DPI lowers latency as long as the sensor doesn't add smoothing at that DPI. Very high polling rates (4-8 kHz) can cost CPU time and FPS on weaker systems. Compensate sensitivity in-game, or with the Windows slider only for raw-input games."
+manual_steps = '''
+1. In the mouse software, set DPI to 800-1600 or higher (FR33THY suggests at least 400 for 1080p, 800 for 1440p, 1600 for 4K), avoiding levels where the sensor applies smoothing.
+2. Set the polling rate to 1000 Hz or higher; drop it if your FPS or frame times suffer.
+3. Turn off angle snapping, motion sync and DPI-downshift/jitter reduction; set the lowest stable debounce time.
+4. Save to the mouse's onboard memory, then uninstall the software if you don't need it running.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 8.4 DPI; 8.5 Report Rate" },
+  { guide = "calypto", ref = "Mice" },
+  { guide = "fr33thy", ref = "Ultimate: 7 Hardware/3 Mouse Polling Rate Test.ps1" },
+]
+
+[[tweak]]
+id = "input.onboard_profiles_no_rgb"
+name = "Use onboard memory profiles and turn off peripheral RGB"
+category = "input"
+description = "Saves mouse and keyboard settings to the device itself, so the vendor software doesn't have to run in the background, and turns off lighting effects that load the device's microcontroller."
+risk = "safe"
+evidence = "measured"
+notes = "Reviews have measured worse tracking or latency spikes on some mice with RGB effects running."
+manual_steps = '''
+1. Configure DPI, polling rate, buttons and lighting in the vendor software.
+2. Turn lighting off (or static), save everything to an onboard profile.
+3. Uninstall the software, or keep it on a separate Windows install or Windows To Go drive for later changes.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 8.2 Onboard Memory Profiles; 8.3 RGB Lighting Effects" },
+  { guide = "calypto", ref = "Mice (turn off RGB)" },
+]
+
+[[tweak]]
+id = "input.prefer_wired_devices"
+name = "Prefer wired peripherals and remove unused USB devices"
+category = "input"
+description = "Uses wired mice, keyboards and network instead of wireless, and unplugs USB devices, receivers and lighting gear you don't need."
+risk = "safe"
+evidence = "measured"
+notes = "Wireless links add latency (Calypto puts it at 1 ms or more), power-saving and interference. Good modern wireless mice are close but not identical."
+manual_steps = '''
+1. Use a wired mouse and keyboard where possible; if wireless, keep the receiver close and in a dedicated port.
+2. Unplug unused USB devices, wireless receivers, RGB controllers and extra drives.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 4 Physical Setup (wired over cordless, disconnect unnecessary devices)" },
+  { guide = "calypto", ref = "Mice (do not use wireless peripherals)" },
+]
+
+[[tweak]]
+id = "input.usb_port_layout"
+name = "Plan which USB controller your devices use"
+category = "input"
+description = "Maps your physical USB ports to USB controllers, then puts the mouse, keyboard and audio on separate controllers, preferably those on the CPU (Ryzen) or chipset rather than third-party chips."
+risk = "safe"
+evidence = "plausible"
+notes = "Devices sharing a controller can interfere with each other's polling consistency. Avoid internal and external hubs and third-party (e.g. ASMedia) controllers for the mouse. Check results with a polling test."
+manual_steps = '''
+1. Open USB Device Tree Viewer and plug one device into each physical port in turn, noting which controller and port it appears on (and its companion ports).
+2. On Ryzen, find the CPU's own XHCI controller (HWiNFO > Bus shows it).
+3. Put the mouse on its own controller (ideally the CPU one), keyboard and audio on others where possible.
+4. Use ports closest to the root hub, avoid hubs, and use USB 2/3 ports to match the device.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 7 Configure USB Port Layout" },
+  { guide = "calypto", ref = "Mice (CPU or chipset USB controllers; X570 chipset diagram)" },
+  { guide = "fr33thy", ref = "Ultimate: 7 Hardware/3 Mouse Polling Rate Test.ps1 (USB port closest to the CPU)" },
+]
+
+[[tweak]]
+id = "input.polling_stability_test"
+name = "Test mouse and controller polling stability"
+category = "input"
+description = "Records your mouse's or controller's report intervals to check every poll arrives on time, which exposes cable, port, power or interrupt-moderation problems."
+risk = "safe"
+evidence = "measured"
+notes = "Move the mouse fast enough during the test, or it will report at a lower rate on purpose. Close background programs first."
+manual_steps = '''
+1. Run Mouse Tester (valleyofdoom/MouseTester) or FR33THY's Mouse Movement Recorder (7 Hardware/3 Mouse Polling Rate Test.ps1).
+2. Click Collect, hold and move the mouse in fast circles, then plot Interval vs Time and crop the start-up ramp.
+3. A 1 kHz mouse should stay at about 1 ms; regular spikes to 2 ms or more point to a problem.
+4. For controllers, use FR33THY's 7 Hardware/5 Controller Polling Rate Test.ps1.
+5. If spikes appear with several devices on one controller, see input.xhci_interrupt_moderation or move devices.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 8.6 Polling Stability Analysis" },
+  { guide = "calypto", ref = "Measure your polling (smoothness)" },
+  { guide = "fr33thy", ref = "Ultimate: 7 Hardware/3 Mouse Polling Rate Test.ps1; 7 Hardware/5 Controller Polling Rate Test.ps1" },
+]
+
+[[tweak]]
+id = "input.xhci_interrupt_moderation"
+name = "Lower or disable XHCI interrupt moderation"
+category = "input"
+description = "USB controllers wait a short interval (usually 50 us) to batch interrupts. With several busy devices, or with 4-8 kHz mice, that batching can delay polls; setting the interval lower or to 0 removes it."
+risk = "advanced"
+evidence = "plausible"
+notes = "Needs RWEverything, whose driver is on Microsoft's vulnerable driver blocklist; you'd have to turn the blocklist off, which lowers security and some anti-cheats refuse it. The setting is lost on every reboot and is applied by a startup script."
+manual_steps = '''
+1. Read BoringBoredom's 'How to persistently disable XHCI Interrupt Moderation' (linked from amitxv's guide).
+2. Understand that loading RWEverything means turning off the Microsoft Vulnerable Driver Blocklist (HKLM\SYSTEM\CurrentControlSet\Control\CI\Config VulnerableDriverBlocklistEnable = 0), which lowers security.
+3. Use amitxv's XHCI-IMOD-Interval.ps1 from Task Scheduler at startup (highest privileges) to set the interval on all interrupters.
+4. To confirm it works, temporarily set 0xFA00; the cursor should visibly stutter. Then set your real value.
+5. Re-run a polling test (input.polling_stability_test).
+'''
+sources = [
+  { guide = "amitxv", ref = "README 11.39 XHCI Interrupt Moderation (IMOD); bin/XHCI-IMOD-Interval.ps1" },
+]
+
+[[tweak]]
+id = "input.controller_overclock"
+name = "Overclock a controller's USB polling rate"
+category = "input"
+description = "Uses the hidusbf filter driver to raise the polling rate of USB game controllers that default to 125-250 Hz."
+risk = "advanced"
+evidence = "plausible"
+requires_reboot = true
+notes = "Installs a third-party filter driver; not every controller handles higher rates. Test polling afterwards."
+manual_steps = '''
+1. Run FR33THY's 7 Hardware/4 Controller Overclock.ps1, or install hidusbf yourself.
+2. In hidusbf's setup tool, select the controller, tick 'Filter on device', pick a rate (e.g. 1000 Hz) and install the service.
+3. Replug the controller and confirm the new rate with a polling test.
+'''
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 7 Hardware/4 Controller Overclock.ps1" },
+]
+
+[[tweak]]
+id = "input.disable_device_power_saving"
+name = "Turn off device power saving in Device Manager"
+category = "input"
+description = "Clears 'Allow the computer to turn off this device to save power' and similar idle power options for USB, HID and PCI devices, so they don't suspend and take time to wake."
+risk = "moderate"
+evidence = "plausible"
+notes = "Kept manual because Windows stores these per device instance (USB, HID, ACPI and PCI entries), which Leantune's device actions don't cover. Replugging a device can reset it. Turning off wake also stops the mouse or keyboard from waking the PC."
+manual_steps = '''
+1. In Device Manager, open each USB Root Hub, USB controller, HID device and network adapter, and on the Power Management tab untick 'Allow the computer to turn off this device to save power'.
+2. Or, in an admin PowerShell, run amitxv's one-liner that sets MSPower_DeviceEnable to false for all devices (README 11.37), optionally at startup via Task Scheduler.
+3. Or run FR33THY's 6 Windows/25 Device Manager Power Savings & Wake.ps1, which also turns off selective suspend and wake for ACPI/HID/PCI/USB devices and has a revert option.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 11.37 Device Power-Saving" },
+  { guide = "calypto", ref = "Device Manager (disable Power Management for USB root hubs, network controllers)" },
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/25 Device Manager Power Savings & Wake.ps1" },
+]

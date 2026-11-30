@@ -1,0 +1,496 @@
+# catalog-b: network
+# NIC power saving, protocol bindings, QoS, firewall and network-related manual steps.
+# NIC advanced properties use device_registry on the driver key of every
+# physical network adapter (Ethernet and Wi-Fi). Values the driver doesn't
+# support are simply ignored by it.
+
+[[tweak]]
+id = "network.disable_nic_power_saving"
+name = "Disable network adapter power saving"
+category = "network"
+description = "Stops Windows from turning the network adapter off to save power and disables the adapter's own power-saving features (Energy-Efficient Ethernet, Green Ethernet, Gigabit Lite, ultra-low-power and idle power saver modes). These can add latency spikes or brief link drops when the link wakes up."
+risk = "moderate"
+evidence = "plausible"
+recommended = true
+requires_reboot = true
+notes = "Uses a bit more power, which matters on laptops running on battery. PnPCapabilities = 24 also hides the adapter's Power Management tab options. Names differ between Intel, Realtek and other drivers; values a driver doesn't know are ignored."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/26 Network Adapter Power Savings & Wake" },
+  { guide = "amitxv", ref = "Configure Windows > Device Manager (network adapters: disable power-saving features)" },
+  { guide = "calypto", ref = "Device Manager (disable Power Management for network controllers)" },
+]
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "PnPCapabilities"
+type = "dword"
+value = 24
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "*EEE"
+type = "string"
+value = "0"
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "AdvancedEEE"
+type = "string"
+value = "0"
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "EEELinkAdvertisement"
+type = "string"
+value = "0"
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "SipsEnabled"
+type = "string"
+value = "0"
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "ULPMode"
+type = "string"
+value = "0"
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "GigaLite"
+type = "string"
+value = "0"
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "EnableGreenEthernet"
+type = "string"
+value = "0"
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "PowerSavingMode"
+type = "string"
+value = "0"
+
+[[tweak]]
+id = "network.disable_nic_wake"
+name = "Disable wake-on-LAN"
+category = "network"
+description = "Turns off every wake option on the network adapter (magic packet, pattern match, link change, wake from shutdown), so network traffic can't wake the PC."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+requires_reboot = true
+notes = "Wake-on-LAN and remote wake (e.g. from a phone app or Steam Link) stop working. Prevents unexpected wake-ups from sleep. On Modern Standby laptops this can affect staying connected while asleep."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/26 Network Adapter Power Savings & Wake" },
+]
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "*WakeOnMagicPacket"
+type = "string"
+value = "0"
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "*WakeOnPattern"
+type = "string"
+value = "0"
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "*ModernStandbyWoLMagicPacket"
+type = "string"
+value = "0"
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "WakeOnLink"
+type = "string"
+value = "0"
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "S5WakeOnLan"
+type = "string"
+value = "0"
+
+[[tweak]]
+id = "network.disable_ipv6"
+name = "Unbind IPv6 from network adapters"
+category = "network"
+description = "Turns off the IPv6 protocol on every network adapter, leaving IPv4 only."
+risk = "moderate"
+evidence = "disputed"
+recommended = false
+notes = "Microsoft recommends against disabling IPv6. It breaks IPv6-only and DS-Lite internet connections (some ISPs), HomeGroup-era features, some VPNs and Xbox networking features, and can slow name lookups. Revert re-enables IPv6 on all adapters, including any that had it off before."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/27 Network IPv4 Only" },
+]
+
+[[tweak.action]]
+kind = "command"
+program = "powershell"
+apply = ["-NoProfile", "-Command", "Disable-NetAdapterBinding -Name '*' -ComponentID ms_tcpip6"]
+revert = ["-NoProfile", "-Command", "Enable-NetAdapterBinding -Name '*' -ComponentID ms_tcpip6"]
+
+[[tweak]]
+id = "network.disable_discovery_bindings"
+name = "Unbind network discovery protocols"
+category = "network"
+description = "Turns off the LLDP protocol driver and the Link-Layer Topology Discovery mapper and responder on every adapter."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+notes = "The network map and some device discovery stop working. These protocols are idle almost all the time, so there's no measurable gain. FR33THY also unbinds the network adapter multiplexor protocol, which is already off by default, so Leantune leaves it alone. Revert re-enables the three protocols on all adapters, including any that had them off before."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/27 Network IPv4 Only" },
+]
+
+[[tweak.action]]
+kind = "command"
+program = "powershell"
+apply = ["-NoProfile", "-Command", "Disable-NetAdapterBinding -Name '*' -ComponentID ms_lldp"]
+revert = ["-NoProfile", "-Command", "Enable-NetAdapterBinding -Name '*' -ComponentID ms_lldp"]
+
+[[tweak.action]]
+kind = "command"
+program = "powershell"
+apply = ["-NoProfile", "-Command", "Disable-NetAdapterBinding -Name '*' -ComponentID ms_lltdio"]
+revert = ["-NoProfile", "-Command", "Enable-NetAdapterBinding -Name '*' -ComponentID ms_lltdio"]
+
+[[tweak.action]]
+kind = "command"
+program = "powershell"
+apply = ["-NoProfile", "-Command", "Disable-NetAdapterBinding -Name '*' -ComponentID ms_rspndr"]
+revert = ["-NoProfile", "-Command", "Enable-NetAdapterBinding -Name '*' -ComponentID ms_rspndr"]
+
+[[tweak]]
+id = "network.disable_file_sharing_bindings"
+name = "Unbind file and printer sharing from adapters"
+category = "network"
+description = "Turns off 'Client for Microsoft Networks' and 'File and Printer Sharing for Microsoft Networks' on every adapter."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+notes = "Breaks shared folders, mapped network drives, NAS access over SMB and shared printers on those adapters. No measurable latency gain; mainly reduces listening ports. Revert re-enables both on all adapters."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/27 Network IPv4 Only" },
+]
+
+[[tweak.action]]
+kind = "command"
+program = "powershell"
+apply = ["-NoProfile", "-Command", "Disable-NetAdapterBinding -Name '*' -ComponentID ms_server"]
+revert = ["-NoProfile", "-Command", "Enable-NetAdapterBinding -Name '*' -ComponentID ms_server"]
+
+[[tweak.action]]
+kind = "command"
+program = "powershell"
+apply = ["-NoProfile", "-Command", "Disable-NetAdapterBinding -Name '*' -ComponentID ms_msclient"]
+revert = ["-NoProfile", "-Command", "Enable-NetAdapterBinding -Name '*' -ComponentID ms_msclient"]
+
+[[tweak]]
+id = "network.disable_qos_packet_scheduler"
+name = "Unbind QoS Packet Scheduler"
+category = "network"
+description = "Turns off the QoS Packet Scheduler on every adapter."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+notes = "QoS (DSCP) policies, including the ones amitxv suggests for games, stop working without it. The old claim that it 'reserves 20% of bandwidth' is a myth; it only acts when an app or policy asks for QoS. Revert re-enables it on all adapters."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/27 Network IPv4 Only" },
+]
+conflicts = ["network.qos_policy_for_games"]
+
+[[tweak.action]]
+kind = "command"
+program = "powershell"
+apply = ["-NoProfile", "-Command", "Disable-NetAdapterBinding -Name '*' -ComponentID ms_pacer"]
+revert = ["-NoProfile", "-Command", "Enable-NetAdapterBinding -Name '*' -ComponentID ms_pacer"]
+
+[[tweak]]
+id = "network.qos_ignore_nla"
+name = "Apply QoS policies regardless of network type"
+category = "network"
+description = "Lets QoS (DSCP) policies tag packets on every adapter, not only on domain-joined networks. Microsoft recommends this when a QoS policy is used outside a domain or with several network adapters."
+risk = "safe"
+evidence = "measured"
+recommended = false
+requires_reboot = true
+notes = "Has no effect unless you also create a QoS policy (see 'Create a QoS policy for your game')."
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Configuring Applications > QoS Policies" },
+  { guide = "microsoft", ref = "Configuring port ranges and QoS for your clients (Do not use NLA)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\QoS'
+name = "Do not use NLA"
+type = "string"
+value = "1"
+
+[[tweak]]
+id = "network.qos_policy_for_games"
+name = "Create a QoS policy for your game"
+category = "network"
+description = "Tags a game's network packets with a DSCP priority value (e.g. 46, Expedited Forwarding) so a router that honours QoS can prioritise them."
+risk = "safe"
+evidence = "disputed"
+recommended = false
+manual_steps = """
+1. Press Win+R, run gpedit.msc (Pro/Enterprise/Education only).
+2. Go to Computer Configuration > Windows Settings > Policy-based QoS, right-click > Create new policy.
+3. Name it after the game, tick 'Specify DSCP Value' and enter 46. Leave 'Specify Outbound Throttle Rate' unticked.
+4. Choose 'Only applications with this executable name' and enter the game's .exe name (e.g. cs2.exe).
+5. Leave the IP address and protocol pages on 'Any'/'TCP and UDP', then Finish.
+6. Also apply the Leantune tweak 'Apply QoS policies regardless of network type', and keep the QoS Packet Scheduler bound.
+7. Only helps if your router actually prioritises by DSCP; many home routers ignore or strip it. amitxv's research notes describe how to check with a packet capture."""
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Configuring Applications > QoS Policies" },
+]
+
+[[tweak]]
+id = "network.disable_delivery_optimization_p2p"
+name = "Disable Delivery Optimization peer sharing"
+category = "network"
+description = "Makes Windows Update and Store downloads come straight from Microsoft over HTTP, instead of also downloading from and uploading to other PCs on your network or the internet."
+risk = "safe"
+evidence = "measured"
+recommended = true
+requires_reboot = true
+min_build = 10240
+notes = "Stops Windows using your upload bandwidth for other people's updates. Downloads still work. FR33THY sets the same mode through the network service's user settings; Leantune uses the documented policy instead."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Windows Update: disable delivery optimization)" },
+  { guide = "microsoft", ref = "Delivery Optimization reference (DODownloadMode = 0, HTTP only)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization'
+name = "DODownloadMode"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "network.disable_ics_user_control"
+name = "Don't let other users control a shared connection"
+category = "network"
+description = "Stops other network users from controlling or disabling a shared internet connection (Internet Connection Sharing)."
+risk = "safe"
+evidence = "placebo"
+recommended = false
+notes = "Only matters if you share this PC's internet connection with ICS; otherwise it has no effect."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/22 Control Panel Settings (Network and Internet)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Control\Network\SharedAccessConnection'
+name = "EnableControl"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "network.disable_firewall"
+name = "Turn off Windows Defender Firewall"
+category = "network"
+description = "Turns off the firewall for private and public network profiles."
+risk = "security"
+evidence = "placebo"
+recommended = false
+requires_reboot = true
+notes = "Every listening program and service becomes reachable from the network you're on, which is dangerous on public Wi-Fi or without a router. The firewall's CPU cost is negligible, so there's no measurable performance gain. Some apps (and Windows features such as WSL networking) rely on firewall rules."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/2 Firewall" },
+  { guide = "calypto", ref = "Disable your antivirus (DisableDefender.reg also disables the firewall)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\PublicProfile'
+name = "EnableFirewall"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\StandardProfile'
+name = "EnableFirewall"
+type = "dword"
+value = 0
+
+[[tweak]]
+id = "network.disable_firewall_notifications"
+name = "Hide firewall 'blocked an app' notifications"
+category = "network"
+description = "Stops the firewall from popping up a notification when it blocks a new app. The firewall itself stays on."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+notes = "You won't be asked to allow new apps; blocked apps just fail to receive incoming connections until you add a rule."
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 6 Windows/33 Defender Optimize (firewall notification settings)" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\DomainProfile'
+name = "DisableNotifications"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\PublicProfile'
+name = "DisableNotifications"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\StandardProfile'
+name = "DisableNotifications"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "network.disable_netbios"
+name = "Disable NetBIOS over TCP/IP"
+category = "network"
+description = "Stops the adapter answering old NetBIOS name and session requests (ports 137-139), which a modern home network doesn't need."
+risk = "moderate"
+evidence = "placebo"
+recommended = false
+manual_steps = """
+1. Press Win+R and run ncpa.cpl.
+2. Right-click your adapter > Properties > 'Internet Protocol Version 4 (TCP/IPv4)' > Properties > Advanced > WINS tab.
+3. Select 'Disable NetBIOS over TCP/IP' and confirm with OK.
+4. Repeat for every adapter you use; newly installed adapters start with the default again.
+Very old NAS boxes or Windows XP-era devices that are only found by NetBIOS name will stop being reachable by name. Leantune can't automate this because the setting is stored per adapter GUID."""
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Network Adapter Options" },
+]
+
+[[tweak]]
+id = "network.disable_unused_adapters"
+name = "Disable unused network connections"
+category = "network"
+description = "Disables network connections you don't use (spare Ethernet ports, Wi-Fi on a wired desktop, Bluetooth PAN), so their drivers stop loading and Windows stops managing them."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+manual_steps = """
+1. Press Win+R and run ncpa.cpl.
+2. Right-click any adapter you don't use and choose Disable. Leave VPN and virtual machine adapters alone if you use those tools.
+3. To undo, right-click the adapter and choose Enable.
+Virtual network devices in Device Manager (WAN Miniports, ISATAP, NDIS Virtual Network Adapter Enumerator) are covered by the CPU tweak 'Disable unused devices in Device Manager'."""
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Network Adapter Options" },
+  { guide = "calypto", ref = "Device Manager (network adapters)" },
+]
+
+[[tweak]]
+id = "network.rss_base_cpu"
+name = "Move network interrupts off CPU 0 (RSS base CPU)"
+category = "network"
+description = "With Receive Side Scaling, the network driver processes its interrupts and DPCs on a block of consecutive CPUs starting at the 'RSS base CPU'. Moving that block away from busy CPU 0 can reduce contention with other drivers."
+risk = "advanced"
+evidence = "disputed"
+recommended = false
+manual_steps = """
+1. Check that your NIC supports MSI-X and RSS (Device Manager > adapter > Advanced tab shows 'Receive Side Scaling' and 'Maximum Number of RSS Queues').
+2. Decide which CPUs to use. The driver uses (number of RSS queues) consecutive CPUs starting at the base CPU; with SMT/Hyper-Threading only every other logical CPU is used (e.g. base 2 with 4 queues = CPUs 2/4/6/8).
+3. Set the base CPU: in the adapter's Advanced tab if it has 'RSS Base Processor Number', or create a DWORD 'RssBaseCpu' under HKLM\\SYSTEM\\CurrentControlSet\\Services\\Ndis\\Parameters with the CPU number.
+4. If you also set an interrupt affinity policy for the NIC, use 'spread messages across all processors' for MSI-X devices.
+5. Reboot, then verify with an xperf DPC/ISR trace that the NIC's work lands on the intended CPUs. Benchmark before and after; amitxv and Calypto both stress that results vary per system."""
+sources = [
+  { guide = "calypto", ref = "Interrupt affinity (Network controller, RssBaseCpu)" },
+  { guide = "amitxv", ref = "Configure Windows > Kernel-Mode Scheduling > Network Interface Card" },
+]
+
+[[tweak]]
+id = "network.configure_dns"
+name = "Choose a DNS resolver"
+category = "network"
+description = "Set a fast, privacy-respecting DNS resolver instead of your ISP's default."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+manual_steps = """
+1. Pick a resolver (see Privacy Guides' DNS recommendations, or your router's own).
+2. Settings > Network & internet > Ethernet or Wi-Fi > Hardware properties > DNS server assignment > Edit > Manual.
+3. Enter the IPv4 (and IPv6 if you use it) addresses; on Windows 11 you can also turn on DNS over HTTPS for resolvers that support it.
+4. Alternatively set DNS once on your router so every device uses it."""
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Network Adapter Options (DNS)" },
+]
+
+[[tweak]]
+id = "network.install_vendor_nic_driver"
+name = "Install the NIC vendor's driver"
+category = "network"
+description = "Install the latest network driver from Intel, Realtek, Killer etc. (ideally the bare INF driver, without the bundled utility) instead of the generic driver Windows Update supplies."
+risk = "safe"
+evidence = "plausible"
+recommended = false
+manual_steps = """
+1. Find your motherboard model (Win+R > msinfo32 > BaseBoard Product) or the NIC's hardware ID (Device Manager > adapter > Details > Hardware Ids).
+2. Download the newest driver for it from the chip vendor or board maker.
+3. If possible extract the installer (7-Zip often works) and install only the INF via Device Manager > Update driver > Browse my computer, to avoid background bloat.
+4. Re-apply any NIC tweaks afterwards; a driver reinstall resets its advanced settings."""
+sources = [
+  { guide = "amitxv", ref = "Configure Windows > Installing Drivers (Network Interface Controller)" },
+  { guide = "fr33thy", ref = "Ultimate: 2 Refresh/6 Network Driver" },
+]
+
+[[tweak]]
+id = "network.test_bufferbloat"
+name = "Test your connection for bufferbloat"
+category = "network"
+description = "Measure how much your latency rises when the connection is busy. High 'bufferbloat' causes lag spikes in games during downloads or uploads, and is fixed on the router (SQM / Smart Queue Management), not in Windows."
+risk = "safe"
+evidence = "measured"
+recommended = false
+manual_steps = """
+1. Open the Waveform bufferbloat test (waveform.com/tools/bufferbloat) and run it while nothing else is using the network.
+2. If the grade is poor, enable SQM / Smart Queue / Adaptive QoS on your router (often called 'cake' or 'fq_codel') and set it to roughly 90% of your measured speeds.
+3. Re-run the test to confirm the loaded latency dropped."""
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 7 Hardware/7 Network Bufferbloat Test" },
+]

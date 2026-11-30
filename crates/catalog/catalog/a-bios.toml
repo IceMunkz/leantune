@@ -1,0 +1,390 @@
+# catalog-a: bios. Firmware (BIOS/UEFI) settings. Always manual: Leantune
+# can't change firmware. Option names differ between vendors; search the
+# manual or the BIOS search box for the terms given.
+
+[[tweak]]
+id = "bios.prepare_and_back_up"
+name = "Update the BIOS and back up your settings"
+category = "bios"
+description = "Updates to a good BIOS version, starts from defaults, and saves your settings to a profile or file so a CMOS clear or a bad overclock doesn't lose them."
+risk = "moderate"
+evidence = "measured"
+notes = "Flashing a BIOS can brick the board if interrupted; know your recovery method (USB BIOS Flashback or a CH341A programmer) first. Read the changelog and user reports before updating. amitxv found saved profiles don't always restore every setting; comparing NVRAM dumps (SCEWIN) before and after catches that."
+manual_steps = '''
+1. Find your recovery method (USB BIOS Flashback button, dual BIOS, or SPI programmer).
+2. Check the vendor's BIOS changelog and user reports; update if a newer version fixes things you care about (e.g. memory stability).
+3. Load optimized defaults, then reapply your settings deliberately, noting each change.
+4. Save a BIOS profile (and export it to USB) after each working change, especially while overclocking.
+5. Optionally dump NVRAM with SCEWIN before and after restoring a profile, and compare the two.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 6 BIOS/UEFI; 6.3 BIOS Recovery Methods; 6.4 BIOS Updates; 6.22 BIOS Profiles and Backups" },
+  { guide = "fr33thy", ref = "Ultimate: 1 Check/1 Bios Check.ps1 (update BIOS)" },
+]
+
+[[tweak]]
+id = "bios.uefi_mode_csm_off"
+name = "Boot in UEFI/GPT mode with CSM off"
+category = "bios"
+description = "Uses GPT partitioning with native UEFI boot and turns off the Compatibility Support Module, which Resizable BAR and Secure Boot need."
+risk = "moderate"
+evidence = "measured"
+notes = "If Windows was installed in legacy/MBR mode, turning CSM off stops it booting until the disk is converted (mbr2gpt or a clean install). Check 'BIOS Mode' in msinfo32 first."
+manual_steps = '''
+1. Run msinfo32 and check BIOS Mode shows UEFI. If it says Legacy, convert the disk with mbr2gpt (or reinstall on GPT) first.
+2. In the BIOS, disable CSM / Legacy boot.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 6.1 Partition Style; 6.14 Compatibility Support Module (CSM)" },
+]
+
+[[tweak]]
+id = "bios.enable_resizable_bar"
+name = "Enable Resizable BAR (and Above 4G Decoding)"
+category = "bios"
+description = "Lets the CPU access all of the graphics card's memory at once instead of in 256 MB windows, which raises FPS in many recent games."
+risk = "safe"
+evidence = "measured"
+notes = "Needs UEFI boot with CSM off, a supported GPU (NVIDIA RTX 30+, AMD RX 6000+, Intel Arc) and BIOS. A few games run slower with it; NVIDIA enables it per game for that reason. Check the status in GPU-Z."
+manual_steps = '''
+1. Make sure CSM is off (bios.uefi_mode_csm_off).
+2. Enable 'Above 4G Decoding' and 'Re-Size BAR Support' (AMD: 'Smart Access Memory'; ASUS: 'Resize BAR'; MSI: 'Re-Size BAR'; Gigabyte: 'Re-Size BAR Support').
+3. Boot and confirm Resizable BAR shows Enabled in GPU-Z.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 6.8 Resizable Bar (ReBAR)" },
+  { guide = "fr33thy", ref = "Ultimate: 1 Check/1 Bios Check.ps1 (enable resizable bar); 1 Check/4 Gpu Check.ps1" },
+  { guide = "calypto", ref = "GPUs (consider enabling Resizable BAR)" },
+]
+
+[[tweak]]
+id = "bios.enable_memory_profile"
+name = "Enable the RAM's XMP/EXPO profile"
+category = "bios"
+description = "Runs the memory at its rated speed and timings instead of the slow JEDEC default (e.g. DDR4-2133 or DDR5-4800)."
+risk = "moderate"
+evidence = "measured"
+notes = "XMP/EXPO is still an overclock and isn't guaranteed stable; stress-test RAM afterwards (cpu.stress_test_stability). Check the speed in CPU-Z."
+manual_steps = '''
+1. In the BIOS, enable XMP (Intel), EXPO or DOCP (AMD) and choose the profile.
+2. Boot, confirm the speed in CPU-Z (Memory tab), and stress-test the RAM.
+'''
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 1 Check/1 Bios Check.ps1 (enable ram profile); 1 Check/3 Ram Check.ps1" },
+  { guide = "calypto", ref = "RAM (XMP/DOCP/EOCP)" },
+  { guide = "amitxv", ref = "README 9.7 RAM/CPU" },
+]
+
+[[tweak]]
+id = "bios.manual_ram_tuning"
+name = "Tune RAM frequency and timings manually"
+category = "bios"
+description = "Tunes memory frequency, primary timings and the subtimings XMP leaves loose, which can lower memory latency a lot."
+risk = "advanced"
+evidence = "measured"
+notes = "Time-consuming and risky: unstable RAM corrupts data and the Windows install, sometimes without crashing. Use a spare Windows install for testing. Calypto also covers command rate 1T, rank choice, DDR5 gear modes and RAM cooling."
+manual_steps = '''
+1. Read a tuning guide first (integralfx's DDR4 OC guide, Eden's DDR4 guide, or a DDR5 equivalent).
+2. Keep a known-good BIOS profile saved.
+3. Change one thing at a time; run memory stress tests (TM5 anta777 extreme, Karhu, HCI) after each change.
+4. If your platform allows, try command rate 1 (1T).
+5. Cool the DIMMs (a fan over them) and re-test after any CPU setting change.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 9.7 RAM/CPU" },
+  { guide = "calypto", ref = "RAM" },
+]
+
+[[tweak]]
+id = "bios.cpu_overclock_or_pbo"
+name = "Enable PBO or set a static all-core overclock"
+category = "bios"
+description = "On AMD, turns on Precision Boost Overdrive for more boost headroom. Or, on either platform, sets a fixed all-core frequency and voltage so clocks don't keep changing."
+risk = "advanced"
+evidence = "disputed"
+notes = "PBO raises power and heat; static overclocks need careful voltage and stability testing and can shorten CPU life if over-volted. Calypto warns against running recent Intel 13th/14th gen CPUs at stock voltages. A static clock means disabling boost features, which can lower single-core peaks."
+manual_steps = '''
+1. AMD: enable Precision Boost Overdrive (optionally with Curve Optimizer), or set a static all-core multiplier and voltage.
+2. Intel: set a fixed all-core ratio and voltage, or tune power limits and undervolt.
+3. Raise power limits only as needed and watch temperatures.
+4. Stress-test thoroughly (cpu.stress_test_stability) and re-test RAM afterwards.
+'''
+sources = [
+  { guide = "fr33thy", ref = "Ultimate: 1 Check/1 Bios Check.ps1 (enable precision boost overdrive)" },
+  { guide = "amitxv", ref = "README 9.7 RAM/CPU (static frequencies, Precision Boost Overdrive)" },
+  { guide = "calypto", ref = "Lower Latency Hardware (lock CPU frequency across all cores)" },
+]
+
+[[tweak]]
+id = "bios.disable_smt"
+name = "Disable Hyper-Threading / SMT"
+category = "bios"
+description = "Turns off the second logical thread on each CPU core, so a game's threads don't compete with other threads for the same core's resources."
+risk = "advanced"
+evidence = "disputed"
+notes = "Lowers multithreaded performance (encoding, compiling, rendering) a lot. Games that use many threads can run worse with 6 or fewer cores. Benefits are game-dependent; benchmark. Pinning a game to every other logical CPU (cpu.game_cpu_affinity) is a reversible alternative."
+manual_steps = '''
+1. In the BIOS, set Hyper-Threading (Intel) or SMT Mode (AMD) to Disabled.
+2. Benchmark your games (average and 1%/0.1% lows) with SMT on and off.
+'''
+sources = [
+  { guide = "calypto", ref = "Disable Hyper-threading / Simultaneous Multithreading (SMT) in UEFI" },
+  { guide = "amitxv", ref = "README 6.9 Hyper-Threading/Simultaneous Multithreading" },
+  { guide = "fr33thy", ref = "Ultimate: 8 Advanced/8 Smt Ht.ps1 (per-game test)" },
+]
+
+[[tweak]]
+id = "bios.disable_e_cores"
+name = "Disable E-cores (Intel 12th gen and later)"
+category = "bios"
+description = "Turns off the efficiency cores on Intel hybrid CPUs, so games only ever run on performance cores. On Alder Lake this also allows a higher ring clock."
+risk = "advanced"
+evidence = "disputed"
+notes = "Intel hybrid CPUs only. Lowers multithreaded performance. Calypto notes average latency is lowest with E-cores off, but frame-time consistency is sometimes better with them on (Raptor Lake). Reserving or avoiding E-cores in software is an alternative."
+manual_steps = '''
+1. In the BIOS, set the number of active E-cores to 0 (often under CPU Core Ratio / Active Efficient Cores).
+2. Benchmark games and your other workloads before deciding.
+'''
+sources = [
+  { guide = "calypto", ref = "Lower Latency Hardware (disable E-cores on 12th generation CPUs)" },
+]
+
+[[tweak]]
+id = "bios.disable_c_states"
+name = "Disable CPU C-states and extra P-states"
+category = "bios"
+description = "Turns off CPU sleep states and power-saving frequency steps in firmware (C-states, Cool'n'Quiet / SpeedStep, Speed Shift) so the CPU never has to wake from a deep idle state."
+risk = "advanced"
+evidence = "disputed"
+notes = "Much higher idle power and heat. Boost (Turbo Boost, Precision Boost/PBO) relies on idle states and P-states, so without a manual all-core overclock you can lose performance; amitxv warns to check the CPU can still boost. FR33THY only suggests this for unlocked Intel K CPUs."
+manual_steps = '''
+1. Only do this with a static all-core overclock or after confirming boost still works.
+2. In the BIOS, disable Global C-state Control (AMD) or C-States / Package C-State (Intel).
+3. Optionally disable Cool'n'Quiet (AMD) or SpeedStep/Speed Shift (Intel).
+4. Check clocks and temperatures under load and at idle in HWiNFO.
+'''
+sources = [
+  { guide = "calypto", ref = "Disable power saving features" },
+  { guide = "fr33thy", ref = "Ultimate: 1 Check/1 Bios Check.ps1 (disable c-state, K chips only)" },
+  { guide = "amitxv", ref = "README 9.7 RAM/CPU (ensure the CPU boosts if SpeedStep/Speed Shift are disabled)" },
+]
+
+[[tweak]]
+id = "bios.disable_power_saving_features"
+name = "Disable link and device power saving (ASPM, ALPM, clock gating)"
+category = "bios"
+description = "Turns off firmware power-saving for PCIe links (ASPM, L0s/L1), SATA links (ALPM) and power/clock gating, so devices don't drop into low-power states mid-use."
+risk = "moderate"
+evidence = "plausible"
+notes = "Higher idle power and temperature. Names differ a lot between boards; search the BIOS for 'ASPM', 'L1', 'ALPM', 'power saving' or 'clock gating'."
+manual_steps = '''
+1. In the BIOS, disable PCIe ASPM (and L0s/L1 substates) for the CPU and chipset links.
+2. Disable SATA Aggressive Link Power Management.
+3. Disable other options named power saving, power gating or clock gating if you're sure what they do.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 6.12 Power-Saving" },
+  { guide = "calypto", ref = "Disable power saving features; Storage (ASPM disabled from UEFI)" },
+]
+
+[[tweak]]
+id = "bios.disable_virtualization"
+name = "Disable CPU virtualization (SVM / VT-x, IOMMU / VT-d)"
+category = "bios"
+description = "Turns off hardware virtualization and the IOMMU, which removes the hypervisor layer and its small memory-access overhead."
+risk = "security"
+evidence = "disputed"
+notes = "Turns off VBS, Memory Integrity, Kernel DMA Protection, Hyper-V, WSL 2, Windows Sandbox and Android/emulator support. Some anti-cheats (Vanguard, FACEIT) need VBS/HVCI or DMA protection. On some boards enabling SVM was reported to make BCLK fluctuate."
+manual_steps = '''
+1. In the BIOS, disable SVM Mode (AMD) or Intel Virtualization Technology (VT-x).
+2. Disable IOMMU (AMD) or VT-d (Intel) if present.
+3. Confirm 'Virtualization: Disabled' in Task Manager > Performance > CPU.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 6.11 Virtualization/SVM Mode" },
+]
+
+[[tweak]]
+id = "bios.disable_tpm"
+name = "Disable the TPM"
+category = "bios"
+description = "Turns off the firmware TPM (fTPM/PTT), which on some systems causes System Management Interrupts that briefly pause the whole CPU."
+risk = "security"
+evidence = "disputed"
+notes = "Windows 11 expects a TPM, and BitLocker, Windows Hello PINs and some anti-cheats (Vanguard, FACEIT) need it. If BitLocker is on, get the recovery key and suspend BitLocker first, or the drive will lock."
+manual_steps = '''
+1. If BitLocker or device encryption is on, back up the recovery key and suspend or turn it off first.
+2. In the BIOS, disable AMD fTPM or Intel PTT / Security Device Support.
+3. Check tpm.msc to confirm.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 6.13 Trusted Platform Module (TPM)" },
+  { guide = "fr33thy", ref = "Ultimate: 1 Check/1 Bios Check.ps1 (enable TPM for anticheat games)" },
+]
+
+[[tweak]]
+id = "bios.disable_secure_boot"
+name = "Disable Secure Boot"
+category = "bios"
+description = "Turns off Secure Boot, which lets unsigned boot tools and some older drivers or tools load. It has no performance effect."
+risk = "security"
+evidence = "placebo"
+notes = "No speed gain; only disable it if something you need fails with it on, and preferably only temporarily. It protects against boot-level malware, and some anti-cheats (Vanguard, FACEIT, THE FINALS) require it. FR33THY recommends keeping TPM and Secure Boot on for anti-cheat games."
+manual_steps = '''
+1. Only if a tool you need refuses to boot: in the BIOS, set Secure Boot to Disabled (some boards need OS Type 'Other OS').
+2. Check 'Secure Boot State' in msinfo32.
+3. Turn it back on when you're done.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 6.15 Secure Boot" },
+  { guide = "fr33thy", ref = "Ultimate: 1 Check/1 Bios Check.ps1 (enable Secure Boot for anticheat games)" },
+]
+
+[[tweak]]
+id = "bios.limit_sleep_states"
+name = "Disable firmware Fast Boot and sleep states"
+category = "bios"
+description = "Turns off firmware fast boot and suspend-to-RAM/S-state options, so the PC only ever runs or fully powers off, avoiding problems that come from resuming saved state."
+risk = "moderate"
+evidence = "plausible"
+notes = "A preference about reliability, not speed: you lose sleep. Check which sleep states remain with 'powercfg /a'. The Windows side is power.disable_fast_startup and power.disable_hibernation."
+manual_steps = '''
+1. In the BIOS, disable Fast Boot.
+2. Disable Suspend to RAM / S3 (and other S-state options) if you never use sleep.
+3. Run 'powercfg /a' to see the remaining sleep states.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 6.16 Fast Startup, Standby and Hibernate" },
+]
+
+[[tweak]]
+id = "bios.disable_spread_spectrum"
+name = "Disable spread spectrum"
+category = "bios"
+description = "Turns off clock spread spectrum, which wobbles the base clock slightly to reduce electromagnetic interference, so BCLK stays at exactly 100 MHz."
+risk = "safe"
+evidence = "plausible"
+notes = "Check BCLK in CPU-Z; some boards still sit slightly off 100 MHz."
+manual_steps = '''
+1. In the BIOS, disable CPU/PCIe Spread Spectrum.
+2. Check the bus speed in CPU-Z is as close to 100.00 MHz as the board allows.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 6.17 Spread Spectrum" },
+]
+
+[[tweak]]
+id = "bios.disable_legacy_usb"
+name = "Disable Legacy USB Support"
+category = "bios"
+description = "Turns off legacy USB emulation, which can trigger System Management Interrupts that pause the CPU."
+risk = "moderate"
+evidence = "plausible"
+notes = "You may need it back on to use a USB keyboard in the BIOS or to boot an installer from USB on some boards."
+manual_steps = '''
+1. In the BIOS, disable Legacy USB Support (keep XHCI hand-off enabled if offered).
+2. Check you can still enter the BIOS with your keyboard; re-enable if not.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 6.18 Legacy USB Support" },
+]
+
+[[tweak]]
+id = "bios.disable_software_install_options"
+name = "Disable BIOS-driven software installers"
+category = "bios"
+description = "Turns off motherboard features that make Windows install the vendor's utility suite automatically (ASUS Armoury Crate, MSI Driver Utility, Gigabyte Control Center, ASRock Motherboard Utility)."
+risk = "safe"
+evidence = "measured"
+notes = "Otherwise the vendor app reinstalls itself after every Windows install, through the Windows Platform Binary Table."
+manual_steps = '''
+1. In the BIOS, disable options like 'Armoury Crate download', 'MSI Driver Utility Installer', 'Download & Install APP Center' or 'ASRock Motherboard Utility'.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 6.19 Software Installation Options" },
+  { guide = "fr33thy", ref = "Ultimate: 1 Check/1 Bios Check.ps1 (disable driver installer software)" },
+]
+
+[[tweak]]
+id = "bios.disable_unused_onboard_devices"
+name = "Disable unused onboard devices"
+category = "bios"
+description = "Turns off onboard hardware you don't use, such as Wi-Fi, Bluetooth, extra network ports, onboard audio, the iGPU, SATA controllers and LED or IR controllers, so their drivers never load."
+risk = "moderate"
+evidence = "plausible"
+notes = "Physically disconnecting a device is even better. Some boards wire the HD Audio controller through USB. Keep the iGPU if you want a backup display output or use it for encoding."
+manual_steps = '''
+1. In the BIOS (Onboard Devices / Peripherals), disable unused Wi-Fi, Bluetooth, LAN, HD Audio, SATA controllers and the iGPU.
+2. Look in USB Device Tree Viewer for onboard USB devices (LED controllers, IR receivers) that the BIOS can switch off.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 6.7 Unnecessary Devices" },
+  { guide = "fr33thy", ref = "Ultimate: 1 Check/1 Bios Check.ps1 (disable unused features BT/WIFI/IGPU)" },
+  { guide = "calypto", ref = "Device Manager (disable Intel graphics in the BIOS)" },
+]
+
+[[tweak]]
+id = "bios.max_pcie_link_speed"
+name = "Set PCIe link speed to the maximum"
+category = "bios"
+description = "Sets PCIe slots and M.2 links to their maximum supported generation (e.g. Gen 4) instead of Auto."
+risk = "safe"
+evidence = "plausible"
+notes = "Auto normally negotiates the right speed; forcing it avoids rare mis-negotiation. Drop a generation if you get instability with riser cables."
+manual_steps = '''
+1. In the BIOS, set PCIe slot and M.2 link speed to the highest generation the device and slot support.
+2. Confirm link width and speed in HWiNFO or GPU-Z under load.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 6.20 PCI Link Speed for Devices" },
+]
+
+[[tweak]]
+id = "bios.fan_and_pump_curves"
+name = "Set performance fan curves and full pump speed"
+category = "bios"
+description = "Configures case and CPU fan curves (or a fixed, acceptable-noise speed) and runs an AIO pump at full speed, for more cooling headroom."
+risk = "safe"
+evidence = "measured"
+notes = "Louder. Higher cooling headroom also lets boost clocks run higher at stock settings."
+manual_steps = '''
+1. In the BIOS fan control page, set a steeper curve or a fixed speed you can tolerate for each fan.
+2. Set the AIO pump header to full speed (or the pump's recommended fixed speed).
+'''
+sources = [
+  { guide = "amitxv", ref = "README 6.21 Fan Curves" },
+  { guide = "fr33thy", ref = "Ultimate: 1 Check/1 Bios Check.ps1 (max pump and set fans to performance)" },
+]
+
+[[tweak]]
+id = "bios.unlock_hidden_options"
+name = "Unlock hidden BIOS options"
+category = "bios"
+description = "Makes settings the vendor hides visible, by editing access levels in a BIOS image or by writing NVRAM variables directly, for boards that don't expose things like power-saving or C-state controls."
+risk = "advanced"
+evidence = "plausible"
+notes = "Flashing a modified BIOS or writing the wrong NVRAM variable can brick the board. Have a recovery method ready (bios.prepare_and_back_up)."
+manual_steps = '''
+1. Read the UEFI-Editor guide (BoringBoredom/UEFI-Editor) linked from amitxv's guide.
+2. Either change access levels in your BIOS image with UEFI-Editor and flash it, or leave the BIOS stock and change hidden values through GRUB setup_var or SCEWIN.
+3. Change one setting at a time and keep a known-good profile and recovery path.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 6.6 Accessing Hidden Options" },
+]
+
+[[tweak]]
+id = "bios.microcode_version"
+name = "Choose the BIOS microcode version deliberately"
+category = "bios"
+description = "On older platforms, the microcode version (including Spectre/Meltdown fixes) bundled with a BIOS could change performance noticeably; some users pick or downgrade BIOS versions for that reason."
+risk = "security"
+evidence = "placebo"
+notes = "amitxv says this rarely matters on modern systems. Older microcode can leave security holes and stability bugs unfixed, so keeping current firmware is usually the better choice. Check the version with CPU-Z's validation feature."
+manual_steps = '''
+1. Check the current microcode revision with CPU-Z (Validation).
+2. On modern platforms, keep the microcode from a current, stable BIOS; only consider older microcode on old platforms after benchmarking and weighing the security risk.
+'''
+sources = [
+  { guide = "amitxv", ref = "README 6.5 BIOS Microcode" },
+]
