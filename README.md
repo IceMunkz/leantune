@@ -39,6 +39,15 @@ A free, open-source Windows 10/11 optimizer that stays out of your way.
   runs) with a sleep-accuracy check. Both are off by default and labelled
   with their evidence. `leantune-app.exe --purge-standby` empties the
   standby list once from a script or shortcut.
+- **Memory cleaner**: frees RAM like Mem Reduct, EasyMem and Wise Memory
+  Optimizer (app working sets, system file cache, modified and standby
+  lists, page combining, registry cache) with Light / Normal / Deep
+  presets, automatic cleaning at a RAM-use % or on a schedule, RAM use in
+  the tray, and *Clean memory now* in the tray menu.
+- **Interrupts (MSI mode)**: every graphics, network, USB and audio device
+  with the interrupt mode it really uses; switch MSI on or off and set
+  interrupt priority per device, with a one-click restore. Storage
+  controllers are locked.
 - **Boost**: closes background apps and pauses services a game doesn't
   need, then brings them back (apps restart as you, with the same options).
   Start it by hand or let a game profile run it while the game is open. You
@@ -127,6 +136,7 @@ cargo test --workspace
 | `crates/gpu` | GPU detection, telemetry, guarded overclocking |
 | `crates/memory` | Standby list cleaner and timer resolution |
 | `crates/boost` | Boost: find, close and restore background apps and services |
+| `crates/msi` | Per-device MSI mode and interrupt priority |
 | `crates/network` | Adapters, ping, bufferbloat, DNS benchmark and switching, game QoS |
 | `src-tauri` | The Tauri app (tray, window, commands) |
 | `src` | The Svelte UI |

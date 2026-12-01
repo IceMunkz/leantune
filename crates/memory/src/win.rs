@@ -7,7 +7,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
 use anyhow::{bail, Context};
-use windows::core::w;
+use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_NOT_ALL_ASSIGNED, HANDLE, LUID};
 use windows::Win32::Security::{
     AdjustTokenPrivileges, LookupPrivilegeValueW, LUID_AND_ATTRIBUTES, SE_PRIVILEGE_ENABLED,
@@ -21,7 +21,7 @@ use windows::Win32::System::Threading::{
     PROCESS_POWER_THROTTLING_STATE,
 };
 
-use crate::{summarize, MemoryStats, SleepMeasurement, TimerResolution};
+use crate::{summarize, CleanAreas, CleanReport, MemoryStats, SleepMeasurement, TimerResolution};
 
 #[link(name = "ntdll", kind = "raw-dylib")]
 extern "system" {
@@ -31,8 +31,18 @@ extern "system" {
     fn NtSetTimerResolution(desired: u32, set: u8, current: *mut u32) -> i32;
 }
 
+#[link(name = "kernel32", kind = "raw-dylib")]
+extern "system" {
+    fn SetSystemFileCacheSize(minimum: usize, maximum: usize, flags: u32) -> i32;
+}
+
 const SYSTEM_MEMORY_LIST_INFORMATION: u32 = 80;
+const MEMORY_EMPTY_WORKING_SETS: u32 = 2;
+const MEMORY_FLUSH_MODIFIED_LIST: u32 = 3;
 const MEMORY_PURGE_STANDBY_LIST: u32 = 4;
+const MEMORY_PURGE_LOW_PRIORITY_STANDBY_LIST: u32 = 5;
+const SYSTEM_COMBINE_PHYSICAL_MEMORY_INFORMATION: u32 = 130;
+const SYSTEM_REGISTRY_RECONCILIATION_INFORMATION: u32 = 155;
 const STATUS_PRIVILEGE_NOT_HELD: i32 = 0xC000_0061_u32 as i32;
 const STATUS_ACCESS_DENIED: i32 = 0xC000_0022_u32 as i32;
 const PROCESS_POWER_THROTTLING_CURRENT_VERSION: u32 = 1;
@@ -65,7 +75,17 @@ fn nt_error(what: &str, status: i32) -> anyhow::Error {
 /// hold it disabled; the memory-list calls need it enabled.
 fn enable_profile_privilege() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| {
+    *ENABLED.get_or_init(|| enable_privilege(w!("SeProfileSingleProcessPrivilege")))
+}
+
+/// SeIncreaseQuotaPrivilege: needed to shrink the system file cache.
+fn enable_quota_privilege() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| enable_privilege(w!("SeIncreaseQuotaPrivilege")))
+}
+
+fn enable_privilege(name: PCWSTR) -> bool {
+    {
         // SAFETY: plain Win32 calls with valid pointers; the token handle is closed.
         unsafe {
             let mut token = HANDLE::default();
@@ -75,7 +95,7 @@ fn enable_profile_privilege() -> bool {
                 return false;
             }
             let mut luid = LUID::default();
-            let ok = LookupPrivilegeValueW(None, w!("SeProfileSingleProcessPrivilege"), &mut luid)
+            let ok = LookupPrivilegeValueW(None, name, &mut luid)
                 .is_ok()
                 && {
                     let tp = TOKEN_PRIVILEGES {
@@ -88,7 +108,7 @@ fn enable_profile_privilege() -> bool {
             let _ = CloseHandle(token);
             ok
         }
-    })
+    }
 }
 
 fn page_size() -> u64 {
@@ -165,6 +185,98 @@ pub fn purge_standby() -> anyhow::Result<()> {
         return Err(nt_error("emptying the standby list", status));
     }
     Ok(())
+}
+
+fn memory_command(command: u32, what: &str) -> anyhow::Result<()> {
+    // SAFETY: the command is a 4-byte SYSTEM_MEMORY_LIST_COMMAND.
+    let status = unsafe {
+        NtSetSystemInformation(
+            SYSTEM_MEMORY_LIST_INFORMATION,
+            (&command as *const u32).cast(),
+            std::mem::size_of::<u32>() as u32,
+        )
+    };
+    if status < 0 {
+        return Err(nt_error(what, status));
+    }
+    Ok(())
+}
+
+/// MEMORY_COMBINE_INFORMATION_EX.
+#[repr(C)]
+#[derive(Default)]
+struct CombineInfo {
+    handle: usize,
+    pages_combined: usize,
+    flags: u32,
+}
+
+/// Run the chosen clean-up steps, in the order Windows' own memory tools
+/// use: working sets first (their pages go to the standby/modified lists),
+/// then the file cache, then the lists themselves. Returns how much more
+/// memory is available afterwards. Needs admin.
+pub fn clean(areas: &CleanAreas) -> CleanReport {
+    let before = stats().map(|s| s.available_bytes).unwrap_or(0);
+    let mut report = CleanReport::default();
+    let profile = enable_profile_privilege();
+    let mut step = |name: &str, r: anyhow::Result<()>| match r {
+        Ok(()) => report.done.push(name.to_string()),
+        Err(e) => report.failed.push(format!("{name}: {e:#}")),
+    };
+    let need_admin = || -> anyhow::Result<()> {
+        if profile {
+            Ok(())
+        } else {
+            bail!("needs administrator rights")
+        }
+    };
+    if areas.working_sets {
+        step("working sets", need_admin().and_then(|_| memory_command(MEMORY_EMPTY_WORKING_SETS, "trimming working sets")));
+    }
+    if areas.system_cache {
+        let r = if enable_quota_privilege() {
+            // SAFETY: (SIZE_T)-1 for both limits asks Windows to trim the cache.
+            if unsafe { SetSystemFileCacheSize(usize::MAX, usize::MAX, 0) } != 0 {
+                Ok(())
+            } else {
+                Err(anyhow::anyhow!("SetSystemFileCacheSize failed: {}", std::io::Error::last_os_error()))
+            }
+        } else {
+            Err(anyhow::anyhow!("needs administrator rights"))
+        };
+        step("system file cache", r);
+    }
+    if areas.modified_list {
+        step("modified page list", need_admin().and_then(|_| memory_command(MEMORY_FLUSH_MODIFIED_LIST, "flushing the modified list")));
+    }
+    if areas.standby_all {
+        step("standby list", need_admin().and_then(|_| memory_command(MEMORY_PURGE_STANDBY_LIST, "emptying the standby list")));
+    } else if areas.standby_low {
+        step(
+            "low-priority standby list",
+            need_admin().and_then(|_| memory_command(MEMORY_PURGE_LOW_PRIORITY_STANDBY_LIST, "emptying the low-priority standby list")),
+        );
+    }
+    if areas.combine_pages {
+        let mut info = CombineInfo::default();
+        // SAFETY: `info` is a MEMORY_COMBINE_INFORMATION_EX of the given size.
+        let status = unsafe {
+            NtSetSystemInformation(
+                SYSTEM_COMBINE_PHYSICAL_MEMORY_INFORMATION,
+                (&mut info as *mut CombineInfo).cast(),
+                std::mem::size_of::<CombineInfo>() as u32,
+            )
+        };
+        step("combine memory pages", if status < 0 { Err(nt_error("combining pages", status)) } else { Ok(()) });
+    }
+    if areas.registry_cache {
+        // SAFETY: no input buffer.
+        let status = unsafe { NtSetSystemInformation(SYSTEM_REGISTRY_RECONCILIATION_INFORMATION, std::ptr::null(), 0) };
+        step("registry cache", if status < 0 { Err(nt_error("flushing the registry cache", status)) } else { Ok(()) });
+    }
+    let after = stats().map(|s| s.available_bytes).unwrap_or(before);
+    report.freed_bytes = after.saturating_sub(before);
+    report
 }
 
 pub fn timer_resolution() -> anyhow::Result<TimerResolution> {

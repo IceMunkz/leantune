@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.0 (2026-12-01)
+
+### Features
+
+- **Memory cleaner** on the Memory & timer page: frees app working sets,
+  the system file cache, the modified list, the low-priority or whole
+  standby list, combines identical pages and flushes the registry cache.
+  Light / Normal / Deep presets, auto clean at a RAM-use % (at most every
+  2 minutes) or on a schedule, RAM use in the tray tooltip, and *Clean
+  memory now* in the tray menu.
+- **Interrupts (MSI mode)** page: lists graphics, network, USB, audio and
+  storage devices with the interrupt mode actually in use; switch MSI and
+  set interrupt priority per device, restore with one click (also on
+  uninstall). Storage controllers are locked.
+
+### Fixes
+
+- Device names written as templates (e.g. USB controllers) now show their
+  real name instead of "(AMD,3.10,1.20)".
+
 ## 0.2.1 (2026-12-01)
 
 ### Fixes

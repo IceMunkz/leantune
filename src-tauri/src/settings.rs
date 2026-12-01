@@ -122,6 +122,14 @@ pub struct MemorySettings {
     pub timer_enabled: bool,
     /// Requested resolution in 100 ns units (5000 = 0.5 ms).
     pub timer_100ns: u32,
+    /// What the memory cleaner frees ("Clean now", auto clean, tray).
+    pub clean_areas: leantune_memory::CleanAreas,
+    /// Clean automatically when RAM use reaches this % (0 = off).
+    pub auto_clean_pct: u8,
+    /// Clean automatically every N minutes (0 = off).
+    pub auto_clean_minutes: u32,
+    /// Show RAM use in the tray icon's tooltip.
+    pub tray_usage: bool,
 }
 
 impl Default for MemorySettings {
@@ -134,6 +142,10 @@ impl Default for MemorySettings {
             exclusions: Vec::new(),
             timer_enabled: false,
             timer_100ns: 5000,
+            clean_areas: leantune_memory::CleanAreas::NORMAL,
+            auto_clean_pct: 0,
+            auto_clean_minutes: 0,
+            tray_usage: false,
         }
     }
 }
@@ -149,6 +161,10 @@ impl MemorySettings {
         self.free_below_mb = self.free_below_mb.min(Self::MAX_MB);
         self.poll_ms = self.poll_ms.clamp(*Self::POLL_MS.start(), *Self::POLL_MS.end());
         self.timer_100ns = self.timer_100ns.clamp(*Self::TIMER_100NS.start(), *Self::TIMER_100NS.end());
+        if self.auto_clean_pct != 0 {
+            self.auto_clean_pct = self.auto_clean_pct.clamp(50, 99);
+        }
+        self.auto_clean_minutes = self.auto_clean_minutes.min(24 * 60);
         let mut seen = std::collections::BTreeSet::new();
         self.exclusions = self
             .exclusions
@@ -235,5 +251,8 @@ mod tests {
         assert_eq!(m.timer_100ns, 5000);
         assert_eq!(m.standby_min_mb, 16 * 1024 * 1024);
         assert_eq!(m.exclusions, vec!["game.exe", "other.exe"]);
+        let c = MemorySettings { auto_clean_pct: 10, auto_clean_minutes: 99_999, ..Default::default() }.sanitized();
+        assert_eq!((c.auto_clean_pct, c.auto_clean_minutes), (50, 1440));
+        assert_eq!(MemorySettings::default().sanitized().auto_clean_pct, 0);
     }
 }

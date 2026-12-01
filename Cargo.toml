@@ -9,11 +9,12 @@ members = [
     "crates/memory",
     "crates/boost",
     "crates/network",
+    "crates/msi",
     "src-tauri",
 ]
 
 [workspace.package]
-version = "0.2.1"
+version = "0.3.0"
 edition = "2021"
 license = "MIT"
 authors = ["Leantune contributors"]
@@ -27,6 +28,7 @@ leantune-gpu = { path = "crates/gpu" }
 leantune-memory = { path = "crates/memory" }
 leantune-boost = { path = "crates/boost" }
 leantune-network = { path = "crates/network" }
+leantune-msi = { path = "crates/msi" }
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

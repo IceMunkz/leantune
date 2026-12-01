@@ -45,6 +45,7 @@ freely; change or remove existing ones only together with every caller.
 | `crates/gpu` | GPU detection, telemetry, guarded overclocking |
 | `crates/memory` | standby list stats and purge, system timer resolution, `Sleep(1)` measurement |
 | `crates/boost` | Boost: group processes into apps, protection rules, close/relaunch apps, stop/start services |
+| `crates/msi` | per-device MSI (`MSISupported`) and `DevicePriority`, current mode from allocated IRQs, apply/restore |
 | `crates/network` | adapters, ICMP ping stats, bufferbloat (WinHTTP load), DNS benchmark, per-interface DNS, NetQos policies |
 | `src-tauri` | Tauri v2 app: tray, lifecycle, commands, Autopilot |
 | `src`, `index.html`, `vite.config.ts`, `package.json` | Svelte 5 + Vite + TS frontend |
@@ -310,6 +311,10 @@ All JSON field names are snake_case; argument names too. Types are in
 | `boost_status` | — | `BoostStatus` |
 | `boost_start` | — | `BoostStatus` (manual Boost; stays on until `boost_stop`) |
 | `boost_stop` | — | `BoostRestore` (`ended` false while a game profile still holds it) |
+| `memory_clean_now` | — | `CleanReport` (configured areas) |
+| `msi_list` | — | `MsiOverview` |
+| `msi_set` | `instance_id: string, msi: boolean \| null, priority: MsiPriority \| null` | `MsiOverview` |
+| `msi_restore` | — | `string[]` |
 | `net_overview` | — | `NetOverview` (adapters, providers, DNS Leantune changed, QoS policies) |
 | `net_ping_test` | — | `PingStats[]` (router, DNS server, 1.1.1.1, 8.8.8.8; 30 pings each) |
 | `net_bufferbloat` | — | `BloatResult` (about 22 s, uses speed.cloudflare.com) |
@@ -391,6 +396,21 @@ Events (shell → ui): `profile-activated` `{ profile_id, name }`,
   the last holder ends. Respawn is blocked while it's on. The session is
   written after every step to `boost-session.json`; on startup a leftover
   session is restored unless Windows restarted since.
+
+## Memory cleaner and MSI
+
+- Memory cleaner (`leantune_memory::clean`): NtSetSystemInformation memory
+  list commands (empty working sets, flush modified, purge standby / low
+  priority), `SetSystemFileCacheSize(-1, -1)`, page combining (class 130)
+  and registry reconciliation (class 155). Auto clean in the memory thread
+  (2 s poll) by RAM-use % or interval, at most every 2 minutes; optional
+  tray tooltip; tray menu item "Clean memory now".
+- MSI (`crates/msi`, `msi_rt.rs`): devices from `SystemOps::devices` for
+  display, net, usb, audio, storage. Mode from Configuration Manager
+  allocated IRQs (negative = MSI). Writes `MSISupported` and
+  `DevicePriority` under `Device Parameters\Interrupt Management`; storage
+  is refused. Originals (and keys Leantune created) go to
+  `msi-backup.json`; restore and `--undo-all` put them back.
 
 ## Network (`src-tauri/src/network_rt.rs`, `crates/network`)
 
@@ -486,6 +506,8 @@ build in dry-run mode.
      (with your choices) and what it never touches, the standby-purge option.
   4d. **Network**: adapters, connection test, bufferbloat test, DNS
      benchmark / switch / restore / flush, game QoS toggle, network tweaks.
+  4e. **Interrupts (MSI)**: device table (mode now, MSI toggle with confirm,
+     priority), restart banner, restore.
   5. **Game profiles**: list, create/edit (name, exes — pick from running
      processes or type, tweaks to apply while running, GPU settings,
      priority, enabled). Shows a note that profiles need background mode,

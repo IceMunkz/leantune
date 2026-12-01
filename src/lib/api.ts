@@ -10,6 +10,7 @@ import type {
   BoostStatus,
   BloatResult,
   Catalog,
+  CleanReport,
   DnsResult,
   NetOverview,
   PingStats,
@@ -21,6 +22,8 @@ import type {
   GpuTelemetry,
   HistoryItem,
   MemoryStatus,
+  MsiOverview,
+  MsiPriority,
   OperationReport,
   PlannedChange,
   ProfileActivatedEvent,
@@ -87,6 +90,12 @@ export const api = {
   memoryStatus: () => call<MemoryStatus>("memory_status"),
   memoryPurgeNow: () => call<PurgeResult>("memory_purge_now"),
   memoryMeasureSleep: () => call<SleepCheck>("memory_measure_sleep"),
+  memoryCleanNow: () => call<CleanReport>("memory_clean_now"),
+
+  msiList: () => call<MsiOverview>("msi_list"),
+  msiSet: (instance_id: string, msi: boolean | null, priority: MsiPriority | null) =>
+    call<MsiOverview>("msi_set", { instance_id, msi, priority }),
+  msiRestore: () => call<string[]>("msi_restore"),
 
   boostScan: () => call<BoostScan>("boost_scan"),
   boostStatus: () => call<BoostStatus>("boost_status"),

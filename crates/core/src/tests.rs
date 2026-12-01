@@ -1000,3 +1000,14 @@ fn builtin_catalog_statuses_do_not_panic() {
     let all: Vec<String> = cat.tweaks.iter().map(|t| t.id.clone()).collect();
     let _ = e.plan(&all).unwrap();
 }
+
+#[test]
+fn device_text_resolves_indirect_strings() {
+    use crate::system::device_text;
+    assert_eq!(
+        device_text(r"@usbxhci.inf,%pci\cc_0c0330.devicedesc%;%1 USB %2 eXtensible Host Controller - %3 (Microsoft);(AMD,3.10,1.20)"),
+        "AMD USB 3.10 eXtensible Host Controller - 1.20 (Microsoft)"
+    );
+    assert_eq!(device_text("@oem12.inf,%nvidia%;NVIDIA GeForce RTX 3080"), "NVIDIA GeForce RTX 3080");
+    assert_eq!(device_text("Realtek PCIe 5GbE Family Controller"), "Realtek PCIe 5GbE Family Controller");
+}

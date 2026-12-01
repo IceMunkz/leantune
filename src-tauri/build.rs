@@ -44,6 +44,10 @@ const COMMANDS: &[&str] = &[
     "net_dns_apply",
     "net_dns_restore",
     "net_flush_dns",
+    "memory_clean_now",
+    "msi_list",
+    "msi_set",
+    "msi_restore",
 ];
 
 fn main() {

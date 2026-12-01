@@ -419,6 +419,53 @@ export interface MemorySettings {
   timer_enabled: boolean;
   /** 100 ns units: 5000 = 0.5 ms. */
   timer_100ns: number;
+  clean_areas: CleanAreas;
+  /** Clean when RAM use reaches this % (0 = off). */
+  auto_clean_pct: number;
+  /** Clean every N minutes (0 = off). */
+  auto_clean_minutes: number;
+  tray_usage: boolean;
+}
+
+/** crates/memory: what a memory clean-up touches. */
+export interface CleanAreas {
+  working_sets: boolean;
+  system_cache: boolean;
+  modified_list: boolean;
+  standby_low: boolean;
+  standby_all: boolean;
+  combine_pages: boolean;
+  registry_cache: boolean;
+}
+
+export interface CleanReport {
+  freed_bytes: number;
+  done: string[];
+  failed: string[];
+}
+
+export type MsiPriority = "undefined" | "low" | "normal" | "high";
+
+/** crates/msi */
+export interface MsiDevice {
+  instance_id: string;
+  name: string;
+  class: DeviceClass;
+  /** MSISupported as set (null = not set; the driver decides). */
+  msi_setting: number | null;
+  message_limit: number | null;
+  priority: MsiPriority;
+  mode: "msi" | "line_based" | "unknown";
+  interrupts: number;
+  locked: boolean;
+}
+
+/** src-tauri/src/msi_rt.rs */
+export interface MsiOverview {
+  devices: MsiDevice[];
+  changed: string[];
+  restart_needed: boolean;
+  dry_run: boolean;
 }
 
 export interface MemoryStats {
@@ -450,6 +497,9 @@ export interface MemoryStatus {
   paused_for: string | null;
   last_error: string | null;
   dry_run: boolean;
+  cleans: number;
+  last_clean: number | null;
+  last_clean_report: CleanReport | null;
 }
 
 export interface PurgeResult {

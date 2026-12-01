@@ -6,7 +6,7 @@
   import Toggle from "../lib/components/Toggle.svelte";
   import { formatBytes, formatRelative, plural } from "../lib/format";
   import { app, openReview, saveSettings, statusOf, toast, tweakById } from "../lib/state.svelte";
-  import type { MemorySettings, MemoryStatus, SleepCheck } from "../lib/types";
+  import type { CleanAreas, CleanReport, MemorySettings, MemoryStatus, SleepCheck } from "../lib/types";
 
   const GLOBAL_TWEAK = "cpu.global_timer_resolution_requests";
   const TIMER_TWEAK = "cpu.timer_resolution_tool";
@@ -114,6 +114,51 @@
   }
 
   const ms = (hns: number) => (hns / 10000).toFixed(3);
+
+  // ---- memory cleaner ----
+  const AREAS: { key: keyof CleanAreas; label: string; hint: string }[] = [
+    { key: "working_sets", label: "App working sets", hint: "Memory apps hold but aren't using right now. They page it back in when needed." },
+    { key: "system_cache", label: "System file cache", hint: "The kernel's cache of recently read files." },
+    { key: "modified_list", label: "Modified page list", hint: "Changed pages waiting to be written to disk; writes them and frees them." },
+    { key: "standby_low", label: "Low-priority standby", hint: "Cached files Windows considers least likely to be needed." },
+    { key: "standby_all", label: "Whole standby list", hint: "All cached files. Next launches of apps and games load from disk again." },
+    { key: "combine_pages", label: "Combine identical pages", hint: "Merges duplicate memory pages (Windows 10 and later)." },
+    { key: "registry_cache", label: "Registry cache", hint: "Writes pending registry changes and drops the cache (Windows 8.1 and later)." },
+  ];
+  const PRESETS: { id: string; label: string; areas: CleanAreas }[] = [
+    { id: "light", label: "Light", areas: { working_sets: true, system_cache: false, modified_list: false, standby_low: true, standby_all: false, combine_pages: false, registry_cache: false } },
+    { id: "normal", label: "Normal", areas: { working_sets: true, system_cache: true, modified_list: true, standby_low: true, standby_all: false, combine_pages: false, registry_cache: true } },
+    { id: "deep", label: "Deep", areas: { working_sets: true, system_cache: true, modified_list: true, standby_low: true, standby_all: true, combine_pages: true, registry_cache: true } },
+  ];
+  const PCT_OPTIONS = [0, 70, 75, 80, 85, 90, 95];
+  const MIN_OPTIONS = [0, 15, 30, 60, 120, 240];
+
+  let cleaning = $state(false);
+  let lastReport = $state<CleanReport | null>(null);
+  let preset = $derived(m ? PRESETS.find((p) => AREAS.every((a) => p.areas[a.key] === m!.clean_areas[a.key]))?.id ?? "custom" : "custom");
+  let anyArea = $derived(!!m && AREAS.some((a) => m!.clean_areas[a.key]));
+  let shownReport = $derived(lastReport ?? status?.last_clean_report ?? null);
+
+  function setArea(key: keyof CleanAreas, on: boolean) {
+    if (!m) return;
+    const areas = { ...m.clean_areas, [key]: on };
+    if (key === "standby_all" && on) areas.standby_low = true;
+    void set({ clean_areas: areas });
+  }
+
+  async function cleanNow() {
+    cleaning = true;
+    try {
+      lastReport = await api.memoryCleanNow();
+      const lines = lastReport.failed.length ? lastReport.failed : [];
+      toast(lastReport.failed.length ? "warning" : "success", `Cleaned memory: ${formatBytes(lastReport.freed_bytes)} more available`, lines);
+      await refresh();
+    } catch (e) {
+      toast("error", "Couldn't clean memory", [(e as Error).message]);
+    } finally {
+      cleaning = false;
+    }
+  }
 </script>
 
 <div class="page">
@@ -121,8 +166,8 @@
     <div>
       <h1>Memory &amp; timer</h1>
       <p class="sub">
-        A standby list cleaner and a timer resolution setting. Both run inside Leantune, so nothing extra is installed, and
-        both stop the moment Leantune exits.
+        A memory cleaner, a standby list cleaner and a timer resolution setting. They run inside Leantune, so nothing extra is
+        installed, and they stop the moment Leantune exits.
       </p>
     </div>
   </div>
@@ -172,6 +217,84 @@
     </section>
 
     {#if m}
+      <section class="card" aria-labelledby="mc-h">
+        <div class="card-head">
+          <h2 id="mc-h">Memory cleaner</h2>
+          <EvidenceBadge evidence="disputed" />
+          <button class="btn sm primary push" onclick={cleanNow} disabled={cleaning || !anyArea}>
+            {#if cleaning}<span class="spinner"></span>{/if} Clean memory now
+          </button>
+        </div>
+        <p class="muted explain">
+          Frees RAM the way memory cleaners such as Mem Reduct, EasyMem and Wise Memory Optimizer do. Windows already hands idle and cached
+          memory to whatever needs it, so freeing it rarely makes games faster, and apps you trim page their memory back in when you switch to
+          them. It's worth it when a game is about to run out of RAM. Also in the tray menu: <strong>Clean memory now</strong>.
+        </p>
+
+        <div class="settings">
+          <div class="field">
+            <span class="label">What to clean</span>
+            <span class="presets">
+              {#each PRESETS as p (p.id)}
+                <button class="chip" aria-pressed={preset === p.id} disabled={saving} onclick={() => set({ clean_areas: { ...p.areas } })}>{p.label}</button>
+              {/each}
+              {#if preset === "custom"}<span class="chip" aria-pressed="true">Custom</span>{/if}
+            </span>
+            <ul class="areas">
+              {#each AREAS as a (a.key)}
+                <li>
+                  <label class="check">
+                    <input
+                      type="checkbox"
+                      checked={m.clean_areas[a.key]}
+                      disabled={saving || (a.key === "standby_low" && m.clean_areas.standby_all)}
+                      onchange={(e) => setArea(a.key, e.currentTarget.checked)}
+                    />
+                    <span><span>{a.label}</span><span class="faint small block">{a.hint}</span></span>
+                  </label>
+                </li>
+              {/each}
+            </ul>
+          </div>
+
+          <div class="grid">
+            <label class="field">
+              <span class="label">Clean automatically when RAM use reaches</span>
+              <select class="input" value={m.auto_clean_pct} disabled={saving} onchange={(e) => set({ auto_clean_pct: Number(e.currentTarget.value) })}>
+                {#each PCT_OPTIONS as p (p)}<option value={p}>{p === 0 ? "Off" : `${p}%`}</option>{/each}
+              </select>
+              <span class="hint">At most once every 2 minutes.</span>
+            </label>
+            <label class="field">
+              <span class="label">Clean on a schedule</span>
+              <select class="input" value={m.auto_clean_minutes} disabled={saving} onchange={(e) => set({ auto_clean_minutes: Number(e.currentTarget.value) })}>
+                {#each MIN_OPTIONS as n (n)}<option value={n}>{n === 0 ? "Off" : n < 60 ? `Every ${n} minutes` : `Every ${n / 60} hour${n > 60 ? "s" : ""}`}</option>{/each}
+              </select>
+            </label>
+          </div>
+          <Toggle
+            checked={m.tray_usage}
+            disabled={saving}
+            label="Show RAM use in the tray"
+            description="Hover the tray icon to see how much RAM is in use. Updated every 2 seconds."
+            onchange={(v) => set({ tray_usage: v })}
+          />
+
+          <div class="row-flex status-line">
+            <span class="muted small grow" aria-live="polite">
+              {#if shownReport}
+                Last clean: {formatBytes(shownReport.freed_bytes)} more available{status?.last_clean ? `, ${formatRelative(status.last_clean)}` : ""}.
+                {#if shownReport.done.length}Cleaned {shownReport.done.join(", ")}.{/if}
+                {#if shownReport.failed.length}<span class="danger-text">Failed: {shownReport.failed.join("; ")}.</span>{/if}
+                {#if status && status.cleans > 1}({status.cleans} cleans since Leantune started.){/if}
+              {:else}
+                Not cleaned yet.
+              {/if}
+            </span>
+          </div>
+        </div>
+      </section>
+
       <section class="card" aria-labelledby="sb-h">
         <div class="card-head">
           <h2 id="sb-h">Standby list cleaner</h2>
@@ -349,6 +472,20 @@
   }
   .card-head h2 {
     margin: 0;
+  }
+  .push {
+    margin-left: auto;
+  }
+  .areas {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 8px 20px;
+  }
+  .block {
+    display: block;
   }
   .explain {
     max-width: 80ch;

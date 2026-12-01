@@ -19,9 +19,13 @@ import type {
   BoostScan,
   BoostService,
   BoostStatus,
+  CleanAreas,
+  CleanReport,
   DnsBackup,
   DnsProvider,
   MemoryStatus,
+  MsiDevice,
+  MsiOverview,
   NetOverview,
   OperationReport,
   PlannedChange,
@@ -1043,6 +1047,10 @@ let settings: AppSettings = {
     exclusions: [],
     timer_enabled: false,
     timer_100ns: 5000,
+    clean_areas: { working_sets: true, system_cache: true, modified_list: true, standby_low: true, standby_all: false, combine_pages: false, registry_cache: true },
+    auto_clean_pct: 0,
+    auto_clean_minutes: 0,
+    tray_usage: false,
   },
   boost: { apps: {}, services: {}, purge_standby: true },
   network: { game_qos: false },
@@ -1148,6 +1156,9 @@ async function mockBoostStart(): Promise<BoostStatus> {
 
 const MBYTES = 1024 ** 2;
 const MEM_GB = 1024 ** 3;
+let memCleans = 0;
+let memLastClean: number | null = null;
+let memLastReport: CleanReport | null = null;
 const mem = { free: 0.9 * MEM_GB, standby: 10.2 * MEM_GB, modified: 0.16 * MEM_GB, purges: 0, lastPurge: null as number | null, lastFreed: 0, freedTotal: 0 };
 
 function mockMemoryStatus(): MemoryStatus {
@@ -1173,8 +1184,45 @@ function mockMemoryStatus(): MemoryStatus {
     paused_for: null,
     last_error: null,
     dry_run: false,
+    cleans: memCleans,
+    last_clean: memLastClean,
+    last_clean_report: memLastReport,
   };
 }
+
+function mockClean(): CleanReport {
+  const a = settings.memory.clean_areas;
+  const names: [keyof CleanAreas, string][] = [
+    ["working_sets", "working sets"],
+    ["system_cache", "system file cache"],
+    ["modified_list", "modified page list"],
+    ["standby_all", "standby list"],
+    ["combine_pages", "combine memory pages"],
+    ["registry_cache", "registry cache"],
+  ];
+  const done = names.filter(([k]) => a[k]).map(([, n]) => n);
+  if (a.standby_low && !a.standby_all) done.splice(3, 0, "low-priority standby list");
+  const freed = (a.standby_all ? mem.standby * 0.9 : mem.standby * 0.2) + (a.working_sets ? 1.4 * MEM_GB : 0);
+  mem.standby = Math.max(0.2 * MEM_GB, mem.standby - freed);
+  mem.free += freed;
+  memCleans++;
+  memLastClean = Math.floor(Date.now() / 1000);
+  memLastReport = { freed_bytes: freed, done, failed: [] };
+  return memLastReport;
+}
+
+// ---- MSI (mock) ----
+
+const msiDevices: MsiDevice[] = [
+  { instance_id: "PCI\\VEN_10DE&DEV_2206\\4&1&0&0008", name: "NVIDIA GeForce RTX 3080", class: "display", msi_setting: 1, message_limit: 1, priority: "undefined", mode: "msi", interrupts: 1, locked: false },
+  { instance_id: "PCI\\VEN_10EC&DEV_8126\\4&2&0&00E0", name: "Realtek PCIe 5GbE Family Controller", class: "net", msi_setting: 1, message_limit: 32, priority: "undefined", mode: "msi", interrupts: 32, locked: false },
+  { instance_id: "PCI\\VEN_1022&DEV_15B6\\4&3&0&0041", name: "AMD USB 3.10 eXtensible Host Controller - 1.20 (Microsoft)", class: "usb", msi_setting: 1, message_limit: null, priority: "undefined", mode: "msi", interrupts: 8, locked: false },
+  { instance_id: "PCI\\VEN_1022&DEV_15E3\\4&4&0&0641", name: "High Definition Audio Controller", class: "audio", msi_setting: 0, message_limit: null, priority: "undefined", mode: "line_based", interrupts: 1, locked: false },
+  { instance_id: "PCI\\VEN_144D&DEV_A80A\\4&5&0&00E8", name: "Standard NVM Express Controller", class: "storage", msi_setting: 1, message_limit: 2048, priority: "high", mode: "msi", interrupts: 13, locked: true },
+];
+let msiChanged: string[] = [];
+let msiRestart = false;
+const msiOriginal = new Map<string, MsiDevice>();
 
 function mockPurge(): number {
   const freed = mem.standby * 0.92;
@@ -1700,6 +1748,38 @@ export async function mockInvoke(cmd: string, args: Record<string, unknown>): Pr
 
     case "open_url":
       return null;
+
+    case "memory_clean_now":
+      return mockClean();
+
+    case "msi_list":
+      return { devices: structuredClone(msiDevices), changed: [...msiChanged], restart_needed: msiRestart, dry_run: false } satisfies MsiOverview;
+
+    case "msi_set": {
+      const d = msiDevices.find((x) => x.instance_id === args.instance_id);
+      if (!d) throw "that device isn't present any more";
+      if (d.locked) throw `${d.name} is a storage controller; Leantune doesn't change those`;
+      if (!msiOriginal.has(d.instance_id)) msiOriginal.set(d.instance_id, { ...d });
+      if (args.msi !== null && args.msi !== undefined) d.msi_setting = args.msi ? 1 : 0;
+      if (args.priority) d.priority = args.priority as MsiDevice["priority"];
+      if (!msiChanged.includes(d.instance_id)) msiChanged.push(d.instance_id);
+      msiRestart = true;
+      return { devices: structuredClone(msiDevices), changed: [...msiChanged], restart_needed: true, dry_run: false } satisfies MsiOverview;
+    }
+
+    case "msi_restore": {
+      const names: string[] = [];
+      for (const [id, orig] of msiOriginal) {
+        const i = msiDevices.findIndex((x) => x.instance_id === id);
+        if (i >= 0) {
+          msiDevices[i] = { ...orig };
+          names.push(orig.name);
+        }
+      }
+      msiOriginal.clear();
+      msiChanged = [];
+      return names;
+    }
 
     case "net_overview":
       return mockNetOverview();
