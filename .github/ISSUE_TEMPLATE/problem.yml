@@ -7,7 +7,7 @@ body:
       value: |
         Thanks for letting us know.
 
-        **If your PC isn't acting right,** open Leantune and click **Undo everything** first. That puts back every setting Leantune's tweaks changed. If you used Boost, click **End Boost** (or close the game that started it). If you changed DNS or interrupt settings, use **Restore** on the Network or Interrupts page. Then tell us below what happened, so we can fix it for everyone.
+        **If your PC isn't acting right,** open Leantune and click **Undo everything** first. That puts back every setting Leantune's tweaks changed. If you used Boost, click **End Boost** (or close the game that started it). If you changed DNS, interrupt, startup app or game settings, use **Restore** on the Network or Interrupts page, or **Put back** on the Startup apps or Game settings page. Then tell us below what happened, so we can fix it for everyone.
   - type: textarea
     id: what
     attributes:

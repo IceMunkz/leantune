@@ -161,6 +161,24 @@
       open: () => openAdvanced("profiles"),
     },
     {
+      icon: "sliders",
+      title: "More FPS in my games",
+      text: "Set your games' own graphics settings for the highest frame rate.",
+      open: () => openAdvanced("games"),
+    },
+    {
+      icon: "fps",
+      title: "Did it help? Check my FPS",
+      text: "Measure a game's real frame rate before and after, and compare.",
+      open: () => openAdvanced("fps"),
+    },
+    {
+      icon: "startup",
+      title: "Start Windows faster",
+      text: "Choose which apps open by themselves when you sign in.",
+      open: () => openAdvanced("startup"),
+    },
+    {
       icon: "history",
       title: "See what changed",
       text: "Review everything Leantune did, and undo anything you like.",

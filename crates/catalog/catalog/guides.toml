@@ -34,3 +34,11 @@ author = "Microsoft"
 url = "https://learn.microsoft.com/windows/"
 license = "Varies by docs repository (most Learn docs are CC BY 4.0)"
 notes = "Official references used to confirm what a setting does: power and processor power management settings, fsutil, Spectre/Meltdown registry controls (KB4073119), 'Options to optimize gaming performance in Windows 11', soft real-time device guidance for Windows IoT Enterprise, and hardware-accelerated GPU scheduling."
+
+[[guide]]
+id = "chrome_enterprise"
+name = "Chrome Enterprise policy list"
+author = "Google"
+url = "https://chromeenterprise.google/policies/"
+license = "Documentation; policies are cited by name only"
+notes = "Official reference for Chrome's (and Chromium-based browsers') group policies."

@@ -1863,3 +1863,38 @@ sources = [
   { guide = "calypto", ref = "Windows 10 Specific (replace the start menu with OpenShell)" },
   { guide = "amitxv", ref = "Configure Windows > Open-Shell" },
 ]
+
+[[tweak]]
+id = "system.disable_browser_gpu_acceleration"
+name = "Turn off hardware acceleration in Chrome, Edge and Brave"
+category = "system"
+description = "Stops these browsers drawing on the graphics card, so a browser left open next to a game (a guide, a stream, Discord in a tab) doesn't take GPU time or video memory from it. Set through each browser's official policy."
+risk = "moderate"
+evidence = "plausible"
+recommended = false
+notes = "Videos and web pages then use the CPU instead, so a 4K stream can stutter and battery life drops. Each browser shows 'Managed by your organization' while the policy is set. Restart the browser to apply; undoing removes the policy."
+sources = [
+  { guide = "chrome_enterprise", ref = "HardwareAccelerationModeEnabled" },
+  { guide = "microsoft", ref = "Microsoft Edge browser policy: HardwareAccelerationModeEnabled" },
+]
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Google\Chrome'
+name = "HardwareAccelerationModeEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\Microsoft\Edge'
+name = "HardwareAccelerationModeEnabled"
+type = "dword"
+value = 0
+
+[[tweak.action]]
+kind = "registry"
+path = 'HKLM\SOFTWARE\Policies\BraveSoftware\Brave'
+name = "HardwareAccelerationModeEnabled"
+type = "dword"
+value = 0

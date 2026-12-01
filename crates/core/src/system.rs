@@ -526,7 +526,20 @@ pub fn device_key_path(
         crate::model::DeviceKey::Driver => dev.driver.as_ref().map(|d| {
             join_reg(&[r"HKLM\SYSTEM\CurrentControlSet\Control\Class", d, subkey])
         }),
+        // Needs the adapter's NetCfgInstanceId: see `tcpip_interface_path`.
+        crate::model::DeviceKey::TcpipInterface => None,
     }
+}
+
+/// Registry path of a network adapter's TCP/IP interface key, from the
+/// `NetCfgInstanceId` in its driver key. `None` if it has none.
+pub fn tcpip_interface_path<S: SystemOps + ?Sized>(sys: &S, dev: &DeviceInfo, subkey: &str) -> Result<Option<String>> {
+    let Some(driver) = device_key_path(dev, crate::model::DeviceKey::Driver, "") else { return Ok(None) };
+    let id = match sys.reg_get(&driver, "NetCfgInstanceId")? {
+        Some(RegData::String(s)) | Some(RegData::ExpandString(s)) if !s.trim().is_empty() => s.trim().to_string(),
+        _ => return Ok(None),
+    };
+    Ok(Some(join_reg(&[r"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces", &id, subkey])))
 }
 
 /// Normalise a bcdedit value for comparison (`Yes`/`on`/`true` are equal).

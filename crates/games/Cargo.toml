@@ -1,0 +1,14 @@
+[package]
+name = "leantune-games"
+description = "Game settings: find games' own graphics settings files and set the ones that cost the most FPS, with a per-setting backup."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+toml.workspace = true
+anyhow.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

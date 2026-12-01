@@ -471,6 +471,38 @@ fn device_registry_round_trip_both_keys() {
 }
 
 #[test]
+fn device_registry_tcpip_interface() {
+    let sys = FakeSystem::new();
+    sys.add_device(DeviceClass::Net, r"PCI\VEN_8086&DEV_15F3\1", Some(r"{4d36e972-e325-11ce-bfc1-08002be10318}\0001"));
+    sys.add_device(DeviceClass::Net, r"PCI\VEN_8086&DEV_15F3\2", Some(r"{4d36e972-e325-11ce-bfc1-08002be10318}\0002"));
+    let drv1 = r"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}\0001";
+    sys.set_reg(drv1, "NetCfgInstanceId", RegData::String("{AAAA}".into()));
+    // The second adapter has no NetCfgInstanceId: skipped.
+    let iface = r"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{AAAA}";
+    sys.add_key(iface);
+    let t = tweak(
+        "nagle",
+        vec![Action::DeviceRegistry {
+            class: DeviceClass::Net,
+            key: DeviceKey::TcpipInterface,
+            subkey: String::new(),
+            name: "TcpAckFrequency".into(),
+            value_type: RegType::Dword,
+            value: json!(1),
+        }],
+    );
+    let h = Harness::new();
+    let mut e = h.engine(sys, vec![t]);
+    assert_eq!(e.status("nagle"), TweakStatus::NotApplied);
+    let r = e.apply(&ids(&["nagle"]));
+    assert!(r.failed.is_empty(), "{r:?}");
+    assert_eq!(e.system().reg(iface, "TcpAckFrequency"), Some(RegData::Dword(1)));
+    assert_eq!(e.status("nagle"), TweakStatus::Applied);
+    e.revert(&ids(&["nagle"]));
+    assert_eq!(e.system().reg(iface, "TcpAckFrequency"), None);
+}
+
+#[test]
 fn device_registry_partial_and_no_devices() {
     let sys = FakeSystem::new();
     sys.add_device(DeviceClass::Usb, r"PCI\A\1", None);

@@ -148,15 +148,17 @@ struct DeviceTarget {
 
 fn device_targets<S: SystemOps + ?Sized>(sys: &S, action: &Action) -> Result<Vec<DeviceTarget>> {
     let Action::DeviceRegistry { class, key, subkey, .. } = action else { unreachable!() };
-    Ok(sys
-        .devices(*class)?
-        .into_iter()
-        .filter_map(|d| {
-            let path = device_key_path(&d, *key, subkey)?;
-            let label = d.name.clone().unwrap_or_else(|| d.instance_id.clone());
-            Some(DeviceTarget { path, label })
-        })
-        .collect())
+    let mut out = Vec::new();
+    for d in sys.devices(*class)? {
+        let path = match key {
+            crate::model::DeviceKey::TcpipInterface => crate::system::tcpip_interface_path(sys, &d, subkey)?,
+            _ => device_key_path(&d, *key, subkey),
+        };
+        let Some(path) = path else { continue };
+        let label = d.name.clone().unwrap_or_else(|| d.instance_id.clone());
+        out.push(DeviceTarget { path, label });
+    }
+    Ok(out)
 }
 
 fn read_state<T>(r: Result<T>, f: impl FnOnce(T) -> ActionState) -> ActionState {
