@@ -1,7 +1,12 @@
 name: Release
 
-# Push a tag like v0.1.0 to build the installer and create a draft release.
-# Review the draft on GitHub, then publish it.
+# Push a tag like v0.6.0 and GitHub tests the code, builds the installer and
+# drafts a release with it, its SHA-256 and the CHANGELOG notes. Review the
+# draft on GitHub, then publish it. See docs/RELEASING.md.
+#
+# Run it by hand (Actions > Release > Run workflow) for a practice build: the
+# same steps, but the installer and notes are only kept as a download on the
+# run's page. No tag or release is made.
 on:
   push:
     tags: ["v*"]
@@ -9,6 +14,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   release:
@@ -27,26 +34,107 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
+      - name: Check the version
+        shell: bash
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n1)
+          if [ -z "$v" ]; then echo "::error::No version in Cargo.toml"; exit 1; fi
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$v" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match the version in Cargo.toml ($v)"; exit 1
+          fi
+          if ! grep -q "\"version\": \"$v\"" package.json; then
+            echo "::error::package.json doesn't say version $v"; exit 1
+          fi
+          if ! grep -q "^## $v " CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## $v' section"; exit 1
+          fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Tests
         run: |
+          pnpm check
           pnpm build
-          cargo test --workspace
+          cargo test --workspace --locked
 
-      - name: Build the installer and draft the release
-        uses: tauri-apps/tauri-action@v0
+      # The test exe would inherit the admin manifest, so build it with the
+      # as-invoker manifest instead (see src-tauri/build.rs).
+      - name: App tests
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LEANTUNE_AS_INVOKER: "1"
+        run: cargo test -p leantune-app --bin leantune-app --locked
+
+      - name: Build the installer
+        run: pnpm tauri build
+
+      - name: Check the installer
+        shell: bash
+        run: |
+          exe="target/release/bundle/nsis/Leantune_${VERSION}_x64-setup.exe"
+          if [ ! -f "$exe" ]; then echo "::error::$exe wasn't built"; ls target/release/bundle/nsis; exit 1; fi
+          if ! grep -q requireAdministrator target/release/leantune-app.exe; then
+            echo "::error::The app no longer asks for administrator rights"; exit 1
+          fi
+          echo "INSTALLER=$exe" >> "$GITHUB_ENV"
+          echo "SHA256=$(sha256sum "$exe" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+
+      - name: Write the release notes
+        shell: bash
+        run: |
+          changes=$(awk -v h="## $VERSION " 'index($0, h) == 1 {p = 1; next} /^## / {p = 0} p' CHANGELOG.md | sed '/./,$!d')
+          name=$(basename "$INSTALLER")
+          repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          cat > release-notes.md <<EOF
+          ## What's new
+
+          ${changes}
+
+          ## Install
+
+          1. Download **${name}** below.
+          2. Open it. When Windows asks whether to allow changes, choose **Yes**.
+          3. If a blue box says "Windows protected your PC", choose **More info**, then **Run anyway**. Windows shows this for apps without a paid code-signing certificate. It doesn't mean anything is wrong.
+
+          Already using Leantune? This upgrades it and keeps your settings and backups.
+
+          ## Safe by design
+
+          - Every change is backed up first. Undo any of them in **History**, or all of them with **Undo everything**.
+          - **Optimize my PC** never turns off Xbox or game sign-in, never removes your apps or files, and never lowers your PC's security.
+          - To remove Leantune, use Windows Settings → Apps. It offers to undo everything it changed.
+
+          ## Check your download
+
+          GitHub built and tested this installer from the public code ([${GITHUB_SHA:0:7}](${repo}/tree/${GITHUB_SHA})).
+
+          SHA-256: \`${SHA256}\`
+
+          With the [GitHub CLI](https://cli.github.com/) you can also confirm it came from this repository: \`gh attestation verify ${name} --repo ${GITHUB_REPOSITORY}\`
+
+          Full history: [CHANGELOG.md](${repo}/blob/v${VERSION}/CHANGELOG.md)
+          EOF
+          cat release-notes.md
+
+      - name: Keep the installer and notes
+        uses: actions/upload-artifact@v4
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "Leantune ${{ github.ref_name }}"
-          releaseBody: |
-            See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CHANGELOG.md) for what's in this release.
+          name: Leantune-${{ env.VERSION }}
+          path: |
+            ${{ env.INSTALLER }}
+            release-notes.md
+          if-no-files-found: error
 
-            **Install:** download `Leantune_*_x64-setup.exe` and run it. Windows asks for administrator approval once. The installer isn't code-signed yet, so SmartScreen may show "Windows protected your PC": choose *More info* → *Run anyway*.
+      - name: Record that GitHub built it
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ env.INSTALLER }}
 
-            **Uninstall:** from Windows Settings → Apps. The uninstaller offers to undo every change Leantune made.
-          releaseDraft: true
-          prerelease: false
+      - name: Draft the release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$INSTALLER" --draft --verify-tag --title "Leantune $VERSION" --notes-file release-notes.md
