@@ -1,85 +1,70 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (2026-12-01)
 
 ### Features
 
-- **FPS check**: measure a game's real frame rate on your PC and compare
-  runs, to see whether optimizing, Boost or a driver update actually helped.
-  Find what's drawing frames, pick how long to measure (with a countdown to
-  switch to the game), then see average FPS, 1% and 0.1% lows, stutters and
-  frame-time charts side by side. A comparison only says better or worse
-  when the difference is bigger than normal run-to-run variation, and notes
-  when V-Sync or Boost was on. It reads Windows' own DirectX 9 to 12 frame
-  events (like PresentMon) and injects nothing into the game. Vulkan and
-  OpenGL games aren't measured yet.
-- **Startup apps**: see everything that starts when you sign in, with its
-  publisher, and turn entries off or on the way Task Manager does. Sound,
-  mouse and keyboard software, VPN and driver helpers come with a note and
-  a confirmation; Windows, security and anti-cheat entries stay on; entries
-  whose program was uninstalled are flagged. **Put back how it was** (and
-  the uninstaller) restores the exact original state.
-- **Game settings**: sets the FPS-heavy settings in games' own settings
-  files (shadows, effects, post processing, ambient occlusion, V-Sync) for
-  Counter-Strike 2, Rust, Escape from Tarkov, Apex Legends, Rainbow Six Siege
-  and every Unreal Engine game found (Fortnite, Marvel Rivals, ARC Raiders,
-  PUBG and more). Shows now and after for each setting; only turns settings
-  down or off, never on (no DLSS, FSR, XeSS, frame generation, Reflex,
-  Anti-Lag or sharpening); never touches
-  resolution, textures, view distance or field of view; only edits keys the
-  file already has; refuses while the game is running. **Put back** (and the
-  uninstaller) restores exactly the values it replaced.
+- **FPS check**: measure a game's real frame rate and compare runs, so you
+  can see whether optimizing, Boost or a new driver actually helped. You get
+  average FPS, 1% and 0.1% lows, stutters and frame-time charts side by side.
+  It only calls a result better or worse when the difference is bigger than
+  normal run-to-run variation. It reads Windows' own frame events for
+  DirectX 9 to 12 games and injects nothing into the game. Vulkan and OpenGL
+  games aren't measured yet.
+- **Game settings**: turns down the settings that cost the most FPS (shadows,
+  effects, post processing, ambient occlusion, V-Sync) in the game's own
+  settings file, for Counter-Strike 2, Rust, Escape from Tarkov, Apex
+  Legends, Rainbow Six Siege and every Unreal Engine game it finds (Fortnite,
+  Marvel Rivals, ARC Raiders, PUBG and more). You see each setting now and
+  after. It only turns things down or off, never on (no DLSS, FSR, XeSS,
+  frame generation, Reflex, Anti-Lag or sharpening), and never touches
+  resolution, textures, view distance or field of view. It won't change a
+  game while it's running. **Put back** restores exactly what was there.
+- **Startup apps**: see everything that starts when you sign in and turn
+  entries off or on, like Task Manager does. Sound, mouse, keyboard, VPN and
+  driver helpers ask before they're turned off; Windows, security and
+  anti-cheat entries stay on. **Put back how it was** restores the original
+  state.
+- **New PC setup**, for a fresh Windows install: checks Windows Update,
+  shows every graphics, network, audio and Bluetooth device with its driver
+  and flags the ones still on Windows' stand-in driver, with a link to the
+  maker that has the right one. Opening the page looks up the newest drivers
+  (from NVIDIA, AMD and Windows Update); if it can't ask a maker, it says so
+  instead of calling the driver up to date. It can also install common
+  gaming apps in one go and switch your screens to their highest refresh
+  rate, with 15 seconds to keep it or go back. The Simple view suggests it
+  when Windows was installed in the last 30 days.
+- **Stutter check**: a quick, read-only scan (about 3 seconds) for settings
+  and drivers that cause stutter, with a one-click fix you can undo where
+  there's a safe one. Its main catch: a network filter driver (ExitLag's is
+  a known one) can quietly stop Windows from spreading network work across
+  CPU cores, so a download piles onto one core and the mouse stutters. It
+  also measures which cores are swamped by driver work and flags slow cable
+  connections and devices on old-style interrupts. **Optimize my PC** now
+  ends with this check and tells you how many problems need your OK.
+- **Network filters** on the Network page: see the third-party filters on
+  each connection (ExitLag, VPNs, VirtualBox, packet capture), with the ones
+  known to cause stutter flagged, and turn them off and back on. Leantune
+  backs each one up first and never touches Microsoft's own.
 - **PC health** on the Overview page: drive health, wear and temperature,
-  free space, a pending restart, uptime and the graphics driver's age, as
-  plain findings with links to Cleanup and Startup apps.
-- New tweaks: turn off Nagle's algorithm and delayed ACKs, network adapter
-  interrupt moderation, flow control and Large Send Offload (all labelled
-  disputed, none recommended), and turn off hardware acceleration in Chrome,
-  Edge and Brave through their official policies.
-- **New PC setup**, for a fresh Windows install: Windows Update and its
-  optional updates; every graphics, network, audio and Bluetooth device with
-  its driver, flagged when it's still on Windows' stand-in driver and linked
-  to the maker that writes the right one (NVIDIA, AMD, Intel, or the
-  motherboard / laptop maker with the model to search for). Opening the page
-  looks up the newest drivers: NVIDIA's driver service for NVIDIA cards,
-  AMD's pages for Radeon graphics and the board's AMD chipset (flagged as
-  missing when AMD's chipset software isn't installed), and Windows Update's
-  drivers matched to the exact hardware; makers Leantune can't ask are named
-  as such, never shown as up to date;
-  common gaming apps installed in one go with winget; screens switched to
-  their highest refresh rate with a 15-second keep-or-revert check; and the
-  way on to Optimize my PC. The Simple view offers it when Windows was
-  installed in the last 30 days.
-- Simple view shortcuts: *Just installed Windows?*, *More FPS in my games*,
-  *Did it help? Check my FPS* and *Start Windows faster*.
-- **Stutter check** page (sidebar, and *Fix stutter and hidden problems* in
-  the Simple view): a read-only, ~3 second scan for settings and drivers
-  that cause stutter, each with a one-click, undoable fix where there's a
-  safe one. It checks:
-  - **Receive Side Scaling (RSS)** on each wired adapter: turned off,
-    enabled but not running, or running on CPU 0. A third-party filter
-    driver can leave RSS "enabled" but dead, so every packet is processed
-    on one core and the mouse stutters during downloads. ExitLag's filter
-    is a known cause; the fix turns that filter off (backed up first).
-  - **Live driver load**: 2 s of per-core DPC and interrupt time, and
-    which cores each network card queues its work on (WMI raw counters,
-    so it works on every Windows language).
-  - Wired links below 1 Gbps, graphics/network/USB controllers still on
-    line-based interrupts, and safe recommended settings not applied yet.
-- The one-click **Optimize my PC** run ends with the stutter check and says
-  how many stutter problems need your OK.
-- **Network filters** card on the Network page: third-party filters on each
-  connected adapter (ExitLag, VPNs, VirtualBox, packet capture), flagged
-  when known to break RSS, with *Turn off* and *Turn back on*. Uninstalling
-  turns back on everything Leantune turned off.
+  free space, a waiting restart, how long Windows has been running and how
+  old the graphics driver is, in plain words.
+- **New tweaks**: turn off hardware acceleration in Chrome, Edge and Brave
+  (through their official settings), and network adapter options people
+  often suggest (Nagle's algorithm, delayed ACKs, interrupt moderation, flow
+  control, Large Send Offload). The network ones are marked "disputed" and
+  aren't recommended, because the gains are small or rare.
+- **Simple view shortcuts**: *Just installed Windows?*, *Fix stutter and
+  hidden problems*, *More FPS in my games*, *Did it help? Check my FPS* and
+  *Start Windows faster*.
+- **Uninstalling** also puts back startup apps, game settings and network
+  filters that Leantune changed.
 
 ### Changes
 
-- *Move network interrupts off CPU 0 (RSS base CPU)* is now an automatic,
-  undoable tweak instead of manual steps: **Spread network work across
-  cores, off CPU 0 (RSS)** turns RSS on and starts it at CPU 2 (`*RSS`,
-  `*RssBaseProcNumber`). Not part of the recommended set; the stutter check
-  suggests it on PCs with 4 or more logical CPUs.
+- *Spread network work across cores, off CPU 0* is now a one-click tweak you
+  can undo, instead of manual steps. It isn't in the recommended set; the
+  Stutter check suggests it on PCs with 4 or more CPU threads.
 
 ## 0.5.0 (2026-12-01)
 
