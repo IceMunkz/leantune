@@ -73,7 +73,8 @@ git push origin v0.6.0
 ## The website
 
 The features page at https://icemunkz.github.io/leantune/ is `docs/index.html`,
-served by GitHub Pages from the `main` branch's `docs/` folder (`docs/.nojekyll`
-keeps it a plain static page). It links to the latest release, so it needs no
+with the technical details in `docs/technical.html` and their shared style and
+script in `docs/assets/`. GitHub Pages serves them from the `main` branch's
+`docs/` folder (`docs/.nojekyll` keeps it a plain static site, no build step). It links to the latest release, so it needs no
 change for a new version. If a release adds a feature or changes a promise,
 update the page the same way as the README: check the wording against the code.
