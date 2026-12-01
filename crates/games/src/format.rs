@@ -108,13 +108,10 @@ fn locate(format: Format, lines: &[&str], key: &str) -> Option<(usize, usize, us
                             let lead = body.len() - t.len();
                             let vstart = lead + quoted.len() + (after.len() - after_trim.len()) + 1;
                             let vstart = vstart + (v.len() - v.trim_start().len());
-                            let raw = body[vstart..].trim_end();
-                            let raw = raw.strip_suffix(',').unwrap_or(raw).trim_end();
-                            // Only scalar values on one line.
-                            if raw.starts_with(['{', '[']) {
-                                return None;
-                            }
-                            return Some((i, vstart, vstart + raw.len()));
+                            // Exactly one scalar token; everything after it
+                            // (a comma, more properties, a brace) is kept.
+                            let len = json_scalar_len(&body[vstart..])?;
+                            return Some((i, vstart, vstart + len));
                         }
                     }
                 }
@@ -123,6 +120,34 @@ fn locate(format: Format, lines: &[&str], key: &str) -> Option<(usize, usize, us
             None
         }
     }
+}
+
+/// Length of the JSON scalar (string, number, true, false, null) at the
+/// start of `s`, if it is one and is followed by a delimiter.
+fn json_scalar_len(s: &str) -> Option<usize> {
+    let b = s.as_bytes();
+    let len = match *b.first()? {
+        b'"' => {
+            let mut esc = false;
+            let mut end = None;
+            for (i, &c) in b.iter().enumerate().skip(1) {
+                match c {
+                    _ if esc => esc = false,
+                    b'\\' => esc = true,
+                    b'"' => {
+                        end = Some(i + 1);
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+            end?
+        }
+        b'-' | b'0'..=b'9' => b.iter().take_while(|c| c.is_ascii_digit() || b"+-.eE".contains(c)).count(),
+        _ => ["true", "false", "null"].iter().find(|w| s.starts_with(*w))?.len(),
+    };
+    let rest = s[len..].trim_start();
+    (rest.is_empty() || rest.starts_with([',', '}', ']'])).then_some(len)
 }
 
 /// Net `{`/`[` minus `}`/`]` on a line, ignoring those inside strings.
@@ -230,6 +255,18 @@ mod tests {
         let s = set(Format::Json, &s, "Last", "0").unwrap();
         assert!(s.contains("  \"Last\": 0\n}"));
         assert!(s.contains("    \"VSync\": true"));
+    }
+
+    #[test]
+    fn json_keeps_the_rest_of_the_line() {
+        let t = "{\n  \"SSR\": \"High\", \"TextureQuality\": 3,\n  \"Last\": 1 }\n";
+        let s = set(Format::Json, t, "SSR", "\"Off\"").unwrap();
+        assert_eq!(s, "{\n  \"SSR\": \"Off\", \"TextureQuality\": 3,\n  \"Last\": 1 }\n");
+        let s = set(Format::Json, t, "Last", "0").unwrap();
+        assert!(s.ends_with("\"Last\": 0 }\n"));
+        assert_eq!(get(Format::Json, "{\n  \"A\": \"x\\\"y\",\n}", "A").as_deref(), Some("\"x\\\"y\""));
+        // Not a scalar: left alone.
+        assert_eq!(get(Format::Json, "{\n  \"A\": [1, 2],\n}", "A"), None);
     }
 
     #[test]

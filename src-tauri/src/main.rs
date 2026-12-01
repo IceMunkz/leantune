@@ -140,6 +140,7 @@ fn main() {
             commands::fps_apps,
             commands::fps_measure,
             commands::fps_cancel,
+            commands::fps_busy,
             commands::fps_runs,
             commands::fps_delete,
             commands::fps_rename,

@@ -117,6 +117,7 @@ export const api = {
   fpsMeasure: (pid: number, process: string, seconds: number, delay: number, label: string) =>
     call<FpsRun>("fps_measure", { pid, process, seconds, delay, label }),
   fpsCancel: () => call<null>("fps_cancel"),
+  fpsBusy: () => call<boolean>("fps_busy"),
   fpsRuns: () => call<FpsRun[]>("fps_runs"),
   fpsDelete: (id: string) => call<FpsRun[]>("fps_delete", { id }),
   fpsRename: (id: string, label: string) => call<FpsRun[]>("fps_rename", { id, label }),

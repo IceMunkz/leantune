@@ -1718,8 +1718,9 @@ function mockCompare(a: FrameStats, b: FrameStats): FpsComparison {
   const avg = pct(a.avg_fps, b.avg_fps);
   const low = pct(a.low1_fps, b.low1_fps);
   const s = (v: number, band: number) => (v > band ? 1 : v < -band ? -1 : 0);
-  const score = s(avg, 3) + s(low, 6);
-  return { avg_pct: avg, low1_pct: low, low01_pct: pct(a.low01_fps, b.low01_fps), stutters_delta: b.stutters - a.stutters, verdict: score > 0 ? "better" : score < 0 ? "worse" : "same" };
+  const [x, y] = [s(avg, 3), s(low, 6)];
+  const verdict = x * y === -1 ? "mixed" : x + y > 0 ? "better" : x + y < 0 ? "worse" : "same";
+  return { avg_pct: avg, low1_pct: low, low01_pct: pct(a.low01_fps, b.low01_fps), stutters_delta: b.stutters - a.stutters, verdict };
 }
 
 // ---------- command dispatch ----------
@@ -2133,6 +2134,9 @@ export async function mockInvoke(cmd: string, args: Record<string, unknown>): Pr
     case "fps_cancel":
       fpsCancelled = true;
       return null;
+
+    case "fps_busy":
+      return false;
 
     case "fps_runs":
       return structuredClone(fpsRuns);

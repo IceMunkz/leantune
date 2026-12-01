@@ -25,7 +25,6 @@ use windows::Win32::System::Diagnostics::Etw::{
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
-use windows::Win32::System::Performance::QueryPerformanceFrequency;
 use windows::Win32::System::Threading::{GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
 
 use crate::{Api, Drawing, Ended, Present};
@@ -48,7 +47,6 @@ static BUSY: Mutex<()> = Mutex::new(());
 
 struct Collector {
     filter: Option<u32>,
-    qpc_ms: f64,
     events: Mutex<Vec<Present>>,
 }
 
@@ -90,7 +88,7 @@ unsafe extern "system" fn on_event(rec: *mut EVENT_RECORD) {
         }
         _ => 0,
     };
-    let p = Present { pid: h.ProcessId, chain, at_ms: h.TimeStamp as f64 * col.qpc_ms, sync_interval, api };
+    let p = Present { pid: h.ProcessId, chain, at_ms: h.TimeStamp as f64 / 10_000.0, sync_interval, api };
     let mut ev = col.events.lock().unwrap_or_else(|e| e.into_inner());
     if ev.len() < MAX_EVENTS {
         ev.push(p);
@@ -157,16 +155,28 @@ fn check(e: WIN32_ERROR, what: &str) -> Result<()> {
     }
 }
 
+/// Stops the session and waits for the ProcessTrace thread when dropped, so
+/// no callback can run after the collector it points to is freed (on every
+/// path, errors and panics included).
+struct Pump {
+    session: Option<Session>,
+    thread: Option<std::thread::JoinHandle<WIN32_ERROR>>,
+}
+
+impl Drop for Pump {
+    fn drop(&mut self) {
+        // Stopping the session flushes its buffers and ends ProcessTrace.
+        drop(self.session.take());
+        if let Some(t) = self.thread.take() {
+            let _ = t.join();
+        }
+    }
+}
+
 /// Collect present events until `keep_going` returns false (checked every
 /// 100 ms). `filter`: only this process.
 fn trace(filter: Option<u32>, mut keep_going: impl FnMut() -> bool) -> Result<Vec<Present>> {
     let _one = BUSY.try_lock().map_err(|_| anyhow::anyhow!("another FPS measurement is already running"))?;
-    let mut freq = 0i64;
-    // SAFETY: out pointer to a local.
-    unsafe { QueryPerformanceFrequency(&mut freq) }?;
-    if freq <= 0 {
-        bail!("this PC has no high-resolution clock");
-    }
 
     let name = wide(SESSION);
     let mut handle = CONTROLTRACE_HANDLE::default();
@@ -183,9 +193,12 @@ fn trace(filter: Option<u32>, mut keep_going: impl FnMut() -> bool) -> Result<Ve
     check(e, "Starting the frame trace")?;
     let session = Session;
 
-    let collector = Box::new(Collector { filter, qpc_ms: 1000.0 / freq as f64, events: Mutex::new(Vec::new()) });
+    // Declared before `pump`, so it is dropped after the pump thread is joined.
+    let collector = Box::new(Collector { filter, events: Mutex::new(Vec::new()) });
     let mut logname = wide(SESSION);
     let mut logfile = EVENT_TRACE_LOGFILEW { LoggerName: PWSTR(logname.as_mut_ptr()), ..Default::default() };
+    // Without PROCESS_TRACE_MODE_RAW_TIMESTAMP, ProcessTrace hands out event
+    // times in 100 ns units whatever the session's clock (`on_event`).
     logfile.Anonymous1.ProcessTraceMode = PROCESS_TRACE_MODE_REAL_TIME | PROCESS_TRACE_MODE_EVENT_RECORD;
     logfile.Anonymous2.EventRecordCallback = Some(on_event);
     logfile.Context = &*collector as *const Collector as *mut c_void;
@@ -197,33 +210,35 @@ fn trace(filter: Option<u32>, mut keep_going: impl FnMut() -> bool) -> Result<Ve
     struct Reader(PROCESSTRACE_HANDLE);
     impl Drop for Reader {
         fn drop(&mut self) {
-            // SAFETY: a handle from OpenTraceW, closed once.
+            // SAFETY: a handle from OpenTraceW, closed once, after the pump
+            // thread has returned.
             unsafe {
                 let _ = CloseTrace(self.0);
             }
         }
     }
+    // Declared before `pump`: closed only after the thread is joined.
     let reader = Reader(reader);
     let raw = reader.0.Value;
-    let pump = std::thread::spawn(move || {
+    let mut pump = Pump { session: Some(session), thread: None };
+    pump.thread = Some(std::thread::spawn(move || {
         // SAFETY: the handle stays open until this thread is joined.
         unsafe { ProcessTrace(&[PROCESSTRACE_HANDLE { Value: raw }], None, None) }
-    });
+    }));
 
     for provider in [DXGI, D3D9] {
         // SAFETY: valid session handle and provider GUID.
         let e = unsafe {
             EnableTraceEx2(handle, &provider, EVENT_CONTROL_CODE_ENABLE_PROVIDER.0, TRACE_LEVEL_INFORMATION, u64::MAX, 0, 0, None)
         };
+        // On error `pump` stops the session and joins the thread first.
         check(e, "Listening for frames")?;
     }
 
     while keep_going() {
         std::thread::sleep(Duration::from_millis(100));
     }
-    // Stopping the session flushes its buffers and ends ProcessTrace.
-    drop(session);
-    let _ = pump.join();
+    drop(pump);
     drop(reader);
     let events = std::mem::take(&mut *collector.events.lock().unwrap_or_else(|e| e.into_inner()));
     Ok(events)

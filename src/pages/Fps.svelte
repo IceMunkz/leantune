@@ -4,6 +4,7 @@
   import Icon from "../lib/components/Icon.svelte";
   import Sparkline from "../lib/components/Sparkline.svelte";
   import { formatRelative, plural } from "../lib/format";
+  import { cancel, fps, loadRuns, measure as startMeasure } from "../lib/fps.svelte";
   import { toast } from "../lib/state.svelte";
   import type { Drawing, FpsComparison, FpsRun } from "../lib/types";
 
@@ -27,16 +28,16 @@
   let delay = $state(10);
   let label = $state("");
 
-  // Measuring: when it started (ms) and its plan, for the countdown.
-  let measuring = $state<{ started: number; delay: number; seconds: number; name: string } | null>(null);
+  // Measurement state lives in lib/fps.svelte.ts, so it survives leaving the page.
+  let measuring = $derived(fps.measuring);
+  let runs = $derived(fps.runs);
+  let picked = $derived(fps.picked);
+  let latest = $derived(fps.latest);
   let now = $state(Date.now());
 
-  let runs = $state<FpsRun[]>([]);
-  let picked = $state<string[]>([]);
   let cmp = $state<FpsComparison | null>(null);
   let renaming = $state<string | null>(null);
   let renameText = $state("");
-  let latest = $state<string | null>(null);
 
   let target = $derived(apps?.find((a) => a.pid === pid) ?? null);
   let phase = $derived.by(() => {
@@ -72,7 +73,7 @@
   });
 
   onMount(() => {
-    api.fpsRuns().then((r) => (runs = r)).catch(() => {});
+    void loadRuns();
     const t = setInterval(() => (now = Date.now()), 250);
     return () => clearInterval(t);
   });
@@ -93,38 +94,18 @@
 
   async function measure() {
     if (!target) return;
-    measuring = { started: Date.now(), delay, seconds, name: target.name };
-    try {
-      const run = await api.fpsMeasure(target.pid, target.name, seconds, delay, label);
-      runs = [run, ...runs.filter((r) => r.id !== run.id)];
-      latest = run.id;
-      // Compare with the run before it of the same game, if there is one.
-      const prev = runs.find((r) => r.id !== run.id && r.process.toLowerCase() === run.process.toLowerCase());
-      picked = prev ? [prev.id, run.id] : [run.id];
-      label = "";
-      const s = run.stats;
-      toast("success", `${run.process}: ${s.avg_fps.toFixed(0)} FPS average, ${s.low1_fps.toFixed(0)} 1% low`, run.ended === "exited" ? ["The game closed early; the result covers the time it ran."] : []);
-    } catch (e) {
-      const msg = (e as Error).message;
-      if (msg !== "Cancelled") toast("error", "Couldn't measure", [msg]);
-    } finally {
-      measuring = null;
-    }
-  }
-
-  async function cancel() {
-    await api.fpsCancel().catch(() => {});
+    if (await startMeasure(target.pid, target.name, seconds, delay, label)) label = "";
   }
 
   function togglePick(id: string) {
-    if (picked.includes(id)) picked = picked.filter((x) => x !== id);
-    else picked = [...picked, id].slice(-2);
+    if (fps.picked.includes(id)) fps.picked = fps.picked.filter((x) => x !== id);
+    else fps.picked = [...fps.picked, id].slice(-2);
   }
 
   async function remove(id: string) {
     try {
-      runs = await api.fpsDelete(id);
-      picked = picked.filter((x) => x !== id);
+      fps.runs = await api.fpsDelete(id);
+      fps.picked = fps.picked.filter((x) => x !== id);
     } catch (e) {
       toast("error", "Couldn't delete the run", [(e as Error).message]);
     }
@@ -132,7 +113,7 @@
 
   async function saveRename(id: string) {
     try {
-      runs = await api.fpsRename(id, renameText);
+      fps.runs = await api.fpsRename(id, renameText);
     } catch (e) {
       toast("error", "Couldn't rename the run", [(e as Error).message]);
     } finally {
@@ -174,7 +155,15 @@
         <li>Press <strong>Measure</strong>, switch to the game and play normally until the time is up.</li>
       </ol>
 
-      {#if measuring && phase}
+      {#if fps.elsewhere && !measuring}
+        <div class="progress-box" role="status">
+          <div><strong>A measurement is still running</strong> (started before this window was opened). Its result appears below when it's done.</div>
+          <div class="row-flex gap">
+            <button class="btn sm" onclick={cancel}><Icon name="close" size={13} /> Cancel it</button>
+            <button class="btn sm ghost" onclick={loadRuns}><Icon name="refresh" size={13} /> Check again</button>
+          </div>
+        </div>
+      {:else if measuring && phase}
         <div class="progress-box" role="status" aria-live="polite">
           {#if phase.kind === "wait"}
             <div><strong>Switch to {measuring.name} now.</strong> Measuring starts in {phase.left} s.</div>
@@ -244,6 +233,8 @@
             <div class="callout ok"><Icon name="check" /><div><strong>Smoother.</strong> "{pair.b.label}" ran faster than "{pair.a.label}", by more than normal run-to-run variation.</div></div>
           {:else if cmp.verdict === "worse"}
             <div class="callout warn"><Icon name="alert" /><div><strong>Slower.</strong> "{pair.b.label}" ran worse than "{pair.a.label}". If you changed something in between, it didn't help in this game.</div></div>
+          {:else if cmp.verdict === "mixed"}
+            <div class="callout warn"><Icon name="alert" /><div><strong>A trade-off.</strong> One of average FPS and the 1% lows got clearly better and the other clearly worse: "{pair.b.label}" is {cmp.avg_pct > 0 ? "faster on average but less smooth" : "smoother but slower on average"}. Decide which matters more to you, or run each again.</div></div>
           {:else}
             <div class="callout info"><Icon name="info" /><div><strong>No clear difference.</strong> The change is within the few percent two runs of the same scene differ by anyway. Run each one twice to be sure.</div></div>
           {/if}
