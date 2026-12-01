@@ -249,9 +249,16 @@ the last 30 days.
   bufferbloat test (ping while downloading and uploading, graded A+ to F),
   a DNS speed test with one-click switching to Cloudflare, Google, Quad9 or
   OpenDNS and a Restore button, optional DSCP 46 priority for your games'
-  traffic, the network tweaks, and optional adapter tuning (Nagle's
+  traffic, network filters (turn third-party filter drivers off and back
+  on), the network tweaks, and optional adapter tuning (Nagle's
   algorithm and delayed ACKs, interrupt moderation, flow control, Large Send
   Offload), each labelled "disputed" because the gains are small or rare.
+- **Stutter check**: a read-only scan for what causes stutter, with a
+  one-click, undoable fix where there's a safe one. It catches Receive Side
+  Scaling that's off or blocked by a filter driver (ExitLag's is a known
+  one), so downloads pile onto one CPU core and the mouse stutters. It also
+  measures per-core driver load live and flags slow cable links, controllers
+  on line-based interrupts, and safe settings not applied yet.
 
 <img src="docs/images/tweaks.png" alt="The Tweaks page: tweaks grouped by category, each with a risk badge, an evidence badge and whether it is applied">
 
@@ -278,6 +285,7 @@ the last 30 days.
   notes when Boost or V-Sync was on, and says "no clear difference" when the
   change is within normal run-to-run variation. Vulkan and OpenGL games
   aren't measured yet.
+
 - **Game profiles**: apply tweaks, process priority and GPU settings while a
   game runs, then undo them when it exits.
 - **Boost**: closes background apps and pauses services a game doesn't
@@ -437,7 +445,7 @@ To publish a release, see [docs/RELEASING.md](docs/RELEASING.md).
 | `crates/memory` | Standby list cleaner and timer resolution |
 | `crates/boost` | Boost: find, close and restore background apps and services |
 | `crates/msi` | Per-device MSI mode and interrupt priority |
-| `crates/network` | Adapters, ping, bufferbloat, DNS benchmark and switching, game QoS |
+| `crates/network` | Adapters, ping, bufferbloat, DNS benchmark and switching, game QoS, RSS / filter / live DPC stutter checks |
 | `crates/frames` | FPS check: frame times from Windows event tracing, stats and comparison |
 | `crates/startup` | Startup apps: list, turn on or off like Task Manager, restore |
 | `crates/setup` | New PC setup: driver sources (and NVIDIA's newest driver), winget apps, refresh rate |

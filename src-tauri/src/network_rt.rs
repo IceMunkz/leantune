@@ -8,11 +8,16 @@
 //!   setting is on. It also applies the catalog tweak
 //!   `network.qos_ignore_nla` (journaled, so History can undo it), and
 //!   reverts it when QoS is turned off if Leantune applied it.
-//! - `LEANTUNE_DRY_RUN=1`: DNS and QoS changes are only logged.
+//! - Network filters: third-party filter drivers bound to an adapter (game
+//!   routers like ExitLag, VM bridges, packet capture) can stop RSS from
+//!   working. Turning one off records it in the same backup file first;
+//!   "Turn back on" (and the uninstaller) re-enable it.
+//! - `LEANTUNE_DRY_RUN=1`: DNS, QoS and filter changes are only logged.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use leantune_network::health::{self, Binding, RssProbe};
 use leantune_network::{Adapter, DnsProvider, PROVIDERS};
 use serde::{Deserialize, Serialize};
 
@@ -36,6 +41,16 @@ struct Backup {
     /// Leantune applied `network.qos_ignore_nla` for game QoS.
     #[serde(default)]
     nla_by_qos: bool,
+    /// Filter bindings Leantune turned off.
+    #[serde(default)]
+    filters: Vec<UnboundFilter>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UnboundFilter {
+    pub adapter: String,
+    pub component_id: String,
+    pub display_name: String,
 }
 
 fn backup_path() -> PathBuf {
@@ -50,7 +65,7 @@ fn load() -> Backup {
 }
 
 fn save(b: &Backup) -> Result<(), String> {
-    if b.dns.is_empty() && !b.nla_by_qos {
+    if b.dns.is_empty() && !b.nla_by_qos && b.filters.is_empty() {
         let _ = std::fs::remove_file(backup_path());
         return Ok(());
     }
@@ -206,10 +221,158 @@ pub fn sync_qos(st: &AppState) -> Result<(), String> {
     Ok(())
 }
 
-/// Uninstaller: restore DNS and remove Leantune's QoS policies.
+// ---- network filters -------------------------------------------------------
+
+/// Third-party filters on one connected adapter.
+#[derive(Debug, Clone, Serialize)]
+pub struct AdapterFilters {
+    pub adapter: String,
+    pub description: String,
+    /// Turned on now.
+    pub active: Vec<Binding>,
+    /// Turned off by Leantune (can be turned back on).
+    pub off_by_leantune: Vec<UnboundFilter>,
+    /// Component ids among `active` known to stop RSS from working.
+    pub known_breakers: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct FiltersOverview {
+    pub adapters: Vec<AdapterFilters>,
+    /// Leantune turned these off on adapters that aren't connected now.
+    pub off_elsewhere: Vec<UnboundFilter>,
+    pub error: Option<String>,
+    pub dry_run: bool,
+}
+
+pub fn filters_from(probes: &[RssProbe]) -> FiltersOverview {
+    let backup = load();
+    let mut adapters = Vec::new();
+    for p in probes {
+        let active: Vec<Binding> = health::third_party(&p.bindings).into_iter().cloned().collect();
+        let off: Vec<UnboundFilter> = backup.filters.iter().filter(|f| f.adapter == p.name).cloned().collect();
+        if active.is_empty() && off.is_empty() {
+            continue;
+        }
+        let known_breakers = active
+            .iter()
+            .filter(|b| health::known_breaker(&b.component_id).is_some())
+            .map(|b| b.component_id.clone())
+            .collect();
+        adapters.push(AdapterFilters {
+            adapter: p.name.clone(),
+            description: p.description.clone(),
+            active,
+            off_by_leantune: off,
+            known_breakers,
+        });
+    }
+    let off_elsewhere = backup.filters.iter().filter(|f| !probes.iter().any(|p| p.name == f.adapter)).cloned().collect();
+    FiltersOverview { adapters, off_elsewhere, error: None, dry_run: dry_run() }
+}
+
+pub fn filters() -> FiltersOverview {
+    match leantune_network::rss_probe() {
+        Ok(p) => filters_from(&p),
+        Err(e) => FiltersOverview {
+            adapters: Vec::new(),
+            off_elsewhere: load().filters,
+            error: Some(format!("{e:#}")),
+            dry_run: dry_run(),
+        },
+    }
+}
+
+/// Turn off `component_ids` on `adapter`, recording each one first.
+/// Returns the display names turned off.
+pub fn unbind(adapter: &str, component_ids: &[String]) -> Result<Vec<String>, String> {
+    let probes = leantune_network::rss_probe().map_err(|e| format!("{e:#}"))?;
+    let p = probes.iter().find(|p| p.name == adapter).ok_or_else(|| format!("{adapter} isn't connected"))?;
+    let mut backup = load();
+    let mut done = Vec::new();
+    let mut errors = Vec::new();
+    for id in component_ids {
+        // Not in the list = already off.
+        let Some(b) = p.bindings.iter().find(|b| b.component_id.eq_ignore_ascii_case(id)) else { continue };
+        if health::is_microsoft(&b.component_id) {
+            errors.push(format!("{}: Windows' own bindings are left alone here", b.display_name));
+            continue;
+        }
+        if dry_run() {
+            log::info!("network (dry run): would turn off {} on {adapter}", b.display_name);
+            done.push(b.display_name.clone());
+            continue;
+        }
+        let rec = UnboundFilter {
+            adapter: adapter.to_string(),
+            component_id: b.component_id.clone(),
+            display_name: b.display_name.clone(),
+        };
+        if !backup.filters.contains(&rec) {
+            backup.filters.push(rec.clone());
+            save(&backup)?;
+        }
+        match leantune_network::set_binding(adapter, &b.component_id, false) {
+            Ok(()) => {
+                log::info!("network: turned off {} ({}) on {adapter}", b.display_name, b.component_id);
+                done.push(b.display_name.clone());
+            }
+            Err(e) => {
+                backup.filters.retain(|f| f != &rec);
+                save(&backup)?;
+                errors.push(format!("{}: {e:#}", b.display_name));
+            }
+        }
+    }
+    if done.is_empty() && !errors.is_empty() {
+        return Err(errors.join("; "));
+    }
+    Ok(done)
+}
+
+/// Turn filters Leantune turned off back on: one (`component_id` set), all
+/// on `adapter`, or every one (both None).
+pub fn rebind(adapter: Option<&str>, component_id: Option<&str>) -> Result<Vec<String>, String> {
+    let mut backup = load();
+    let picked: Vec<UnboundFilter> = backup
+        .filters
+        .iter()
+        .filter(|f| adapter.is_none_or(|a| f.adapter == a) && component_id.is_none_or(|c| f.component_id == c))
+        .cloned()
+        .collect();
+    if dry_run() {
+        for f in &picked {
+            log::info!("network (dry run): would turn {} back on for {}", f.display_name, f.adapter);
+        }
+        return Ok(picked.into_iter().map(|f| f.display_name).collect());
+    }
+    let mut done = Vec::new();
+    let mut errors = Vec::new();
+    for f in picked {
+        match leantune_network::set_binding(&f.adapter, &f.component_id, true) {
+            Ok(()) => {
+                log::info!("network: turned {} back on for {}", f.display_name, f.adapter);
+                backup.filters.retain(|x| x != &f);
+                done.push(f.display_name);
+            }
+            // Adapter not connected (unplugged USB NIC): keep the record.
+            Err(e) => errors.push(format!("{} on {}: {e:#}", f.display_name, f.adapter)),
+        }
+    }
+    save(&backup)?;
+    if done.is_empty() && !errors.is_empty() {
+        return Err(errors.join("; "));
+    }
+    Ok(done)
+}
+
+/// Uninstaller: restore DNS and filters, and remove Leantune's QoS policies.
 pub fn undo_all() {
     if let Err(e) = restore_dns() {
         log::warn!("undo-all: DNS restore: {e}");
+    }
+    if let Err(e) = rebind(None, None) {
+        log::warn!("undo-all: network filters: {e}");
     }
     if !dry_run() {
         if let Err(e) = leantune_network::set_game_qos(&[]) {

@@ -14,7 +14,7 @@
   import Toggle from "../lib/components/Toggle.svelte";
   import { formatBytes, plural } from "../lib/format";
   import { app, canApply, go, isManual, openReview, saveSettings, statusOf, toast, tweakFilters } from "../lib/state.svelte";
-  import type { DnsProvider, NetOverview } from "../lib/types";
+  import type { DnsProvider, FiltersOverview, NetBinding, NetOverview, UnboundFilter } from "../lib/types";
 
   let ov = $state<NetOverview | null>(null);
   let ovError = $state<string | null>(null);
@@ -84,8 +84,46 @@
     }
   }
 
+  let filters = $state<FiltersOverview | null>(null);
+  let filterBusy = $state<string | null>(null);
+
+  async function loadFilters() {
+    try {
+      filters = await api.netFilters();
+    } catch (e) {
+      filters = { adapters: [], off_elsewhere: [], error: (e as Error).message, dry_run: false };
+    }
+  }
+
+  async function filterOff(adapter: string, b: NetBinding) {
+    filterBusy = `${adapter}/${b.component_id}`;
+    try {
+      const names = await api.netFilterOff(adapter, [b.component_id]);
+      toast("success", names.length ? `Turned off: ${names.join(", ")}` : "Already off", ["Run the Health check again to see if RSS works now."]);
+    } catch (e) {
+      toast("error", "Couldn't turn the filter off", [(e as Error).message]);
+    } finally {
+      filterBusy = null;
+      await loadFilters();
+    }
+  }
+
+  async function filterOn(f: UnboundFilter) {
+    filterBusy = `${f.adapter}/${f.component_id}`;
+    try {
+      const names = await api.netFilterOn(f.adapter, f.component_id);
+      toast("success", names.length ? `Turned back on: ${names.join(", ")}` : "Nothing to turn back on");
+    } catch (e) {
+      toast("error", "Couldn't turn the filter back on", [(e as Error).message]);
+    } finally {
+      filterBusy = null;
+      await loadFilters();
+    }
+  }
+
   onMount(() => {
     void load();
+    void loadFilters();
     const t = setInterval(() => (now = Date.now()), 500);
     return () => clearInterval(t);
   });
@@ -355,6 +393,60 @@
       {/if}
     </section>
 
+    <section class="card" aria-labelledby="flt-h">
+      <div class="card-head">
+        <h2 id="flt-h">Network filters</h2>
+        <button class="btn sm ghost push" onclick={() => go("health")}>Health check</button>
+      </div>
+      <p class="small muted">
+        Apps like game routers (ExitLag), VPNs, virtual machines and packet capture attach filter drivers to your network adapter.
+        Some stop Receive Side Scaling from working, so every packet lands on one CPU core and the mouse stutters during downloads.
+        Turn a filter off to test, then run the Health check; you can turn it back on here any time.
+      </p>
+      {#if !filters}
+        <p class="muted row-flex small"><span class="spinner"></span> Reading adapters...</p>
+      {:else}
+        {#if filters.error}<p class="callout warn small advice"><Icon name="alert" /> <span>{filters.error}</span></p>{/if}
+        {#if !filters.adapters.length && !filters.off_elsewhere.length}
+          <p class="small muted advice">No third-party filters are attached to your connected adapters.</p>
+        {/if}
+        {#each filters.adapters as a (a.adapter)}
+          <div class="fadapter">
+            <div class="small"><strong>{a.adapter}</strong> <span class="faint">{a.description}</span></div>
+            <ul class="tweaks">
+              {#each a.active as b (b.component_id)}
+                <li>
+                  <span class="grow">
+                    {b.display_name}
+                    {#if a.known_breakers.includes(b.component_id)}<span class="tag warn">Breaks RSS</span>{/if}
+                    <span class="faint small mono">{b.component_id}</span>
+                  </span>
+                  <span class="state small on">On</span>
+                  <button class="btn sm" disabled={filterBusy !== null} onclick={() => filterOff(a.adapter, b)}>
+                    {#if filterBusy === `${a.adapter}/${b.component_id}`}<span class="spinner"></span>{/if} Turn off
+                  </button>
+                </li>
+              {/each}
+              {#each a.off_by_leantune as f (f.component_id)}
+                <li>
+                  <span class="grow">{f.display_name} <span class="faint small mono">{f.component_id}</span></span>
+                  <span class="state small">Off (by Leantune)</span>
+                  <button class="btn sm" disabled={filterBusy !== null} onclick={() => filterOn(f)}>
+                    {#if filterBusy === `${f.adapter}/${f.component_id}`}<span class="spinner"></span>{/if} Turn back on
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          </div>
+        {/each}
+        {#if filters.off_elsewhere.length}
+          <p class="small muted advice">
+            Also off on adapters that aren't connected now: {filters.off_elsewhere.map((f) => `${f.display_name} (${f.adapter})`).join(", ")}.
+          </p>
+        {/if}
+      {/if}
+    </section>
+
     <section class="card" aria-labelledby="tw-h">
       <div class="card-head">
         <h2 id="tw-h">Network tweaks</h2>
@@ -507,5 +599,15 @@
   }
   .state.on {
     color: var(--ok);
+  }
+  .fadapter {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .fadapter .state {
+    width: auto;
+    min-width: 50px;
   }
 </style>

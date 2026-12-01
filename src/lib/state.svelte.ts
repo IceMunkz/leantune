@@ -20,8 +20,8 @@ import type {
 
 // ---------- navigation ----------
 
-export type Page = "overview" | "setup" | "tweaks" | "manual" | "cleanup" | "startup" | "memory" | "boost" | "games" | "fps" | "network" | "msi" | "profiles" | "gpu" | "history" | "settings";
-export const PAGES: Page[] = ["overview", "setup", "tweaks", "manual", "cleanup", "startup", "memory", "boost", "games", "fps", "network", "msi", "profiles", "gpu", "history", "settings"];
+export type Page = "overview" | "health" | "setup" | "tweaks" | "manual" | "cleanup" | "startup" | "memory" | "boost" | "games" | "fps" | "network" | "msi" | "profiles" | "gpu" | "history" | "settings";
+export const PAGES: Page[] = ["overview", "health", "setup", "tweaks", "manual", "cleanup", "startup", "memory", "boost", "games", "fps", "network", "msi", "profiles", "gpu", "history", "settings"];
 
 function pageFromHash(): Page {
   const h = location.hash.replace(/^#\/?/, "") as Page;
@@ -250,6 +250,8 @@ export const simple = $state({
   warnings: [] as string[],
   rebootRequired: false,
   error: null as string | null,
+  /** High/medium health-check findings left after the run (null = the check didn't run). */
+  problems: null as number | null,
 });
 
 function resetSimple() {
@@ -261,6 +263,7 @@ function resetSimple() {
   simple.warnings = [];
   simple.rebootRequired = false;
   simple.error = null;
+  simple.problems = null;
 }
 
 /**
@@ -312,6 +315,12 @@ export async function runSimpleOptimize() {
       simple.warnings = [...simple.warnings, "Couldn't turn on automatic maintenance. Your other improvements are still applied."];
     }
     simple.maintenanceOn = app.settings?.autopilot ?? false;
+
+    // Last: look for what one click can't safely fix (stutter from network
+    // filters, swamped cores, slow links). Read-only; the result links to it.
+    simple.step = "Checking for stutter problems…";
+    const health = await api.healthScan().catch(() => null);
+    simple.problems = health ? health.findings.filter((f) => f.severity === "high" || f.severity === "medium").length : null;
 
     await refreshTweakState();
     app.autopilot = await api.autopilotStatus().catch(() => app.autopilot);

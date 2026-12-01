@@ -23,6 +23,11 @@ import type {
   CleanReport,
   DnsBackup,
   DnsProvider,
+  FiltersOverview,
+  Finding,
+  HealthReport,
+  NetBinding,
+  UnboundFilter,
   MemoryStatus,
   MsiDevice,
   MsiOverview,
@@ -33,7 +38,7 @@ import type {
   SetupStatus,
   Drawing,
   GamesOverview,
-  HealthReport,
+  StutterReport,
   FpsComparison,
   FpsRun,
   FrameStats,
@@ -479,6 +484,20 @@ const tweaks: Tweak[] = [
         type: "string",
         value: "0",
       },
+    ],
+  }),
+  t({
+    id: "network.rss_base_cpu",
+    name: "Spread network work across cores, off CPU 0 (RSS)",
+    category: "network",
+    description: "Turns Receive Side Scaling on and starts it at CPU 2, so network work stays off CPU 0 where most other drivers run.",
+    risk: "moderate",
+    evidence: "plausible",
+    requires_reboot: true,
+    sources: [{ guide: "calypto", ref: "Interrupt affinity (Network controller, RssBaseCpu)" }],
+    actions: [
+      { kind: "device_registry", class: "net", key: "driver", subkey: "", name: "*RSS", type: "string", value: "1" },
+      { kind: "device_registry", class: "net", key: "driver", subkey: "", name: "*RssBaseProcNumber", type: "string", value: "2" },
     ],
   }),
   t({
@@ -1088,6 +1107,106 @@ const netProviders: DnsProvider[] = [
 let netDns: string[] = ["192.168.1.254"];
 let netChanged: Record<string, DnsBackup> = {};
 const jitterMs = (base: number, spread: number) => base + Math.random() * spread;
+
+// Network filters on the mock "Ethernet 2": ExitLag's breaks RSS until it's off.
+const ADAPTER = "Ethernet 2";
+const NIC = "Realtek PCIe 5GbE Family Controller";
+let filtersOn: NetBinding[] = [
+  { component_id: "oracle_VBoxNetLwf", display_name: "VirtualBox NDIS6 Bridged Networking Driver" },
+  { component_id: "nt_ndextlag", display_name: "ExitLag LightWeight Filter" },
+];
+let filtersOff: UnboundFilter[] = [];
+
+function mockFilters(): FiltersOverview {
+  return {
+    adapters: [
+      {
+        adapter: ADAPTER,
+        description: NIC,
+        active: filtersOn.map((b) => ({ ...b })),
+        off_by_leantune: filtersOff.map((f) => ({ ...f })),
+        known_breakers: filtersOn.filter((b) => b.component_id === "nt_ndextlag").map((b) => b.component_id),
+      },
+    ],
+    off_elsewhere: [],
+    error: null,
+    dry_run: false,
+  };
+}
+
+function mockStutter(): StutterReport {
+  const broken = filtersOn.some((b) => b.component_id === "nt_ndextlag");
+  const rssApplied = status["network.rss_base_cpu"] === "applied";
+  const findings: Finding[] = [];
+  if (broken) {
+    findings.push(
+      {
+        id: `rss_broken:${ADAPTER}`,
+        severity: "high",
+        title: `RSS isn't working on ${ADAPTER}: all network traffic lands on one core`,
+        detail:
+          "The ExitLag network filter attached to this adapter stops RSS from running, so all network traffic is processed on one CPU core. While something downloads (or an online game is busy) that core is swamped and mouse input queued behind it stutters. Turning the filter off brings RSS back immediately.",
+        evidence: [
+          `${NIC}: RSS is enabled with 8 queues but has no CPUs assigned`,
+          "Third-party network filters attached: VirtualBox NDIS6 Bridged Networking Driver (oracle_VBoxNetLwf), ExitLag LightWeight Filter (nt_ndextlag)",
+        ],
+        fix: { kind: "unbind", adapter: ADAPTER, component_ids: ["nt_ndextlag"] },
+        fix_label: "Turn off the ExitLag filter",
+        caveat:
+          "ExitLag may not route your games through its servers without its filter. If you need it, turn the filter back on from the Network page (Network filters) while you use it.",
+      },
+      {
+        id: `nic_one_core:${NIC}`,
+        severity: "high",
+        title: `All of ${NIC}'s network work is on CPU 0`,
+        detail:
+          "Right now one core handles nearly every packet this adapter receives. When traffic is heavy that core can't keep up and input handled on it (mouse, keyboard) stutters. See the RSS finding for the fix.",
+        evidence: ["CPU 0: 4260 network DPCs/s (100% of the adapter's)", "CPU 0 driver time: 93%"],
+        fix: null,
+        fix_label: null,
+        caveat: null,
+      },
+      {
+        id: "dpc_hot",
+        severity: "high",
+        title: "CPU 0 spends 93% of its time in driver work",
+        detail:
+          "Drivers (network, storage, USB, audio, graphics) do their urgent work in interrupts and DPCs, which run ahead of every program. A core this busy delays everything queued on it, which feels like mouse stutter and frame-time spikes. If a network finding is shown above, that's the cause; otherwise check for driver updates and what was busy while the check ran.",
+        evidence: ["CPU 0: 90% DPC, 3% interrupts"],
+        fix: null,
+        fix_label: null,
+        caveat: null,
+      },
+    );
+  } else if (!rssApplied) {
+    findings.push({
+      id: `rss_cpu0:${ADAPTER}`,
+      severity: "low",
+      title: `${ADAPTER} processes network traffic on CPU 0`,
+      detail:
+        "CPU 0 already handles most other drivers' work, including many USB controllers. Starting RSS at CPU 2 keeps network work off CPU 0 and its Hyper-Threading sibling, so downloads can't delay mouse input there.",
+      evidence: ["RSS CPUs now: 0, 4, 6, 8, 10"],
+      fix: { kind: "tweaks", ids: ["network.rss_base_cpu"] },
+      fix_label: "Move RSS off CPU 0",
+      caveat: "The adapter restarts to apply it (a few seconds offline), or it applies at the next restart.",
+    });
+  }
+  if (!broken) {
+    findings.push({
+      id: "live_ok",
+      severity: "info",
+      title: "Driver work is spread out well",
+      detail: "Over 2 s of live network traffic no core was swamped by driver work.",
+      evidence: [],
+      fix: null,
+      fix_label: null,
+      caveat: null,
+    });
+  }
+  const order: Record<string, number> = { high: 0, medium: 1, low: 2, info: 3 };
+  findings.sort((a, b) => order[a.severity] - order[b.severity]);
+  return { findings, is_admin: true, live_seconds: 2.1, filters: mockFilters(), errors: [] };
+}
 
 function mockNetOverview(): NetOverview {
   return {
@@ -2072,6 +2191,27 @@ export async function mockInvoke(cmd: string, args: Record<string, unknown>): Pr
 
     case "net_flush_dns":
       return null;
+
+    case "net_filters":
+      return mockFilters();
+
+    case "net_filter_off": {
+      const off = filtersOn.filter((b) => (args.component_ids as string[]).includes(b.component_id));
+      filtersOn = filtersOn.filter((b) => !off.includes(b));
+      filtersOff = [...filtersOff, ...off.map((b) => ({ adapter: ADAPTER, ...b }))];
+      return off.map((b) => b.display_name);
+    }
+
+    case "net_filter_on": {
+      const on = filtersOff.filter((f) => (!args.adapter || f.adapter === args.adapter) && (!args.component_id || f.component_id === args.component_id));
+      filtersOff = filtersOff.filter((f) => !on.includes(f));
+      filtersOn = [...filtersOn, ...on.map(({ component_id, display_name }) => ({ component_id, display_name }))];
+      return on.map((f) => f.display_name);
+    }
+
+    case "health_scan":
+      await new Promise((r) => setTimeout(r, 2200));
+      return mockStutter();
 
     case "boost_scan":
       return mockBoostScan();

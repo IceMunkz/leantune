@@ -16,6 +16,7 @@ mod commands;
 mod frames_rt;
 mod games_rt;
 mod health;
+mod health_rt;
 mod lifecycle;
 mod logger;
 mod memory_rt;
@@ -153,6 +154,10 @@ fn main() {
             commands::fps_delete,
             commands::fps_rename,
             commands::fps_compare,
+            commands::net_filters,
+            commands::net_filter_off,
+            commands::net_filter_on,
+            commands::health_scan,
         ])
         .build(tauri::generate_context!())
         .expect("failed to start Leantune");
