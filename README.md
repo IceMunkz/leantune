@@ -40,28 +40,43 @@ Want a little extra right before you play? Click **Boost now**. Click
 
 Leantune is built to be careful with your PC:
 
-- **It backs up before it changes anything.** Leantune writes down how each
-  setting was, so it can always put it back: one at a time in **History**, or
-  all at once with **Undo everything**.
+- **It backs up your settings before changing them.** Leantune writes down
+  how each setting was. Everything **Optimize my PC** changes can be put back
+  with **Undo everything**, or one at a time in **History**.
 - **It leaves the important things alone.** **Optimize my PC** never turns off
   Xbox, game sign-in or multiplayer, never removes your apps or files, and
   never lowers your PC's security.
-- **It tells you what it did.** Every change is listed in **History**, and
-  you can undo any of them.
+- **It tells you what it did.** Every tweak it applies is listed in
+  **History**, and you can undo any of them there.
+- **A few tools undo in their own way, and say so.** DNS and interrupt
+  settings have a **Restore** button on their own page. Boost puts everything
+  back when you click **End Boost**, or when you close the game that started
+  it. Cleared junk files and removed Store apps can't come back: Store apps
+  are only removed if you pick them yourself in the full app, and the junk
+  Leantune clears on its own is temp files and caches Windows doesn't need.
 - **It doesn't spy on you.** No account, no ads, no tracking. It only goes
   online when you run a test on the Network page.
 - **Nothing is hidden.** All the code is public, and every tweak is labelled
   with how risky it is and how well it's proven to work.
 - **It's easy to remove.** Windows Settings → Apps → Leantune → Uninstall. It
-  offers to undo everything it changed first.
+  offers to put back the settings it changed first.
 
 ## Questions
 
-**Windows said "Windows protected your PC". Did I download something bad?**\
-No. Windows shows that blue box for apps that haven't paid for a
-code-signing certificate, and most small free apps haven't. Click
-**More info**, then **Run anyway**. Want to double-check your download? Every
-release lists the installer's SHA-256 fingerprint.
+**Windows said "Windows protected your PC". Is that a problem?**\
+It's a warning Windows shows for apps it doesn't know well yet, and Leantune
+isn't code-signed yet, so you'll see it. Take it seriously for a moment:
+only go past it if you downloaded the installer from this project's
+[Releases page](https://github.com/IceMunkz/leantune/releases/latest), not
+from another site. To be sure, compare your file's fingerprint with the
+SHA-256 in the release notes. In PowerShell:
+
+```powershell
+Get-FileHash "$HOME\Downloads\Leantune_*_x64-setup.exe"
+```
+
+Capital or small letters don't matter. If they match, click **More info**,
+then **Run anyway**. If they don't match, delete the file and don't run it.
 
 **Will it mess up my games, the Xbox app or Game Pass?**\
 No. **Optimize my PC** never touches Xbox or game services, sign-in or
@@ -76,7 +91,10 @@ switch any time.
 **Something seems off after optimizing. What do I do?**\
 Open Leantune and click **Undo everything**. Your settings go back to how
 they were. (The junk files it cleared don't come back, but Windows doesn't
-need them.) Then [tell us what happened](https://github.com/IceMunkz/leantune/issues/new/choose)
+need them.) Used Boost, or changed DNS or interrupt settings too? Click
+**End Boost** (or close the game that started it), and use **Restore** on the
+Network or Interrupts page. Then
+[tell us what happened](https://github.com/IceMunkz/leantune/issues/new/choose)
 so we can fix it.
 
 **Will it slow my PC down or drain my battery?**\
@@ -271,9 +289,10 @@ doesn't work the way it says, [open an issue](https://github.com/IceMunkz/leantu
    [latest release](https://github.com/IceMunkz/leantune/releases/latest).
 2. Open it. When Windows asks whether to allow changes, choose **Yes**. That's
    the only time it asks: after that Leantune starts with Windows by itself.
-3. If a blue box says "Windows protected your PC", choose **More info**, then
-   **Run anyway**. The installer isn't code-signed yet; see
-   [Questions](#questions).
+3. If a blue box says "Windows protected your PC": that's because the
+   installer isn't code-signed yet. If you got it from the Releases page
+   here, choose **More info**, then **Run anyway**. See
+   [Questions](#questions) for how to check your download first.
 
 To uninstall, use Windows Settings → Apps. The uninstaller asks whether to
 undo every change Leantune made, and always removes its startup task. Its
