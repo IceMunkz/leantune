@@ -719,7 +719,7 @@ mod imp {
                     }
                     let name = reg_string(&k, "FriendlyName")
                         .or_else(|| reg_string(&k, "DeviceDesc"))
-                        .map(|s| s.rsplit(';').next().unwrap_or(&s).to_string());
+                        .map(|s| crate::system::device_text(&s));
                     out.push(DeviceInfo { instance_id, driver: reg_string(&k, "Driver"), name });
                 }
             }

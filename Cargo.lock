@@ -1879,13 +1879,17 @@ dependencies = [
 
 [[package]]
 name = "leantune-app"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
+ "leantune-boost",
  "leantune-catalog",
  "leantune-cleanup",
  "leantune-core",
  "leantune-gpu",
+ "leantune-memory",
+ "leantune-msi",
+ "leantune-network",
  "leantune-profiles",
  "log",
  "serde",
@@ -1897,8 +1901,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "leantune-boost"
+version = "0.3.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "windows 0.61.3",
+]
+
+[[package]]
 name = "leantune-catalog"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "leantune-core",
@@ -1907,7 +1920,7 @@ dependencies = [
 
 [[package]]
 name = "leantune-cleanup"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "leantune-core",
@@ -1920,7 +1933,7 @@ dependencies = [
 
 [[package]]
 name = "leantune-core"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "log",
@@ -1933,7 +1946,7 @@ dependencies = [
 
 [[package]]
 name = "leantune-gpu"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "leantune-core",
@@ -1945,8 +1958,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "leantune-memory"
+version = "0.3.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "windows 0.61.3",
+]
+
+[[package]]
+name = "leantune-msi"
+version = "0.3.0"
+dependencies = [
+ "anyhow",
+ "leantune-core",
+ "serde",
+]
+
+[[package]]
+name = "leantune-network"
+version = "0.3.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "windows 0.61.3",
+]
+
+[[package]]
 name = "leantune-profiles"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "leantune-core",

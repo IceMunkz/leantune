@@ -333,6 +333,25 @@ pub struct DeviceInfo {
     pub name: Option<String>,
 }
 
+/// Readable text from a device's `FriendlyName` / `DeviceDesc`, which may be
+/// an indirect string: `@file.inf,%key%;Text` or, with arguments,
+/// `@file.inf,%key%;%1 USB %2 Controller;(AMD,3.10)`.
+pub fn device_text(raw: &str) -> String {
+    let parts: Vec<&str> = raw.split(';').collect();
+    if parts.len() < 2 || !parts[0].starts_with('@') {
+        return raw.trim().to_string();
+    }
+    let mut text = parts[1].to_string();
+    if let Some(args) = parts.get(2) {
+        let args: Vec<&str> = args.trim().trim_start_matches('(').trim_end_matches(')').split(',').collect();
+        // Highest number first so %1 doesn't eat the start of %10.
+        for (i, a) in args.iter().enumerate().rev() {
+            text = text.replace(&format!("%{}", i + 1), a.trim());
+        }
+    }
+    text.trim().to_string()
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CommandOutput {
     pub success: bool,

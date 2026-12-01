@@ -2,17 +2,22 @@
 //!
 //! Normal launch opens the window. `--background` starts with only the tray
 //! (and the game-profile watcher when background mode is on). See
-//! `lifecycle.rs` for how windows and exit work.
+//! `lifecycle.rs` for how windows and exit work. `--undo-all` and
+//! `--purge-standby` run once without a window (cli.rs).
 
 // No console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod autopilot;
 mod autostart;
+mod boost_rt;
 mod cli;
 mod commands;
 mod lifecycle;
 mod logger;
+mod memory_rt;
+mod msi_rt;
+mod network_rt;
 mod open_url;
 mod profiles_rt;
 mod respawn;
@@ -34,6 +39,12 @@ fn main() {
     // tray, no single-instance hand-off).
     if std::env::args().skip(1).any(|a| a == cli::UNDO_ALL_FLAG) {
         std::process::exit(cli::undo_all());
+    }
+    if std::env::args().skip(1).any(|a| a == cli::REGISTER_STARTUP_FLAG) {
+        std::process::exit(cli::register_startup());
+    }
+    if std::env::args().skip(1).any(|a| cli::PURGE_FLAGS.contains(&a.as_str())) {
+        std::process::exit(cli::purge_standby());
     }
     // A tray replacement (see respawn.rs) waits for the process it replaces,
     // so the single-instance plugin below doesn't hand off to the old one.
@@ -63,6 +74,9 @@ fn main() {
             lifecycle::create_tray(&handle)?;
             // Runs its first pass right away if one is due, on its own thread.
             autopilot::start(&handle);
+            memory_rt::start(&handle);
+            // A Boost cut short last time (Leantune killed mid-game) is put back.
+            std::thread::spawn(boost_rt::recover);
             if !background_launch {
                 lifecycle::show_main_window(&handle);
             }
@@ -94,6 +108,24 @@ fn main() {
             commands::autopilot_status,
             commands::autopilot_run_now,
             commands::autopilot_undo,
+            commands::memory_status,
+            commands::memory_purge_now,
+            commands::memory_measure_sleep,
+            commands::boost_scan,
+            commands::boost_status,
+            commands::boost_start,
+            commands::boost_stop,
+            commands::net_overview,
+            commands::net_ping_test,
+            commands::net_bufferbloat,
+            commands::net_dns_benchmark,
+            commands::net_dns_apply,
+            commands::net_dns_restore,
+            commands::net_flush_dns,
+            commands::memory_clean_now,
+            commands::msi_list,
+            commands::msi_set,
+            commands::msi_restore,
         ])
         .build(tauri::generate_context!())
         .expect("failed to start Leantune");

@@ -79,8 +79,8 @@
   function edit(p: GameProfile | null) {
     isNew = !p;
     draft = p
-      ? structuredClone($state.snapshot(p))
-      : { id: newId(), name: "", executables: [], tweak_ids: [], gpu: null, priority: null, enabled: true };
+      ? { ...structuredClone($state.snapshot(p)), boost: p.boost ?? false }
+      : { id: newId(), name: "", executables: [], tweak_ids: [], gpu: null, priority: null, enabled: true, boost: false };
     useGpu = !!draft.gpu;
     gpuDraft = draft.gpu ? { ...draft.gpu } : stockGpu();
     priority = draft.priority ?? "";
@@ -236,6 +236,8 @@
             <dd>{p.gpu ? gpuSummary(p.gpu) : "Unchanged"}</dd>
             <dt>Priority</dt>
             <dd>{p.priority ? PRIORITY_LABEL[p.priority] : "Unchanged"}</dd>
+            <dt>Boost</dt>
+            <dd>{p.boost ? "On while running" : "Off"}</dd>
           </dl>
         </li>
       {/each}
@@ -343,6 +345,14 @@
         {:else}
           <span class="muted small">No GPU on this PC supports overclocking through Leantune.</span>
         {/if}
+      </div>
+
+      <div class="field">
+        <span class="label">Boost</span>
+        <label class="check">
+          <input type="checkbox" bind:checked={draft.boost} />
+          <span>Turn on Boost while the game runs: close background apps and pause services it doesn't need, and bring them back when it exits. Choose what Boost closes on the Boost page.</span>
+        </label>
       </div>
 
       <div class="two">

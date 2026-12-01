@@ -32,8 +32,10 @@ pub fn show_main_window(app: &AppHandle) {
         let _ = w.set_focus();
         return;
     }
+    let on_top = app.state::<AppState>().settings().always_on_top;
     let built = WebviewWindowBuilder::new(app, MAIN_WINDOW, WebviewUrl::default())
         .title("Leantune")
+        .always_on_top(on_top)
         .inner_size(1120.0, 740.0)
         .min_inner_size(820.0, 560.0)
         .center()
@@ -55,8 +57,9 @@ pub fn show_main_window_later(app: &AppHandle) {
 
 pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open Leantune", true, None::<&str>)?;
+    let clean = MenuItem::with_id(app, "clean", "Clean memory now", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &clean, &quit])?;
 
     let mut builder = TrayIconBuilder::with_id("main")
         .tooltip("Leantune")
@@ -64,6 +67,15 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => show_main_window_later(app),
+            "clean" => {
+                let app = app.clone();
+                std::thread::spawn(move || {
+                    let st = app.state::<AppState>();
+                    if let Err(e) = crate::memory_rt::clean_now(&st) {
+                        log::warn!("tray clean: {e}");
+                    }
+                });
+            }
             "quit" => quit_app(app),
             _ => {}
         })
@@ -91,7 +103,8 @@ pub fn quit_app(app: &AppHandle) {
 }
 
 /// Called once from `RunEvent::Exit`: stop the watcher, undo active game
-/// profiles (tweaks and GPU), then clear the GPU crash guard.
+/// profiles (tweaks and GPU), drop the timer resolution request, then clear
+/// the GPU crash guard.
 pub fn shutdown(app: &AppHandle) {
     let st = app.state::<AppState>();
     if st.shut_down.swap(true, Ordering::SeqCst) {
@@ -102,5 +115,8 @@ pub fn shutdown(app: &AppHandle) {
         guarded("stop watcher", || w.stop());
     }
     crate::profiles_rt::deactivate_all(&st);
+    crate::boost_rt::end_all(&st);
+    crate::memory_rt::notify(&st);
+    leantune_memory::release_timer_resolution();
     guarded("gpu crash guard clear", leantune_gpu::crash_guard_clear);
 }

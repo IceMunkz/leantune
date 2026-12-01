@@ -207,6 +207,11 @@ pub async fn profiles_save(app: AppHandle, profile: GameProfile) -> Result<Vec<G
         }
         let list = st.with_profiles(|p| p.save(profile))?.map_err(err_string)?;
         profiles_rt::sync_profiles(app, &list);
+        if st.settings().network.game_qos {
+            if let Err(e) = crate::network_rt::sync_qos(st) {
+                log::warn!("game QoS: {e}");
+            }
+        }
         Ok(list)
     })
     .await
@@ -217,6 +222,11 @@ pub async fn profiles_delete(app: AppHandle, id: String) -> Result<Vec<GameProfi
     blocking(app, move |app, st| {
         let list = st.with_profiles(|p| p.delete(&id))?.map_err(err_string)?;
         profiles_rt::sync_profiles(app, &list);
+        if st.settings().network.game_qos {
+            if let Err(e) = crate::network_rt::sync_qos(st) {
+                log::warn!("game QoS: {e}");
+            }
+        }
         Ok(list)
     })
     .await
@@ -258,6 +268,156 @@ pub async fn autopilot_undo(app: AppHandle, remove_startup: bool) -> Result<Oper
     blocking(app, move |app, st| crate::autopilot::undo(app, st, remove_startup)).await
 }
 
+// ---- memory ----------------------------------------------------------------
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn memory_status(app: AppHandle) -> Result<crate::memory_rt::MemoryStatus, String> {
+    blocking(app, |_, st| Ok(crate::memory_rt::status(st))).await
+}
+
+/// Empty the standby list now, ignoring the limits and exclusions.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn memory_purge_now(app: AppHandle) -> Result<crate::memory_rt::PurgeResult, String> {
+    blocking(app, |_, st| crate::memory_rt::purge_now(st)).await
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SleepCheck {
+    pub sleep: Option<leantune_memory::SleepMeasurement>,
+    pub timer: Option<leantune_memory::TimerResolution>,
+}
+
+/// Time 100 calls to `Sleep(1)` (takes about 0.1 to 1.6 s).
+#[tauri::command(rename_all = "snake_case")]
+pub async fn memory_measure_sleep(app: AppHandle) -> Result<SleepCheck, String> {
+    blocking(app, |_, _| {
+        Ok(SleepCheck {
+            sleep: leantune_memory::measure_sleep(100),
+            timer: leantune_memory::timer_resolution().ok(),
+        })
+    })
+    .await
+}
+
+/// Run the memory cleaner now with the configured areas.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn memory_clean_now(app: AppHandle) -> Result<leantune_memory::CleanReport, String> {
+    blocking(app, |_, st| crate::memory_rt::clean_now(st)).await
+}
+
+// ---- MSI mode --------------------------------------------------------------
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn msi_list(app: AppHandle) -> Result<crate::msi_rt::MsiOverview, String> {
+    blocking(app, |_, _| Ok(crate::msi_rt::overview())).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn msi_set(
+    app: AppHandle,
+    instance_id: String,
+    msi: Option<bool>,
+    priority: Option<leantune_msi::Priority>,
+) -> Result<crate::msi_rt::MsiOverview, String> {
+    blocking(app, move |_, _| crate::msi_rt::set(&instance_id, msi, priority)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn msi_restore(app: AppHandle) -> Result<Vec<String>, String> {
+    blocking(app, |_, _| crate::msi_rt::restore_all()).await
+}
+
+// ---- boost -----------------------------------------------------------------
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn boost_scan(app: AppHandle) -> Result<crate::boost_rt::BoostScan, String> {
+    blocking(app, |_, st| Ok(crate::boost_rt::scan(st))).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn boost_status(app: AppHandle) -> Result<crate::boost_rt::BoostStatus, String> {
+    blocking(app, |_, st| Ok(crate::boost_rt::status(st))).await
+}
+
+/// Turn Boost on by hand. It stays on until `boost_stop`.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn boost_start(app: AppHandle) -> Result<crate::boost_rt::BoostStatus, String> {
+    blocking(app, |app, st| Ok(crate::boost_rt::start(Some(app), st, crate::boost_rt::MANUAL))).await
+}
+
+/// End the manual Boost. If a running game's profile also holds it, it stays
+/// on until that game exits (`ended` is false).
+#[tauri::command(rename_all = "snake_case")]
+pub async fn boost_stop(app: AppHandle) -> Result<crate::boost_rt::RestoreReport, String> {
+    blocking(app, |app, st| Ok(crate::boost_rt::end(Some(app), st, crate::boost_rt::MANUAL))).await
+}
+
+// ---- network ---------------------------------------------------------------
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn net_overview(app: AppHandle) -> Result<crate::network_rt::NetOverview, String> {
+    blocking(app, |_, _| Ok(crate::network_rt::overview())).await
+}
+
+/// Ping the router, the DNS server and two internet hosts (about 3 s).
+#[tauri::command(rename_all = "snake_case")]
+pub async fn net_ping_test(app: AppHandle) -> Result<Vec<leantune_network::PingStats>, String> {
+    blocking(app, |_, _| {
+        let adapters = leantune_network::adapters().map_err(err_string)?;
+        let mut targets: Vec<(String, std::net::Ipv4Addr)> = Vec::new();
+        let first = |f: fn(&leantune_network::Adapter) -> &Vec<String>| {
+            adapters.iter().flat_map(|a| f(a).iter()).find_map(|s| s.parse::<std::net::Ipv4Addr>().ok())
+        };
+        if let Some(gw) = first(|a| &a.gateways) {
+            targets.push((format!("Your router ({gw})"), gw));
+        }
+        if let Some(dns) = first(|a| &a.dns_servers) {
+            if !targets.iter().any(|(_, ip)| *ip == dns) {
+                targets.push((format!("Your DNS server ({dns})"), dns));
+            }
+        }
+        for (name, ip) in leantune_network::INTERNET_HOSTS {
+            targets.push((name.to_string(), *ip));
+        }
+        Ok(leantune_network::ping_many(&targets, 30, std::time::Duration::from_millis(100)))
+    })
+    .await
+}
+
+/// About 22 s; downloads and uploads test data from speed.cloudflare.com.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn net_bufferbloat(app: AppHandle) -> Result<leantune_network::BloatResult, String> {
+    blocking(app, |_, _| leantune_network::bufferbloat().map_err(err_string)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn net_dns_benchmark(app: AppHandle) -> Result<Vec<leantune_network::DnsResult>, String> {
+    blocking(app, |_, _| {
+        let current: Vec<String> = leantune_network::adapters()
+            .map_err(err_string)?
+            .into_iter()
+            .flat_map(|a| a.dns_servers)
+            .collect();
+        Ok(leantune_network::dns_benchmark(&current))
+    })
+    .await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn net_dns_apply(app: AppHandle, provider: String) -> Result<Vec<String>, String> {
+    blocking(app, move |_, _| crate::network_rt::apply_dns(&provider)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn net_dns_restore(app: AppHandle) -> Result<Vec<String>, String> {
+    blocking(app, |_, _| crate::network_rt::restore_dns()).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn net_flush_dns(app: AppHandle) -> Result<(), String> {
+    blocking(app, |_, _| leantune_network::flush_dns().map_err(err_string)).await
+}
+
 // ---- settings --------------------------------------------------------------
 
 #[tauri::command(rename_all = "snake_case")]
@@ -278,6 +438,19 @@ pub async fn set_settings(app: AppHandle, settings: AppSettings) -> Result<AppSe
         effective.restore_point_before_apply = settings.restore_point_before_apply;
         let autopilot_turned_on = settings.autopilot && !old.autopilot;
         effective.autopilot = settings.autopilot;
+        effective.memory = settings.memory.sanitized();
+        effective.boost = settings.boost.sanitized();
+        let qos_changed = settings.network.game_qos != old.network.game_qos;
+        effective.network = settings.network.clone();
+
+        if settings.always_on_top != old.always_on_top {
+            effective.always_on_top = settings.always_on_top;
+            if let Some(w) = app.get_webview_window(crate::lifecycle::MAIN_WINDOW) {
+                if let Err(e) = w.set_always_on_top(settings.always_on_top) {
+                    errors.push(format!("Always on top: {e}"));
+                }
+            }
+        }
 
         if settings.start_with_windows != old.start_with_windows {
             match autostart::set_enabled(settings.start_with_windows) {
@@ -302,6 +475,14 @@ pub async fn set_settings(app: AppHandle, settings: AppSettings) -> Result<AppSe
             errors.push(format!("could not save settings: {e:#}"));
         }
         *lock(&st.settings) = effective.clone();
+        if effective.memory != old.memory {
+            crate::memory_rt::notify(st);
+        }
+        if qos_changed {
+            if let Err(e) = crate::network_rt::sync_qos(st) {
+                errors.push(format!("Game QoS: {e}"));
+            }
+        }
         if autopilot_turned_on {
             crate::autopilot::run_now(app);
         }

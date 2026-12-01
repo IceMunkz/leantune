@@ -1,5 +1,73 @@
 # Changelog
 
+## 0.3.0 (2026-12-01)
+
+### Features
+
+- **Memory cleaner** on the Memory & timer page: frees app working sets,
+  the system file cache, the modified list, the low-priority or whole
+  standby list, combines identical pages and flushes the registry cache.
+  Light / Normal / Deep presets, auto clean at a RAM-use % (at most every
+  2 minutes) or on a schedule, RAM use in the tray tooltip, and *Clean
+  memory now* in the tray menu.
+- **Interrupts (MSI mode)** page: lists graphics, network, USB, audio and
+  storage devices with the interrupt mode actually in use; switch MSI and
+  set interrupt priority per device, restore with one click (also on
+  uninstall). Storage controllers are locked.
+
+### Fixes
+
+- Device names written as templates (e.g. USB controllers) now show their
+  real name instead of "(AMD,3.10,1.20)".
+
+## 0.2.1 (2026-12-01)
+
+### Fixes
+
+- *Start with Windows* now follows the app: if the startup task points at
+  another copy of Leantune (an older folder, a portable copy), it's updated
+  to the running one. The installer also points it at the installed copy.
+- Installing or upgrading closes any running Leantune first, wherever it
+  was started from, so the new version takes over cleanly.
+- Silent installs (`/S`) start Leantune in the tray straight away, without
+  a second administrator prompt.
+
+## 0.2.0 (2026-12-01)
+
+### Features
+
+- **Memory & timer** page:
+  - Standby list cleaner: empties the standby list when it is at least X MB
+    and free memory is below Y MB, checked every 250 ms to 60 s, never while
+    an excluded process runs, plus *Empty standby list now*.
+  - Timer resolution: holds a chosen resolution (0.5 to 15.625 ms) while
+    Leantune runs, shows the current system timer, points to the Windows 11
+    global-requests tweak, and measures `Sleep(1)` accuracy.
+  - Live memory breakdown: in use, modified, standby, free.
+  - Both are off by default and not part of Autopilot.
+- **Boost** page: closes background apps and pauses services a game doesn't
+  need, and brings them back afterwards. By hand or per game profile
+  (*Turn on Boost while the game runs*). Choices are remembered; protected
+  categories are never touched; an interrupted Boost is undone on the next
+  start.
+- **Network** page: connection test (router / DNS / internet latency,
+  jitter, loss), bufferbloat test with a grade, DNS benchmark with
+  one-click switching and restore, DSCP 46 QoS for game profile games, and
+  the network tweaks in one place. The uninstaller restores DNS and removes
+  the QoS policies.
+- The mouse polling-rate step now says 1000 Hz and warns against going
+  higher, which breaks or stutters some games.
+- `--purge-standby` (alias `-purge`): empty the standby list once and exit.
+- Settings: *Keep the window on top*.
+
+### Notes
+
+- Memory & timer, Boost, DNS switching and game QoS are all off until you
+  use them. Every change they make is put back when you turn them off, when
+  Boost ends, or when you uninstall.
+- Boost and DNS switching are new. If something isn't put back the way it
+  was, please open an issue with the log.
+
 ## 0.1.0 (2026-11-30)
 
 First release.

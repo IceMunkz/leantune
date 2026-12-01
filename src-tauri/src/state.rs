@@ -46,6 +46,8 @@ pub struct ActiveProfile {
     pub changed_ids: Vec<String>,
     /// GPU index and the settings it had before the profile's GPU settings.
     pub gpu_restore: Option<(u32, GpuSettings)>,
+    /// This profile holds Boost on.
+    pub boosted: bool,
 }
 
 pub struct AppState {
@@ -67,6 +69,8 @@ pub struct AppState {
     /// only swapped for a fresh tray process when this is zero.
     pub in_flight: AtomicUsize,
     pub autopilot: crate::autopilot::Autopilot,
+    pub memory: crate::memory_rt::MemoryRt,
+    pub boost: crate::boost_rt::BoostRt,
 }
 
 impl AppState {
@@ -160,6 +164,8 @@ pub fn init() -> (AppState, Receiver<ProfileEvent>) {
         shut_down: AtomicBool::new(false),
         in_flight: AtomicUsize::new(0),
         autopilot: crate::autopilot::Autopilot::load(dir.join("autopilot.json")),
+        memory: Default::default(),
+        boost: Default::default(),
     };
     (state, events_rx)
 }

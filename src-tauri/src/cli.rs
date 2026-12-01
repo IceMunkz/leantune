@@ -1,13 +1,59 @@
 //! Command-line modes that run without the window, tray or single-instance
-//! lock. Used by the uninstaller.
+//! lock.
 //!
-//! `leantune-app --undo-all`: revert every change in the backup journal
-//! (newest first) and remove the Start with Windows task. With
+//! `leantune-app --register-startup`: point the Start with Windows task at
+//! this exe (used by the installer).
+//!
+//! `leantune-app --purge-standby` (or `-purge`): empty the standby list once
+//! and exit, e.g. from a script or a shortcut.
+//!
+//! `leantune-app --undo-all`: restore DNS and MSI settings, remove game QoS
+//! policies, revert
+//! every change in the backup journal (newest first) and remove the Start with Windows task. With
 //! `LEANTUNE_DRY_RUN=1` it only lists what it would undo.
 
 use leantune_core::{data_dir, Engine, WindowsSystem};
 
 pub const UNDO_ALL_FLAG: &str = "--undo-all";
+pub const PURGE_FLAGS: &[&str] = &["--purge-standby", "-purge"];
+pub const REGISTER_STARTUP_FLAG: &str = "--register-startup";
+
+/// Installer: point the Start with Windows task at this exe, if that setting
+/// is on. Exit code 0 = done or nothing to do, 1 = failed.
+pub fn register_startup() -> i32 {
+    let settings = crate::settings::AppSettings::load(&crate::settings::settings_path());
+    if !settings.start_with_windows || crate::autopilot::dry_run() {
+        return 0;
+    }
+    match crate::autostart::set_enabled(true) {
+        Ok(()) => {
+            log::info!("register-startup: Start with Windows now runs this copy");
+            0
+        }
+        Err(e) => {
+            log::error!("register-startup: {e:#}");
+            1
+        }
+    }
+}
+
+/// Exit code: 0 = emptied (or dry run), 1 = failed.
+pub fn purge_standby() -> i32 {
+    if crate::autopilot::dry_run() {
+        log::info!("purge (dry run): would empty the standby list");
+        return 0;
+    }
+    match leantune_memory::purge_standby() {
+        Ok(()) => {
+            log::info!("purge: emptied the standby list");
+            0
+        }
+        Err(e) => {
+            log::error!("purge: {e:#}");
+            1
+        }
+    }
+}
 
 /// Exit code: 0 = everything undone (or nothing to undo), 1 = something failed.
 pub fn undo_all() -> i32 {
@@ -29,9 +75,13 @@ pub fn undo_all() -> i32 {
     let ids: Vec<String> = engine.history().into_iter().map(|h| h.tweak_id).collect();
     if crate::autopilot::dry_run() {
         log::info!("undo-all (dry run): would undo {} change(s): {}", ids.len(), ids.join(", "));
+        crate::network_rt::undo_all();
+        crate::msi_rt::undo_all();
         return 0;
     }
 
+    crate::network_rt::undo_all();
+    crate::msi_rt::undo_all();
     let report = engine.revert_all();
     log::info!("undo-all: undid {}, failed {}", report.succeeded.len(), report.failed.len());
     for f in &report.failed {

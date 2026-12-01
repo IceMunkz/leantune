@@ -46,6 +46,9 @@ pub struct GameProfile {
     pub priority: Option<Priority>,
     #[serde(default = "default_true")]
     pub enabled: bool,
+    /// Turn Boost on while the game runs (close background apps, pause services).
+    #[serde(default)]
+    pub boost: bool,
 }
 
 /// Profiles persisted as JSON (normally `data_dir()/profiles.json`).

@@ -1,0 +1,19 @@
+[package]
+name = "leantune-network"
+description = "Network checks and fixes: adapters, latency/jitter/loss, bufferbloat, DNS benchmark and switching, game QoS."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+anyhow.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Networking_WinSock",
+    "Win32_Networking_WinHttp",
+] }

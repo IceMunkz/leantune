@@ -6,10 +6,14 @@
   import Toasts from "./lib/components/Toasts.svelte";
   import { manualDoneCount } from "./lib/manual.svelte";
   import { app, go, isManual, loadAll, nav, setView, toast, view, type Page } from "./lib/state.svelte";
+  import Boost from "./pages/Boost.svelte";
   import Cleanup from "./pages/Cleanup.svelte";
   import Gpu from "./pages/Gpu.svelte";
   import History from "./pages/History.svelte";
   import Manual from "./pages/Manual.svelte";
+  import Memory from "./pages/Memory.svelte";
+  import Msi from "./pages/Msi.svelte";
+  import Network from "./pages/Network.svelte";
   import Overview from "./pages/Overview.svelte";
   import Profiles from "./pages/Profiles.svelte";
   import Settings from "./pages/Settings.svelte";
@@ -21,6 +25,10 @@
     { page: "tweaks", label: "Tweaks", icon: "tweaks" },
     { page: "manual", label: "Manual steps", icon: "manual" },
     { page: "cleanup", label: "Cleanup", icon: "cleanup" },
+    { page: "memory", label: "Memory & timer", icon: "memory" },
+    { page: "boost", label: "Boost", icon: "boost" },
+    { page: "network", label: "Network", icon: "network" },
+    { page: "msi", label: "Interrupts (MSI)", icon: "msi" },
     { page: "profiles", label: "Game profiles", icon: "profiles" },
     { page: "gpu", label: "GPU", icon: "gpu" },
     { page: "history", label: "History", icon: "history" },
@@ -147,6 +155,14 @@
       <Manual />
     {:else if nav.page === "cleanup"}
       <Cleanup />
+    {:else if nav.page === "msi"}
+      <Msi />
+    {:else if nav.page === "network"}
+      <Network />
+    {:else if nav.page === "boost"}
+      <Boost />
+    {:else if nav.page === "memory"}
+      <Memory />
     {:else if nav.page === "profiles"}
       <Profiles />
     {:else if nav.page === "gpu"}

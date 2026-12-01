@@ -43,6 +43,10 @@ freely; change or remove existing ones only together with every caller.
 | `crates/catalog/src`, `build.rs` | catalog loader, validation, Autopilot selection |
 | `crates/cleanup`, `crates/profiles` | cleanup targets; game profiles and the process watcher |
 | `crates/gpu` | GPU detection, telemetry, guarded overclocking |
+| `crates/memory` | standby list stats and purge, system timer resolution, `Sleep(1)` measurement |
+| `crates/boost` | Boost: group processes into apps, protection rules, close/relaunch apps, stop/start services |
+| `crates/msi` | per-device MSI (`MSISupported`) and `DevicePriority`, current mode from allocated IRQs, apply/restore |
+| `crates/network` | adapters, ICMP ping stats, bufferbloat (WinHTTP load), DNS benchmark, per-interface DNS, NetQos policies |
 | `src-tauri` | Tauri v2 app: tray, lifecycle, commands, Autopilot |
 | `src`, `index.html`, `vite.config.ts`, `package.json` | Svelte 5 + Vite + TS frontend |
 
@@ -300,6 +304,24 @@ All JSON field names are snake_case; argument names too. Types are in
 | `autopilot_status` | — | `AutopilotStatus` |
 | `autopilot_run_now` | — | `null` (starts a full pass; progress arrives as `autopilot-updated`) |
 | `autopilot_undo` | `remove_startup: boolean` | `OperationReport` (reverts Autopilot's tweaks, turns it off) |
+| `memory_status` | — | `MemoryStatus` (memory lists, timer resolution, cleaner counters) |
+| `memory_purge_now` | — | `PurgeResult` (empties the standby list, ignoring limits and exclusions) |
+| `memory_measure_sleep` | — | `SleepCheck` (times 100 `Sleep(1)` calls) |
+| `boost_scan` | — | `BoostScan` (apps and services with protection and your choices) |
+| `boost_status` | — | `BoostStatus` |
+| `boost_start` | — | `BoostStatus` (manual Boost; stays on until `boost_stop`) |
+| `boost_stop` | — | `BoostRestore` (`ended` false while a game profile still holds it) |
+| `memory_clean_now` | — | `CleanReport` (configured areas) |
+| `msi_list` | — | `MsiOverview` |
+| `msi_set` | `instance_id: string, msi: boolean \| null, priority: MsiPriority \| null` | `MsiOverview` |
+| `msi_restore` | — | `string[]` |
+| `net_overview` | — | `NetOverview` (adapters, providers, DNS Leantune changed, QoS policies) |
+| `net_ping_test` | — | `PingStats[]` (router, DNS server, 1.1.1.1, 8.8.8.8; 30 pings each) |
+| `net_bufferbloat` | — | `BloatResult` (about 22 s, uses speed.cloudflare.com) |
+| `net_dns_benchmark` | — | `DnsResult[]` (current DNS and each provider, fastest first) |
+| `net_dns_apply` | `provider: string` | `string[]` (adapter names changed; original saved first) |
+| `net_dns_restore` | — | `string[]` |
+| `net_flush_dns` | — | `null` |
 
 Defined in the shell crate:
 
@@ -314,6 +336,8 @@ type AppSettings = {
   start_with_windows: boolean;
   restore_point_before_apply: boolean;
   autopilot: boolean;
+  always_on_top: boolean;        // default false
+  memory: MemorySettings;        // all off by default; see src/lib/types.ts
 };
 type AutopilotStatus = {         // see src/lib/types.ts for field docs
   enabled: boolean; dry_run: boolean; running: boolean;
@@ -325,6 +349,86 @@ type AutopilotStatus = {         // see src/lib/types.ts for field docs
 
 Events (shell → ui): `profile-activated` `{ profile_id, name }`,
 `profile-deactivated` `{ profile_id }`, `autopilot-updated` `AutopilotStatus`.
+
+## Memory & timer (`src-tauri/src/memory_rt.rs`, `crates/memory`)
+
+- One thread in the shell. With the cleaner on it checks every `poll_ms`
+  (250 ms to 60 s) and empties the standby list only when the standby list
+  is at least `standby_min_mb` AND free memory is below `free_below_mb`, at
+  most once every 5 s, and never while a process in `exclusions` runs (the
+  process list is read only when a purge is due). With the cleaner off it
+  sleeps until the settings change.
+- The timer request (`timer_100ns`, 0.5 to 15.625 ms) is held by the Leantune
+  process and released when the setting is turned off or the process exits.
+  The process opts out of Windows 11's timer-resolution throttling for
+  windowless processes. On Windows 11 the request only reaches other
+  programs with `cpu.global_timer_resolution_requests` applied; the page says
+  so and links to it.
+- Both are off by default and not part of Autopilot: the cleaner's benefit is
+  disputed on current Windows, and a finer timer costs power.
+- They run in whichever process is alive, so they need background mode to
+  keep working after the window closes. The tray handoff (respawn.rs)
+  releases the timer in the old process and requests it again in the new one.
+- `leantune-app --purge-standby` (alias `-purge`) empties the standby list
+  once and exits. `LEANTUNE_DRY_RUN=1` makes all of it log only.
+
+## Boost (`src-tauri/src/boost_rt.rs`, `crates/boost`)
+
+- Apps are process trees in the user's session, rooted below Explorer (and
+  other Windows processes, which are never apps). A launcher's children
+  (games started from Steam, say) belong to the launcher, so they inherit its
+  protection.
+- Never touched: Windows components, launchers, voice chat, overlays and
+  monitoring, anti-cheat, GPU and audio drivers, peripheral and hardware
+  control software, network/VPN, security, console programs (PE subsystem
+  CUI) and other command-line or developer tools, game profiles' games,
+  Leantune, elevated processes, and processes Leantune can't inspect. Same
+  idea for services (audio, network, Bluetooth, anti-cheat, Xbox, drivers,
+  security, core Windows) plus anything that doesn't accept stop.
+- Default picks: background apps (no visible window) not on the
+  usually-kept list (music, macros, screen tools, password managers, remote
+  desktop), and the recommended services. `settings.boost.apps` /
+  `.services` override per app key / service base name.
+- Windowed apps get WM_CLOSE (8 s, may refuse); background apps are
+  terminated. Their command line is captured first and they are restarted
+  with Explorer's token (not elevated). Packaged apps aren't restarted.
+- Holders: `manual` and game profile ids with `boost: true`; it ends when
+  the last holder ends. Respawn is blocked while it's on. The session is
+  written after every step to `boost-session.json`; on startup a leftover
+  session is restored unless Windows restarted since.
+
+## Memory cleaner and MSI
+
+- Memory cleaner (`leantune_memory::clean`): NtSetSystemInformation memory
+  list commands (empty working sets, flush modified, purge standby / low
+  priority), `SetSystemFileCacheSize(-1, -1)`, page combining (class 130)
+  and registry reconciliation (class 155). Auto clean in the memory thread
+  (2 s poll) by RAM-use % or interval, at most every 2 minutes; optional
+  tray tooltip; tray menu item "Clean memory now".
+- MSI (`crates/msi`, `msi_rt.rs`): devices from `SystemOps::devices` for
+  display, net, usb, audio, storage. Mode from Configuration Manager
+  allocated IRQs (negative = MSI). Writes `MSISupported` and
+  `DevicePriority` under `Device Parameters\Interrupt Management`; storage
+  is refused. Originals (and keys Leantune created) go to
+  `msi-backup.json`; restore and `--undo-all` put them back.
+
+## Network (`src-tauri/src/network_rt.rs`, `crates/network`)
+
+- Tests are read-only. The bufferbloat test saturates the line for ~20 s
+  (4 download, then 4 upload streams to speed.cloudflare.com) while pinging
+  1.1.1.1 every 100 ms; the grade comes from the largest median increase.
+- DNS benchmark: 10 popular names (cached at the resolver) and 5 random
+  `*.wikipedia.org` names (never cached) per server, over plain UDP.
+- DNS switching uses `SetInterfaceDnsSettings` on every connected adapter
+  (IPv6 too where the adapter has a global IPv6 address). The original
+  (manual servers or "" for automatic) is saved to `network-backup.json`
+  before the first change; restore, and `--undo-all`, put it back.
+- Game QoS (`settings.network.game_qos`): one `New-NetQosPolicy` per enabled
+  game profile executable (DSCP 46, all network profiles, name prefix
+  "Leantune "), resynced when profiles change. It also applies the catalog
+  tweak `network.qos_ignore_nla` through the engine and reverts it when QoS
+  is turned off, if Leantune applied it. Exe names are validated before
+  they go into the PowerShell command.
 
 ## Autopilot (`src-tauri/src/autopilot.rs`)
 
@@ -394,6 +498,16 @@ build in dry-run mode.
      category; checked state kept in `localStorage`.
   4. **Cleanup**: scan → targets with sizes → select → confirm (mention
      permanent ones) → clean → freed space.
+  4b. **Memory & timer**: live memory breakdown (polled every 1 s while the
+     page is visible), standby cleaner settings and exclusions, "Empty
+     standby list now", timer resolution with presets, the current system
+     timer, the global-requests tweak status, and "Measure sleep accuracy".
+  4c. **Boost**: Start/End, what it did, the apps and services it would close
+     (with your choices) and what it never touches, the standby-purge option.
+  4d. **Network**: adapters, connection test, bufferbloat test, DNS
+     benchmark / switch / restore / flush, game QoS toggle, network tweaks.
+  4e. **Interrupts (MSI)**: device table (mode now, MSI toggle with confirm,
+     priority), restart banner, restore.
   5. **Game profiles**: list, create/edit (name, exes — pick from running
      processes or type, tweaks to apply while running, GPU settings,
      priority, enabled). Shows a note that profiles need background mode,
@@ -403,7 +517,7 @@ build in dry-run mode.
      `limits`, Apply / Reset, and a clear warning text about instability.
      If `oc_supported` is false, show `unsupported_reason`.
   7. **History**: applied tweaks with time, Undo per item, "Undo everything".
-  8. **Settings & about**: AppSettings toggles, credits for every guide (from
+  8. **Settings & about**: AppSettings toggles (including always on top), credits for every guide (from
      `catalog.guides`), license, "Leantune is not affiliated with any
      commercial tuning app".
 - Toasts for operation results; show `failed` entries and `reboot_required`.
