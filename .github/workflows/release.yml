@@ -1,0 +1,52 @@
+name: Release
+
+# Push a tag like v0.1.0 to build the installer and create a draft release.
+# Review the draft on GitHub, then publish it.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Tests
+        run: |
+          pnpm build
+          cargo test --workspace
+
+      - name: Build the installer and draft the release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "Leantune ${{ github.ref_name }}"
+          releaseBody: |
+            See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CHANGELOG.md) for what's in this release.
+
+            **Install:** download `Leantune_*_x64-setup.exe` and run it. Windows asks for administrator approval once. The installer isn't code-signed yet, so SmartScreen may show "Windows protected your PC": choose *More info* → *Run anyway*.
+
+            **Uninstall:** from Windows Settings → Apps. The uninstaller offers to undo every change Leantune made.
+          releaseDraft: true
+          prerelease: false
