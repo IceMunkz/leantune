@@ -420,7 +420,7 @@
           <li><b>Backs up first.</b> It writes down how each setting was before changing it, and shows you the before and after.</li>
           <li><b>Rolls back on failure.</b> If one step of a tweak fails, it undoes the steps it already made.</li>
           <li><b>Leaves the important things alone.</b> Optimize never removes your apps or files and never lowers your PC's security.</li>
-          <li><b>Doesn't spy on you.</b> It only goes online when you run a test on the Network page.</li>
+          <li><b>Doesn't spy on you.</b> It only goes online when you ask: a test on the Network page, or New PC setup looking up drivers and installing the apps you tick.</li>
           <li><b>Easy to remove.</b> The uninstaller offers to put back every setting it changed.</li>
         </ul>
         <p class="note">A few tools undo in their own way: DNS and interrupt settings have a Restore button on their own page, Boost undoes itself when it ends, and cleaned-up junk files don't come back (Windows doesn't need them).</p>
@@ -507,6 +507,25 @@
   </div>
 </section>
 
+<section class="alt" id="code-signing">
+  <div class="wrap center">
+    <div class="eyebrow">Code signing policy</div>
+    <h2>Honest about what's signed</h2>
+    <p class="sub" style="margin-left:auto;margin-right:auto">The installer isn't code-signed yet, so Windows shows a "Windows protected your PC" warning the first time. We're applying to SignPath Foundation for free open-source code signing. Until then, check your download's fingerprint against the SHA-256 in the release notes before running it.</p>
+    <div class="faq" style="text-align:left">
+      <details>
+        <summary>The full policy</summary>
+        <div class="ans">
+          <p><b>Team roles:</b> Leantune is maintained by its listed GitHub maintainer, who acts as author, reviewer and approver of every release and signing request.</p>
+          <p><b>Privacy:</b> this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Leantune only goes online when you ask it to: a test on the Network page, or the New PC setup page, which looks up drivers and installs the apps you tick.</p>
+          <p><b>Build integrity:</b> releases after 0.5.0 are built from the public source by GitHub Actions with build provenance attested, so each binary can be traced back to the commit it was built from.</p>
+          <p>Once code signing is active, this will read: <i>Free code signing provided by <a href="https://about.signpath.io">SignPath.io</a>, certificate by <a href="https://signpath.org">SignPath Foundation</a>.</i></p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
 <div class="final">
   <div class="wrap">
     <img src="images/logo.svg" width="64" height="64" alt="" style="margin:0 auto 18px">
@@ -526,6 +545,7 @@
       <a href="https://github.com/IceMunkz/leantune">Source code</a>
       <a href="https://github.com/IceMunkz/leantune/releases">Releases</a>
       <a href="https://github.com/IceMunkz/leantune/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="#code-signing">Code signing policy</a>
       <a href="https://github.com/IceMunkz/leantune/issues">Report a problem</a>
     </div>
   </div>
