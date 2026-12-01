@@ -152,6 +152,13 @@
             {formatRelative(s.started_at)}. {plural(s.closed_apps.length, "app")} closed, {plural(s.stopped_services.length, "service")} paused,
             about {formatBytes(s.freed_bytes)} freed.
           </div>
+          {#if s.power_plan || s.timer || s.throttled.length}
+            <ul class="plain small live-extras">
+              {#if s.power_plan}<li><Icon name="power" size={13} /> {s.power_plan} power plan</li>{/if}
+              {#if s.timer}<li><Icon name="clock" size={13} /> 0.5 ms timer resolution</li>{/if}
+              {#if s.throttled.length}<li><Icon name="leaf" size={13} /> Efficiency mode for {[...new Set(s.throttled.map((t) => t.name))].join(", ")}</li>{/if}
+            </ul>
+          {/if}
           {#if s.closed_apps.length || s.stopped_services.length}
             <div class="small muted">
               {[...s.closed_apps.map((a) => a.name), ...s.stopped_services].join(", ")}
@@ -190,9 +197,28 @@
           It helps most on PCs with 8-16 GB of RAM or few CPU cores. With plenty of RAM, closing apps mostly frees memory Windows wasn't
           short of.
         </li>
+        <li>The extras below take effect straight away, with no restart, and are undone the moment Boost ends.</li>
       </ul>
       {#if b}
         <div class="opts">
+          <Toggle
+            checked={b.power_plan}
+            label="Switch to the best performance power plan"
+            description="Uses Ultimate Performance (or High performance) while Boost is on, then switches back. Skipped on laptops, where it drains the battery."
+            onchange={(v) => b && saveSettings({ boost: { ...b, power_plan: v } })}
+          />
+          <Toggle
+            checked={b.timer}
+            label="Use a 0.5 ms timer resolution"
+            description="Lets games that sleep between frames wake on time, for steadier frame pacing. Uses slightly more power; released when Boost ends."
+            onchange={(v) => b && saveSettings({ boost: { ...b, timer: v } })}
+          />
+          <Toggle
+            checked={b.efficiency_mode}
+            label="Put background apps into efficiency mode"
+            description="Background apps Boost keeps running (cloud sync, updaters) get Windows' efficiency mode and a lower priority, so they don't compete with the game. Never games, launchers, voice chat or apps with a window."
+            onchange={(v) => b && saveSettings({ boost: { ...b, efficiency_mode: v } })}
+          />
           <Toggle
             checked={b.purge_standby}
             label="Also empty the standby list when Boost starts"
@@ -333,6 +359,11 @@
     gap: 10px;
     padding-top: 12px;
     border-top: 1px solid var(--border);
+  }
+  .live-extras li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
   .path {
     max-width: 52ch;

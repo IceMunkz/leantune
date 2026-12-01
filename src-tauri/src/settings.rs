@@ -30,6 +30,14 @@ pub struct AppSettings {
     /// Keep the window above other windows.
     #[serde(default)]
     pub always_on_top: bool,
+    /// Turn on experimental features: GPU overclocking (the GPU page and game
+    /// profiles). Off by default; with it off, no clock or power change is
+    /// ever applied.
+    #[serde(default)]
+    pub experimental: bool,
+    /// The Simple view's level. Autopilot keeps "safer" to safe-risk tweaks.
+    #[serde(default)]
+    pub simple_level: SimpleLevel,
     /// Standby list cleaner and timer resolution (memory_rt.rs).
     #[serde(default)]
     pub memory: MemorySettings,
@@ -38,6 +46,20 @@ pub struct AppSettings {
     pub boost: BoostSettings,
     #[serde(default)]
     pub network: NetworkSettings,
+}
+
+/// How far the Simple view's one click goes.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SimpleLevel {
+    /// Only safe-risk recommended tweaks.
+    Safer,
+    /// The recommended preset.
+    #[default]
+    Balanced,
+    /// Recommended plus the `max_preset` performance tweaks (applied once by
+    /// the click; Autopilot maintains only the recommended ones).
+    Max,
 }
 
 /// Network page settings (network_rt.rs).
@@ -56,6 +78,8 @@ impl Default for AppSettings {
             restore_point_before_apply: true,
             autopilot: true,
             always_on_top: false,
+            experimental: false,
+            simple_level: SimpleLevel::default(),
             memory: MemorySettings::default(),
             boost: BoostSettings::default(),
             network: NetworkSettings::default(),
@@ -74,6 +98,14 @@ pub struct BoostSettings {
     pub services: std::collections::BTreeMap<String, bool>,
     /// Also empty the standby list when Boost starts.
     pub purge_standby: bool,
+    /// Switch to the Ultimate or High performance power plan while Boost is
+    /// on (if Windows has one; never on a PC with a battery).
+    pub power_plan: bool,
+    /// Hold a 0.5 ms timer resolution while Boost is on.
+    pub timer: bool,
+    /// Put background apps Boost keeps running into efficiency mode
+    /// (EcoQoS, below-normal priority) while Boost is on.
+    pub efficiency_mode: bool,
 }
 
 impl Default for BoostSettings {
@@ -82,6 +114,9 @@ impl Default for BoostSettings {
             apps: Default::default(),
             services: Default::default(),
             purge_standby: true,
+            power_plan: true,
+            timer: true,
+            efficiency_mode: true,
         }
     }
 }
@@ -95,11 +130,7 @@ impl BoostSettings {
                 .filter(|(k, _)| !k.is_empty())
                 .collect()
         };
-        BoostSettings {
-            apps: lower(self.apps),
-            services: lower(self.services),
-            purge_standby: self.purge_standby,
-        }
+        BoostSettings { apps: lower(self.apps), services: lower(self.services), ..self }
     }
 }
 
@@ -232,6 +263,7 @@ mod tests {
         assert!(!s.start_with_windows);
         assert_eq!(s.memory, MemorySettings::default());
         assert!(!s.always_on_top);
+        assert!(!s.experimental, "overclocking stays off until you turn on experimental features");
         assert_eq!(s.boost, BoostSettings::default());
         assert!(s.boost.purge_standby);
         assert!(!s.network.game_qos);

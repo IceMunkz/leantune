@@ -28,6 +28,7 @@ category = "storage"
 description = "Stops NTFS from writing a new 'last accessed' time stamp every time a file or folder is read, which saves small writes."
 risk = "safe"
 evidence = "plausible"
+max_preset = true
 notes = "Since Windows 10 1803, Windows manages this itself and often already has it off on large drives, so the gain is usually tiny. Microsoft notes some backup and remote storage tools rely on last-access times. This sets the value to user-managed, disabled (fsutil behavior set disablelastaccess 1)."
 sources = [
   { guide = "amitxv", ref = "README 11.2 File System (fsutil behavior set disablelastaccess 1)" },

@@ -12,6 +12,7 @@ import type {
   HistoryItem,
   OperationReport,
   Risk,
+  SimpleLevel,
   SystemInfo,
   Tweak,
   TweakStatus,
@@ -158,22 +159,79 @@ const BATTERY_SENSITIVE = new Set(["network.disable_nic_power_saving"]);
 // they rebuild).
 const SIMPLE_CLEANUP_IDS = new Set(["user_temp", "windows_temp", "delivery_optimization_cache", "error_reports"]);
 
-/**
- * The set the one-click button applies: the recommended preset, but only the
- * fully reversible tweaks, and — on a laptop/tablet — without the power-hungry
- * ones (same rule Autopilot uses). By construction this never disables Xbox
- * services, removes apps or lowers security: those are never `recommended`.
- */
-export function simpleSafeIds(): string[] {
+/** The Simple view's chosen level (saved in settings; Autopilot follows it). */
+export function simpleLevel(): SimpleLevel {
+  return app.settings?.simple_level ?? "balanced";
+}
+
+/** Every automatic tweak `level` includes on this PC, applied or not. */
+function levelTweaks(level: SimpleLevel): Tweak[] {
+  if (!app.catalog) return [];
   // Treat unknown battery status conservatively: Autopilot's status can still
   // be null (not loaded, or the query failed), and a laptop must not get the
   // power-hungry tweaks just because we couldn't confirm it has a battery. Only
   // a machine we positively know is mains-powered gets them.
   const onBattery = app.autopilot?.battery_device ?? true;
-  return recommendedPending()
-    .filter((t) => isReversible(t))
-    .filter((t) => !(onBattery && (t.category === "power" || BATTERY_SENSITIVE.has(t.id))))
+  return app.catalog.tweaks.filter(
+    (t) =>
+      !isManual(t) &&
+      isReversible(t) &&
+      t.risk !== "security" &&
+      (t.evidence === "measured" || t.evidence === "plausible") &&
+      (level === "safer" ? t.recommended && t.risk === "safe" : level === "balanced" ? t.recommended : t.recommended || !!t.max_preset) &&
+      !(onBattery && (t.category === "power" || BATTERY_SENSITIVE.has(t.id))),
+  );
+}
+
+/**
+ * The set the one-click button applies at `level`: only fully reversible
+ * tweaks, and — on a laptop/tablet — without the power-hungry ones (same rule
+ * Autopilot uses). No level ever disables Xbox services, removes apps or
+ * lowers security. A tweak that conflicts with one already on (or picked
+ * earlier) is skipped.
+ */
+export function simpleSafeIds(level: SimpleLevel = simpleLevel()): string[] {
+  const taken = new Set<string>();
+  const out: string[] = [];
+  for (const t of levelTweaks(level)) {
+    if (!canApply(t.id)) continue;
+    if (t.conflicts.some((c) => taken.has(c) || statusOf(c) === "applied")) continue;
+    taken.add(t.id);
+    out.push(t.id);
+  }
+  return out;
+}
+
+/**
+ * Changes Leantune made (and can undo) from a higher level than `level`, e.g.
+ * the Maximum extras after moving down to Balanced. Only Simple-view tweaks
+ * count, never something picked by hand on the Tweaks page.
+ */
+export function simpleAboveLevel(level: SimpleLevel = simpleLevel()): string[] {
+  if (!app.catalog) return [];
+  const inLevel = new Set(levelTweaks(level).map((t) => t.id));
+  return app.catalog.tweaks
+    .filter((t) => (t.recommended || t.max_preset) && !inLevel.has(t.id) && inJournal(t.id))
     .map((t) => t.id);
+}
+
+export async function setSimpleLevel(level: SimpleLevel) {
+  await saveSettings({ simple_level: level });
+}
+
+/** Undo the changes from a higher level than the one chosen now. */
+export async function simpleUndoAbove() {
+  const ids = simpleAboveLevel();
+  if (!ids.length) return;
+  try {
+    // Autopilot must not re-apply them: it follows the level, so for "safer"
+    // it already skips the moderate ones; Maximum extras it never maintains.
+    const r = await api.revertTweaks(ids);
+    reportToast(r, "undo");
+    await refreshTweakState();
+  } catch (e) {
+    toast("error", "Couldn't undo those changes", [(e as Error).message]);
+  }
 }
 
 export type SimplePhase = "idle" | "running" | "done" | "error";
@@ -483,6 +541,8 @@ export const tweakFilters = $state({
   guide: "all",
   show: "all" as "all" | "applied" | "not_applied",
   recommendedOnly: false,
+  /** Only tweaks that take effect without a restart. */
+  instantOnly: false,
   selected: [] as string[],
   expanded: [] as string[],
 });

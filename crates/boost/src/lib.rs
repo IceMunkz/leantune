@@ -168,8 +168,34 @@ pub fn group_apps(
     out
 }
 
+/// A process Boost put into efficiency mode (EcoQoS and below-normal
+/// priority), with what's needed to put it back.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Throttled {
+    pub pid: u32,
+    pub name: String,
+    /// Process creation time (FILETIME): a reused pid is never touched.
+    pub created: u64,
+    /// Priority class before (a Win32 `*_PRIORITY_CLASS` value).
+    pub priority_class: u32,
+}
+
+/// Apps Boost may put into efficiency mode: ones it keeps running, that
+/// nothing protects, with no visible window. A game always has a window, and
+/// launchers (whose child processes include the games they started) are
+/// protected, so neither is ever slowed down.
+pub fn throttle_candidates<'a>(groups: &'a [AppGroup], closing: &HashSet<String>) -> Vec<&'a AppGroup> {
+    groups
+        .iter()
+        .filter(|g| g.protected.is_none() && !g.has_window && !closing.contains(&g.key))
+        .collect()
+}
+
 #[cfg(windows)]
-pub use win::{close_app, current_session, relaunch, scan_processes, scan_services, start_service, stop_service};
+pub use win::{
+    close_app, current_session, relaunch, scan_processes, scan_services, start_service, stop_service, throttle,
+    unthrottle,
+};
 
 /// Apps in this session (see [`group_apps`]).
 #[cfg(windows)]
@@ -200,6 +226,12 @@ mod unsupported {
         Err(no())
     }
     pub fn start_service(_name: &str) -> anyhow::Result<()> {
+        Err(no())
+    }
+    pub fn throttle(_pid: u32, _name: &str) -> anyhow::Result<Throttled> {
+        Err(no())
+    }
+    pub fn unthrottle(_t: &Throttled) -> anyhow::Result<()> {
         Err(no())
     }
 }
@@ -307,6 +339,26 @@ mod tests {
         assert_eq!(find(&g, "bash.exe").unwrap().protected, Some(Protect::Work));
         // WebView2 belongs to whichever app hosts it; never closed on its own.
         assert!(find(&g, "msedgewebview2.exe").is_none());
+    }
+
+    #[test]
+    fn efficiency_mode_spares_games_launchers_and_windows() {
+        let mut game = p(10, 4, "MyGame.exe");
+        game.has_window = true;
+        let procs = vec![
+            p(4, 0, "explorer.exe"),
+            game,
+            p(20, 4, "OneDrive.exe"),
+            p(30, 4, "steam.exe"),
+            p(31, 30, "SomeSteamGame.exe"),
+            p(40, 4, "Discord.exe"),
+            p(50, 4, "updater.exe"),
+        ];
+        let g = group_apps(&procs, 1, 999, &HashSet::new());
+        let closing: HashSet<String> = ["updater.exe".to_string()].into();
+        let keys: Vec<&str> = throttle_candidates(&g, &closing).iter().map(|g| g.key.as_str()).collect();
+        // Only the windowless background app Boost keeps running.
+        assert_eq!(keys, ["onedrive.exe"]);
     }
 
     #[test]

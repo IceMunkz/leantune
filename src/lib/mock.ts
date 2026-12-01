@@ -550,6 +550,7 @@ const tweaks: Tweak[] = [
     description: "Stops the printing service, which also closes off a history of spooler vulnerabilities.",
     risk: "moderate",
     evidence: "plausible",
+    max_preset: true,
     notes: "You won't be able to print or use 'Print to PDF' until it's undone.",
     sources: [{ guide: "fr33thy", ref: "Services" }],
     actions: [{ kind: "service", name: "Spooler", start: "disabled" }],
@@ -631,6 +632,7 @@ const tweaks: Tweak[] = [
     description: "Makes the taskbar, Start and window backgrounds opaque.",
     risk: "safe",
     evidence: "plausible",
+    max_preset: true,
     notes: "Saves a little GPU work on very weak integrated graphics; no difference on a dedicated GPU.",
     sources: [{ guide: "fr33thy", ref: "Personalisation" }],
     actions: [reg("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "EnableTransparency", 0)],
@@ -653,6 +655,7 @@ const tweaks: Tweak[] = [
     description: "Sub-menus open as soon as you hover instead of after a 400 ms pause.",
     risk: "safe",
     evidence: "measured",
+    max_preset: true,
     sources: [{ guide: "fr33thy", ref: "Visual effects" }],
     actions: [reg("HKCU\\Control Panel\\Desktop", "MenuShowDelay", "0", "string")],
   }),
@@ -685,6 +688,7 @@ const tweaks: Tweak[] = [
     description: "Stops NTFS creating legacy DOS-style short names for new files.",
     risk: "moderate",
     evidence: "plausible",
+    max_preset: true,
     notes: "Some very old installers rely on short names.",
     sources: [{ guide: "amitxv", ref: "File system" }],
     actions: [
@@ -880,6 +884,7 @@ const tweaks: Tweak[] = [
     description: "Removes the Widgets board and its background process.",
     risk: "safe",
     evidence: "plausible",
+    max_preset: true,
     min_build: 22000,
     sources: [{ guide: "microsoft", ref: "News and interests policy" }],
     actions: [reg("HKLM\\SOFTWARE\\Policies\\Microsoft\\Dsh", "AllowNewsAndInterests", 0)],
@@ -891,6 +896,7 @@ const tweaks: Tweak[] = [
     description: "Removes the Cortana button from the Windows 10 taskbar.",
     risk: "safe",
     evidence: "measured",
+    max_preset: true,
     max_build: 19045,
     sources: [{ guide: "fr33thy", ref: "Taskbar" }],
     actions: [reg("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "ShowCortanaButton", 0)],
@@ -1039,6 +1045,8 @@ let settings: AppSettings = {
   restore_point_before_apply: true,
   autopilot: true,
   always_on_top: false,
+  experimental: false,
+  simple_level: "balanced",
   memory: {
     standby_cleaner: false,
     standby_min_mb: 1024,
@@ -1052,7 +1060,7 @@ let settings: AppSettings = {
     auto_clean_minutes: 0,
     tray_usage: false,
   },
-  boost: { apps: {}, services: {}, purge_standby: true },
+  boost: { apps: {}, services: {}, purge_standby: true, power_plan: true, timer: true, efficiency_mode: true },
   network: { game_qos: false },
 };
 
@@ -1145,6 +1153,16 @@ async function mockBoostStart(): Promise<BoostStatus> {
         stopped_services: scan.services.filter((s) => s.selected).map((s) => s.name),
         freed_bytes: apps.reduce((n, a) => n + a.private_bytes, 0) + 2.1 * 1024 * MB_,
         problems: [],
+        power_plan: settings.boost.power_plan ? "Ultimate Performance" : null,
+        power_plan_guid: null,
+        power_plan_before: null,
+        throttled: settings.boost.efficiency_mode
+          ? [
+              { pid: 7101, name: "OneDrive.exe", created: 1, priority_class: 32 },
+              { pid: 7102, name: "OneDrive.exe", created: 1, priority_class: 32 },
+            ]
+          : [],
+        timer: settings.boost.timer,
       },
     };
   }
@@ -1726,6 +1744,7 @@ export async function mockInvoke(cmd: string, args: Record<string, unknown>): Pr
       return { ...gpuSettings[args.index as number] };
 
     case "gpu_apply": {
+      if (!settings.experimental) throw "GPU overclocking is experimental: turn on experimental features in Settings first";
       const index = args.index as number;
       const s = args.settings as GpuSettings;
       const lim = gpus[index]?.limits;

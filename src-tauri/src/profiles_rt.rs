@@ -192,7 +192,12 @@ fn activate(app: &AppHandle, st: &AppState, profile: &GameProfile, pid: u32) -> 
     }
 
     let mut gpu_restore = None;
-    if let Some(target) = profile.gpu {
+    if profile.gpu.is_some() && !st.settings().experimental {
+        log::info!(
+            "profile '{}': GPU overclocking is experimental and turned off in Settings; GPU settings skipped",
+            profile.name
+        );
+    } else if let Some(target) = profile.gpu {
         match oc_gpu_index() {
             Some(index) => match leantune_gpu::current(index) {
                 // Only apply when the current state could be saved first.

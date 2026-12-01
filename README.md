@@ -16,12 +16,13 @@ A free, open-source Windows 10/11 optimizer that stays out of your way.
 
 ## Features
 
-- **Simple view (the default)**: one **Optimize my PC** button applies the
-  safe recommended tweaks (with a restore point), clears temp files and turns
-  on Autopilot. It never disables Xbox or game services, removes apps or
-  lowers security, and **Undo everything** puts it all back. Shortcuts lead to
-  Cleanup, Game profiles, History and Tweaks; *Advanced view* has the whole
-  app.
+- **Simple view (the default)**: pick a level (*Safer*, *Balanced* or
+  the less safe *Maximum*), then one **Optimize my PC** button applies it
+  (with a restore point), clears temp files and turns on Autopilot. No level
+  disables Xbox or game services, removes apps or lowers security, and
+  **Undo everything** puts it all back. A **Game Boost** button sits right
+  below. Shortcuts lead to Cleanup, Game profiles, History and Tweaks;
+  *Advanced view* has the whole app.
 - **Autopilot (on by default)**: after the first launch you don't need to do
   anything. Leantune starts with Windows in the tray (about 4 MB), keeps the
   recommended tweaks applied, puts back any that a Windows update resets, and
@@ -59,7 +60,11 @@ A free, open-source Windows 10/11 optimizer that stays out of your way.
   Start it by hand or let a game profile run it while the game is open. You
   pick what it closes; game launchers, voice chat, overlays, anti-cheat,
   drivers, peripheral software, command-line tools and admin apps are never
-  touched. If Leantune is killed mid-Boost, the next start puts things back.
+  touched. While it's on it also switches to the best performance power plan
+  (not on laptops), holds a 0.5 ms timer resolution and puts the background
+  apps it keeps into Windows' efficiency mode; all of it applies instantly
+  and is undone when Boost ends. If Leantune is killed mid-Boost, the next
+  start puts things back.
 - **Network**: a connection test (latency, jitter and loss to your router,
   DNS server and the internet, with plain advice on where lag starts), a
   bufferbloat test (ping while downloading and uploading, graded A+ to F),
@@ -69,8 +74,10 @@ A free, open-source Windows 10/11 optimizer that stays out of your way.
 - **Game profiles**: apply tweaks, process priority and GPU settings while a
   game runs, then undo them when it exits.
 - **GPU tuning**: live telemetry, plus core/memory offsets and power limit
-  within safe limits. NVIDIA first, AMD best effort. If a session crashes, the
-  overclock is reset on the next start.
+  within safe limits. NVIDIA first, AMD best effort. Overclocking is
+  **experimental** for now: it stays locked until you turn on *Experimental
+  features* in Settings. If a session crashes, the overclock is reset on the
+  next start.
 
 Security-lowering tweaks (CPU mitigations, Defender, UAC, Windows Update) are
 included because the guides include them. They're never part of the

@@ -22,6 +22,7 @@ fn tweak(id: &str, actions: Vec<Action>) -> Tweak {
         risk: Risk::Safe,
         evidence: Evidence::Plausible,
         recommended: false,
+        max_preset: false,
         requires_reboot: false,
         sources: vec![],
         notes: None,

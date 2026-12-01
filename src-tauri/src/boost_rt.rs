@@ -8,6 +8,9 @@
 //!   step, so if Leantune is killed mid-boost the next start puts it back
 //!   (unless Windows restarted in between, which brings everything back by
 //!   itself).
+//! - While it's on it can also switch to a performance power plan, hold a
+//!   0.5 ms timer resolution and put the background apps it keeps into
+//!   efficiency mode; all of it is undone when Boost ends.
 //! - `LEANTUNE_DRY_RUN=1`: works out the same plan and logs it; nothing is
 //!   closed or stopped.
 
@@ -15,7 +18,8 @@ use std::collections::{BTreeSet, HashSet};
 use std::path::PathBuf;
 use std::sync::{Mutex, TryLockError};
 
-use leantune_boost::{AppGroup, ClosedApp, Protect, ServiceClass, ServiceInfo};
+use leantune_boost::{AppGroup, ClosedApp, Protect, ServiceClass, ServiceInfo, Throttled};
+use leantune_core::{SystemOps, WindowsSystem};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
@@ -26,6 +30,7 @@ use crate::state::{lock, AppState};
 pub const MANUAL: &str = "manual";
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Session {
     pub started_at: u64,
     pub dry_run: bool,
@@ -37,6 +42,15 @@ pub struct Session {
     pub freed_bytes: u64,
     /// Things that couldn't be closed or stopped.
     pub problems: Vec<String>,
+    /// The power plan Boost switched to ("Ultimate Performance"), if it did.
+    pub power_plan: Option<String>,
+    pub power_plan_guid: Option<String>,
+    /// The plan that was active before (GUID), put back when Boost ends.
+    pub power_plan_before: Option<String>,
+    /// Processes put into efficiency mode.
+    pub throttled: Vec<Throttled>,
+    /// Boost is holding the 0.5 ms timer resolution.
+    pub timer: bool,
 }
 
 #[derive(Default)]
@@ -237,10 +251,14 @@ pub fn start(app: Option<&AppHandle>, st: &AppState, holder: &str) -> BoostStatu
 
     let cfg = st.settings().boost;
     let dry = dry_run();
-    let apps: Vec<AppGroup> = leantune_boost::scan_apps(&profile_games(st))
-        .into_iter()
-        .filter(|g| app_selected(&cfg, g))
-        .collect();
+    let all_apps = leantune_boost::scan_apps(&profile_games(st));
+    let apps: Vec<&AppGroup> = all_apps.iter().filter(|g| app_selected(&cfg, g)).collect();
+    let closing: HashSet<String> = apps.iter().map(|g| g.key.clone()).collect();
+    let to_throttle = if cfg.efficiency_mode {
+        leantune_boost::throttle_candidates(&all_apps, &closing)
+    } else {
+        Vec::new()
+    };
     let services: Vec<ServiceInfo> = leantune_boost::scan_services()
         .into_iter()
         .filter(|s| service_selected(&cfg, s))
@@ -268,6 +286,22 @@ pub fn start(app: Option<&AppHandle>, st: &AppState, holder: &str) -> BoostStatu
             log::info!("boost (dry run): would stop {}", s.name);
             session.stopped_services.push(s.name.clone());
         }
+        if cfg.power_plan && !crate::autopilot::has_battery() {
+            if let Some((_, label)) = performance_plan(&WindowsSystem::new()) {
+                log::info!("boost (dry run): would switch to the {label} power plan");
+                session.power_plan = Some(label.to_string());
+            }
+        }
+        for g in &to_throttle {
+            log::info!("boost (dry run): would put {} into efficiency mode", g.name);
+            session.throttled.extend(g.pids.iter().map(|&pid| Throttled {
+                pid,
+                name: g.name.clone(),
+                created: 0,
+                priority_class: 0,
+            }));
+        }
+        session.timer = cfg.timer;
     } else {
         save_session(&session);
         for s in &services {
@@ -296,17 +330,78 @@ pub fn start(app: Option<&AppHandle>, st: &AppState, holder: &str) -> BoostStatu
                 }
             }
         }
+        if cfg.power_plan {
+            switch_power_plan(&mut session);
+            save_session(&session);
+        }
+        for g in &to_throttle {
+            let before = session.throttled.len();
+            for &pid in &g.pids {
+                match leantune_boost::throttle(pid, &g.name) {
+                    Ok(t) => session.throttled.push(t),
+                    // Usually a helper that just exited or one Windows protects.
+                    Err(e) => log::debug!("boost: {e:#}"),
+                }
+            }
+            if session.throttled.len() > before {
+                log::info!("boost: {} is in efficiency mode", g.name);
+            }
+            save_session(&session);
+        }
+        session.timer = cfg.timer;
         save_session(&session);
         for p in &session.problems {
             log::warn!("boost: {p}");
         }
     }
 
+    let timer = session.timer;
     i.session = Some(session);
     let s = status_of(&i, false);
     drop(i);
+    if timer {
+        crate::memory_rt::set_boost_timer(st, true);
+    }
     emit(app, st);
     s
+}
+
+/// The best performance plan Windows already has, as (GUID, name). Boost
+/// never creates a plan; it only switches to one that exists.
+fn performance_plan(sys: &WindowsSystem) -> Option<(String, &'static str)> {
+    let schemes = sys.power_list_schemes().ok()?;
+    [("ultimate", "Ultimate Performance"), ("high", "High performance")]
+        .into_iter()
+        .find_map(|(alias, label)| {
+            let a = leantune_core::system::power_alias(alias)?;
+            schemes.iter().find(|s| a.matches(s)).map(|s| (s.guid.clone(), label))
+        })
+}
+
+/// Switch to the performance plan for the length of the Boost. Not on a PC
+/// with a battery (it drains it), and not if it's already active.
+fn switch_power_plan(session: &mut Session) {
+    if crate::autopilot::has_battery() {
+        return;
+    }
+    let sys = WindowsSystem::new();
+    let Ok(active) = sys.power_active_scheme() else { return };
+    let Some((guid, label)) = performance_plan(&sys) else {
+        log::info!("boost: no Ultimate or High performance plan on this PC; power plan unchanged");
+        return;
+    };
+    if active.eq_ignore_ascii_case(&guid) {
+        return;
+    }
+    match sys.power_set_active(&guid) {
+        Ok(()) => {
+            log::info!("boost: switched to the {label} power plan");
+            session.power_plan = Some(label.to_string());
+            session.power_plan_guid = Some(guid);
+            session.power_plan_before = Some(active);
+        }
+        Err(e) => session.problems.push(format!("Power plan: {e:#}")),
+    }
 }
 
 /// What ending Boost put back.
@@ -329,6 +424,22 @@ fn restore(session: &Session) -> RestoreReport {
         match leantune_boost::start_service(name) {
             Ok(()) => r.restarted_services += 1,
             Err(e) => r.problems.push(format!("{e:#}")),
+        }
+    }
+    for t in &session.throttled {
+        if let Err(e) = leantune_boost::unthrottle(t) {
+            r.problems.push(format!("{e:#}"));
+        }
+    }
+    if let (Some(before), Some(ours)) = (&session.power_plan_before, &session.power_plan_guid) {
+        let sys = WindowsSystem::new();
+        // If something else changed the plan since (you, or a game profile),
+        // leave its choice alone.
+        let still_ours = sys.power_active_scheme().is_ok_and(|a| a.eq_ignore_ascii_case(ours));
+        if still_ours {
+            if let Err(e) = sys.power_set_active(before) {
+                r.problems.push(format!("Power plan: {e:#}"));
+            }
         }
     }
     for a in &session.closed_apps {
@@ -358,6 +469,9 @@ pub fn end(app: Option<&AppHandle>, st: &AppState, holder: &str) -> RestoreRepor
     let report = restore(&session);
     clear_session_file();
     drop(i);
+    if session.timer {
+        crate::memory_rt::set_boost_timer(st, false);
+    }
     emit(app, st);
     report
 }
@@ -369,6 +483,9 @@ pub fn end_all(st: &AppState) {
     if let Some(session) = i.session.take() {
         restore(&session);
         clear_session_file();
+        if session.timer {
+            crate::memory_rt::set_boost_timer(st, false);
+        }
     }
 }
 
