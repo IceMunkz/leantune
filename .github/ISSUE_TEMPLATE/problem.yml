@@ -1,0 +1,41 @@
+name: Something isn't right
+description: Tell us what went wrong. You don't need to know anything technical.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for letting us know.
+
+        **If your PC isn't acting right,** open Leantune and click **Undo everything** first. That puts back every setting Leantune's tweaks changed. If you used Boost, click **End Boost** (or close the game that started it). If you changed DNS or interrupt settings, use **Restore** on the Network or Interrupts page. Then tell us below what happened, so we can fix it for everyone.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: In your own words. What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: before
+    attributes:
+      label: What were you doing just before?
+      description: For example "I clicked Optimize my PC on Balanced" or "I clicked Boost now and started a game".
+  - type: input
+    id: version
+    attributes:
+      label: Leantune version
+      description: It's shown under Settings & about. Leave this empty if you can't find it.
+      placeholder: "0.5.0"
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows version
+      options:
+        - Windows 11
+        - Windows 10
+        - Not sure
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots help a lot. You can paste them straight into this box.
