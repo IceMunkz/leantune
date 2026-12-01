@@ -15,8 +15,18 @@ import type {
   GpuTelemetry,
   Guide,
   HistoryItem,
+  BoostApp,
+  BoostScan,
+  BoostService,
+  BoostStatus,
+  DnsBackup,
+  DnsProvider,
+  MemoryStatus,
+  NetOverview,
   OperationReport,
   PlannedChange,
+  PurgeResult,
+  SleepCheck,
   SystemInfo,
   Tweak,
   TweakStatus,
@@ -228,6 +238,19 @@ const tweaks: Tweak[] = [
       { guide: "amitxv", ref: "Timer resolution" },
     ],
     actions: [{ kind: "bcdedit", name: "useplatformclock", value: "true" }],
+  }),
+  t({
+    id: "cpu.global_timer_resolution_requests",
+    name: "Make timer resolution requests global",
+    category: "cpu",
+    description: "Brings back the pre-2004 behaviour where one program raising the system timer resolution affects all programs.",
+    risk: "moderate",
+    evidence: "plausible",
+    min_build: 20348,
+    requires_reboot: true,
+    notes: "Only works on Windows 11 and Server 2022 or later. On its own it changes nothing: some process must request a higher resolution.",
+    sources: [{ guide: "amitxv", ref: "Timer resolution" }],
+    actions: [reg("HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel", "GlobalTimerResolutionRequests", 1)],
   }),
   t({
     id: "cpu.tsc_sync_enhanced",
@@ -956,12 +979,12 @@ const tweaks: Tweak[] = [
   }),
   t({
     id: "input.mouse_polling_rate",
-    name: "Set mouse polling rate to 1000 Hz or higher",
+    name: "Set mouse polling rate to 1000 Hz",
     category: "input",
-    description: "A higher polling rate reports mouse movement more often, lowering input delay.",
+    description: "1000 Hz reports mouse movement every millisecond, lowering input delay compared with 125-500 Hz.",
     risk: "safe",
     evidence: "measured",
-    notes: "Rates above 2000 Hz can cost noticeable CPU time in some games.",
+    notes: "Don't go above 1000 Hz: 2000 Hz and up breaks or stutters some games and costs CPU time.",
     sources: [{ guide: "calypto", ref: "Input > Polling rate" }],
     manual_steps: "Open your mouse vendor's software (or the button on the mouse).\nSet the polling rate to 1000 Hz.\nTest with a polling-rate checker to confirm it's stable.",
   }),
@@ -1011,7 +1034,158 @@ let settings: AppSettings = {
   start_with_windows: true,
   restore_point_before_apply: true,
   autopilot: true,
+  always_on_top: false,
+  memory: {
+    standby_cleaner: false,
+    standby_min_mb: 1024,
+    free_below_mb: 1024,
+    poll_ms: 1000,
+    exclusions: [],
+    timer_enabled: false,
+    timer_100ns: 5000,
+  },
+  boost: { apps: {}, services: {}, purge_standby: true },
+  network: { game_qos: false },
 };
+
+// ---- network (mock) ----
+
+const netProviders: DnsProvider[] = [
+  { id: "cloudflare", name: "Cloudflare", v4: ["1.1.1.1", "1.0.0.1"], v6: ["2606:4700:4700::1111", "2606:4700:4700::1001"], note: "Fast almost everywhere; deletes query logs within 25 hours." },
+  { id: "google", name: "Google Public DNS", v4: ["8.8.8.8", "8.8.4.4"], v6: ["2001:4860:4860::8888", "2001:4860:4860::8844"], note: "Very reliable; keeps some logs longer." },
+  { id: "quad9", name: "Quad9", v4: ["9.9.9.9", "149.112.112.112"], v6: ["2620:fe::fe", "2620:fe::9"], note: "Non-profit; blocks known malware domains." },
+  { id: "opendns", name: "OpenDNS", v4: ["208.67.222.222", "208.67.220.220"], v6: ["2620:119:35::35", "2620:119:53::53"], note: "Cisco; long-running and stable." },
+];
+let netDns: string[] = ["192.168.1.254"];
+let netChanged: Record<string, DnsBackup> = {};
+const jitterMs = (base: number, spread: number) => base + Math.random() * spread;
+
+function mockNetOverview(): NetOverview {
+  return {
+    adapters: [
+      { id: "{6B29FC40-CA47-1067-B31D-00DD010662DA}", name: "Ethernet 2", description: "Intel(R) Ethernet Controller I226-V", kind: "ethernet", link_speed_bps: 1_000_000_000, ipv4: ["192.168.1.252"], ipv6: [], gateways: ["192.168.1.254"], dns_servers: [...netDns] },
+    ],
+    adapters_error: null,
+    providers: netProviders,
+    dns_changed: { ...netChanged },
+    qos_policies: settings.network.game_qos ? ["cs2.exe", "VALORANT-Win64-Shipping.exe"] : [],
+    qos_error: null,
+    dry_run: false,
+  };
+}
+
+// ---- boost (mock) ----
+
+const MB_ = 1024 * 1024;
+const boostApps: Omit<BoostApp, "selected">[] = [
+  { key: "chrome.exe", name: "chrome.exe", path: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", processes: 18, private_bytes: 3665 * MB_, has_window: true, packaged: false, protected: null },
+  { key: "steam.exe", name: "steam.exe", path: "C:\\Program Files (x86)\\Steam\\steam.exe", processes: 9, private_bytes: 1253 * MB_, has_window: false, packaged: false, protected: "launcher" },
+  { key: "discord.exe", name: "Discord.exe", path: "C:\\Users\\you\\AppData\\Local\\Discord\\app-1.0\\Discord.exe", processes: 6, private_bytes: 1089 * MB_, has_window: false, packaged: false, protected: "voice" },
+  { key: "ms-teams.exe", name: "ms-teams.exe", path: "C:\\Program Files\\WindowsApps\\MSTeams\\ms-teams.exe", processes: 5, private_bytes: 640 * MB_, has_window: false, packaged: true, protected: null },
+  { key: "onedrive.exe", name: "OneDrive.exe", path: "C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe", processes: 2, private_bytes: 182 * MB_, has_window: false, packaged: false, protected: null },
+  { key: "spotify.exe", name: "Spotify.exe", path: "C:\\Users\\you\\AppData\\Roaming\\Spotify\\Spotify.exe", processes: 6, private_bytes: 410 * MB_, has_window: false, packaged: false, protected: null },
+  { key: "widgets.exe", name: "Widgets.exe", path: "C:\\Program Files\\WindowsApps\\WebExperience\\Widgets.exe", processes: 1, private_bytes: 96 * MB_, has_window: false, packaged: true, protected: null },
+  { key: "adobecollabsync.exe", name: "AdobeCollabSync.exe", path: "C:\\Program Files\\Adobe\\Acrobat DC\\Acrobat\\AdobeCollabSync.exe", processes: 2, private_bytes: 38 * MB_, has_window: false, packaged: false, protected: null },
+  { key: "obs64.exe", name: "obs64.exe", path: "C:\\Program Files\\obs-studio\\bin\\64bit\\obs64.exe", processes: 3, private_bytes: 311 * MB_, has_window: true, packaged: false, protected: "overlay" },
+  { key: "lghub.exe", name: "lghub.exe", path: "C:\\Program Files\\LGHUB\\lghub.exe", processes: 4, private_bytes: 205 * MB_, has_window: false, packaged: false, protected: "peripheral" },
+  { key: "powershell.exe", name: "powershell.exe", path: "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", processes: 2, private_bytes: 74 * MB_, has_window: true, packaged: false, protected: "work" },
+  { key: "msi_lan_manager_tool.exe", name: "MSI_LAN_Manager_Tool.exe", path: "C:\\Program Files\\MSI\\LAN Manager\\MSI_LAN_Manager_Tool.exe", processes: 1, private_bytes: 102 * MB_, has_window: false, packaged: false, protected: "elevated" },
+];
+const KEEP_DEFAULT = new Set(["spotify.exe"]);
+const boostServices: Omit<BoostService, "selected">[] = [
+  { name: "SysMain", key: "sysmain", display_name: "SysMain", recommended: true, protected: null },
+  { name: "WSearch", key: "wsearch", display_name: "Windows Search", recommended: true, protected: null },
+  { name: "Spooler", key: "spooler", display_name: "Print Spooler", recommended: true, protected: null },
+  { name: "DiagTrack", key: "diagtrack", display_name: "Connected User Experiences and Telemetry", recommended: true, protected: null },
+  { name: "wuauserv", key: "wuauserv", display_name: "Windows Update", recommended: true, protected: null },
+  { name: "LanmanServer", key: "lanmanserver", display_name: "Server", recommended: false, protected: null },
+  { name: "QWAVE", key: "qwave", display_name: "Quality Windows Audio Video Experience", recommended: false, protected: null },
+  { name: "Audiosrv", key: "audiosrv", display_name: "Windows Audio", recommended: false, protected: "audio" },
+  { name: "Dnscache", key: "dnscache", display_name: "DNS Client", recommended: false, protected: "network" },
+  { name: "vgc", key: "vgc", display_name: "vgc", recommended: false, protected: "anti_cheat" },
+  { name: "NVDisplay.ContainerLocalSystem", key: "nvdisplay.containerlocalsystem", display_name: "NVIDIA Display Container LS", recommended: false, protected: "gpu" },
+];
+let boostStatus: BoostStatus = { active: false, busy: false, manual: false, profiles: [], session: null, dry_run: false };
+
+function mockBoostScan(): BoostScan {
+  const b = settings.boost;
+  return {
+    apps: boostApps.map((a) => ({
+      ...a,
+      selected: !a.protected && (b.apps[a.key] ?? (!a.has_window && !KEEP_DEFAULT.has(a.key))),
+    })),
+    services: boostServices.map((s) => ({ ...s, selected: !s.protected && (b.services[s.key] ?? s.recommended) })),
+    status: { ...boostStatus },
+  };
+}
+
+async function mockBoostStart(): Promise<BoostStatus> {
+  if (!boostStatus.active) {
+    await new Promise((r) => setTimeout(r, 900));
+    const scan = mockBoostScan();
+    const apps = scan.apps.filter((a) => a.selected);
+    boostStatus = {
+      active: true,
+      busy: false,
+      manual: true,
+      profiles: [],
+      dry_run: false,
+      session: {
+        started_at: Math.floor(Date.now() / 1000),
+        dry_run: false,
+        closed_apps: apps.map((a) => ({ name: a.name, path: a.path ?? "", command_line: null, relaunch: !a.packaged })),
+        stopped_services: scan.services.filter((s) => s.selected).map((s) => s.name),
+        freed_bytes: apps.reduce((n, a) => n + a.private_bytes, 0) + 2.1 * 1024 * MB_,
+        problems: [],
+      },
+    };
+  }
+  boostStatus.manual = true;
+  return { ...boostStatus };
+}
+
+// ---- memory (mock) ----
+
+const MBYTES = 1024 ** 2;
+const MEM_GB = 1024 ** 3;
+const mem = { free: 0.9 * MEM_GB, standby: 10.2 * MEM_GB, modified: 0.16 * MEM_GB, purges: 0, lastPurge: null as number | null, lastFreed: 0, freedTotal: 0 };
+
+function mockMemoryStatus(): MemoryStatus {
+  // The cache slowly refills, eating free memory, like a real PC under load.
+  const grow = Math.min(mem.free - 0.3 * MEM_GB, Math.random() * 40 * MBYTES);
+  if (grow > 0) {
+    mem.free -= grow;
+    mem.standby += grow;
+  }
+  const m = settings.memory;
+  if (m.standby_cleaner && mem.standby >= m.standby_min_mb * MBYTES && mem.free < m.free_below_mb * MBYTES) mockPurge();
+  const total = 31 * MEM_GB;
+  const held = m.timer_enabled ? m.timer_100ns : null;
+  return {
+    stats: { total_bytes: total, free_bytes: mem.free, standby_bytes: mem.standby, modified_bytes: mem.modified, available_bytes: mem.free + mem.standby },
+    stats_error: null,
+    timer: { coarsest: 156250, finest: 5000, current: held ?? 10000 },
+    timer_held: held,
+    purges: mem.purges,
+    last_purge: mem.lastPurge,
+    last_freed_bytes: mem.lastFreed,
+    freed_total_bytes: mem.freedTotal,
+    paused_for: null,
+    last_error: null,
+    dry_run: false,
+  };
+}
+
+function mockPurge(): number {
+  const freed = mem.standby * 0.92;
+  mem.standby -= freed;
+  mem.free += freed;
+  mem.purges++;
+  mem.lastPurge = Math.floor(Date.now() / 1000);
+  mem.lastFreed = freed;
+  mem.freedTotal += freed;
+  return freed;
+}
 
 // ---- autopilot (mock) ----
 
@@ -1088,7 +1262,7 @@ let profiles: GameProfile[] = [
     tweak_ids: ["power.disable_core_parking", "gaming.mmcss_games_priority"],
     gpu: { core_offset_mhz: 90, mem_offset_mhz: 500, power_limit_pct: 105 },
     priority: "high",
-    enabled: true,
+    enabled: true, boost: false,
   },
 ];
 
@@ -1526,6 +1700,91 @@ export async function mockInvoke(cmd: string, args: Record<string, unknown>): Pr
 
     case "open_url":
       return null;
+
+    case "net_overview":
+      return mockNetOverview();
+
+    case "net_ping_test": {
+      await new Promise((r) => setTimeout(r, 1500));
+      const row = (host: string, base: number) => {
+        const avg = jitterMs(base, 0.6);
+        return { host, sent: 30, received: 30, min_ms: base, avg_ms: avg, max_ms: avg + 1.4, jitter_ms: jitterMs(0.2, 0.3), loss_pct: 0 };
+      };
+      return [row("Your router (192.168.1.254)", 1), row("Cloudflare (1.1.1.1)", 7), row("Google (8.8.8.8)", 7)];
+    }
+
+    case "net_bufferbloat":
+      await new Promise((r) => setTimeout(r, 2500));
+      return {
+        idle: { latency_ms: 6.6, jitter_ms: 0.4, loss_pct: 0, mbps: null },
+        download: { latency_ms: 17.1, jitter_ms: 2.1, loss_pct: 0, mbps: 809 },
+        upload: { latency_ms: 9.4, jitter_ms: 0.9, loss_pct: 0, mbps: 113 },
+        grade: "A",
+        data_bytes: 960_000_000,
+      };
+
+    case "net_dns_benchmark":
+      await new Promise((r) => setTimeout(r, 1200));
+      return [
+        { id: "opendns", name: "OpenDNS", server: "208.67.222.222", cached_ms: 5.0, uncached_ms: 12, failures: 0, queries: 15 },
+        { id: "current", name: "Current (your router)", server: "192.168.1.254", cached_ms: 6.0, uncached_ms: 12, failures: 0, queries: 15 },
+        { id: "cloudflare", name: "Cloudflare", server: "1.1.1.1", cached_ms: 6.0, uncached_ms: 13, failures: 0, queries: 15 },
+        { id: "google", name: "Google Public DNS", server: "8.8.8.8", cached_ms: 7.0, uncached_ms: 15, failures: 0, queries: 15 },
+        { id: "quad9", name: "Quad9", server: "9.9.9.9", cached_ms: 7.0, uncached_ms: 112, failures: 0, queries: 15 },
+      ];
+
+    case "net_dns_apply": {
+      const p = netProviders.find((x) => x.id === args.provider);
+      if (!p) throw "unknown DNS provider";
+      const id = "{6B29FC40-CA47-1067-B31D-00DD010662DA}";
+      if (!netChanged[id]) netChanged[id] = { name: "Ethernet 2", v4: "", v6: "" };
+      netDns = [...p.v4];
+      return ["Ethernet 2"];
+    }
+
+    case "net_dns_restore":
+      netChanged = {};
+      netDns = ["192.168.1.254"];
+      return ["Ethernet 2"];
+
+    case "net_flush_dns":
+      return null;
+
+    case "boost_scan":
+      return mockBoostScan();
+
+    case "boost_status":
+      return { ...boostStatus };
+
+    case "boost_start":
+      return await mockBoostStart();
+
+    case "boost_stop": {
+      const s = boostStatus.session;
+      boostStatus = { active: false, busy: false, manual: false, profiles: [], session: null, dry_run: false };
+      return {
+        ended: true,
+        restarted_apps: s ? s.closed_apps.filter((a) => a.relaunch).length : 0,
+        restarted_services: s ? s.stopped_services.length : 0,
+        problems: [],
+      };
+    }
+
+    case "memory_status":
+      return mockMemoryStatus();
+
+    case "memory_purge_now":
+      return { freed_bytes: mockPurge(), dry_run: false } satisfies PurgeResult;
+
+    case "memory_measure_sleep": {
+      await new Promise((r) => setTimeout(r, 400));
+      const held = settings.memory.timer_enabled ? settings.memory.timer_100ns / 10000 : 1;
+      const mean = 1 + held * 0.5 + Math.random() * 0.05;
+      return {
+        sleep: { samples: 100, mean_ms: mean, min_ms: 1.0, max_ms: mean + held * 0.5 },
+        timer: { coarsest: 156250, finest: 5000, current: settings.memory.timer_enabled ? settings.memory.timer_100ns : 10000 },
+      } satisfies SleepCheck;
+    }
 
     default:
       throw `Mock: unknown command ${cmd}`;

@@ -229,6 +229,7 @@ mod tests {
             gpu: None,
             priority: None,
             enabled: true,
+            boost: false,
         }
     }
 

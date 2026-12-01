@@ -154,13 +154,13 @@ value = 0
 id = "input.mouse_dpi_and_polling"
 name = "Configure mouse DPI, polling rate and sensor options"
 category = "input"
-description = "Sets a higher sensor DPI, a high polling rate and turns off features like angle snapping and motion sync, all of which affect input latency and consistency."
+description = "Sets a higher sensor DPI, a 1000 Hz polling rate and turns off features like angle snapping and motion sync, all of which affect input latency and consistency."
 risk = "safe"
 evidence = "measured"
-notes = "Higher DPI lowers latency as long as the sensor doesn't add smoothing at that DPI. Very high polling rates (4-8 kHz) can cost CPU time and FPS on weaker systems. Compensate sensitivity in-game, or with the Windows slider only for raw-input games."
+notes = "Higher DPI lowers latency as long as the sensor doesn't add smoothing at that DPI. Leantune recommends 1000 Hz and no higher: rates above 1000 Hz (2-8 kHz) break or stutter some games and cost CPU time. Compensate sensitivity in-game, or with the Windows slider only for raw-input games."
 manual_steps = '''
 1. In the mouse software, set DPI to 800-1600 or higher (FR33THY suggests at least 400 for 1080p, 800 for 1440p, 1600 for 4K), avoiding levels where the sensor applies smoothing.
-2. Set the polling rate to 1000 Hz or higher; drop it if your FPS or frame times suffer.
+2. Set the polling rate to 1000 Hz. Don't go higher: 2000 Hz and up breaks or stutters some games.
 3. Turn off angle snapping, motion sync and DPI-downshift/jitter reduction; set the lowest stable debounce time.
 4. Save to the mouse's onboard memory, then uninstall the software if you don't need it running.
 '''

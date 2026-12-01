@@ -272,6 +272,7 @@ risk = "safe"
 evidence = "disputed"
 recommended = false
 manual_steps = """
+Easiest: turn on "Mark game traffic as high priority" on Leantune's Network page. It does steps 1-6 for every game in your game profiles. By hand:
 1. Press Win+R, run gpedit.msc (Pro/Enterprise/Education only).
 2. Go to Computer Configuration > Windows Settings > Policy-based QoS, right-click > Create new policy.
 3. Name it after the game, tick 'Specify DSCP Value' and enter 46. Leave 'Specify Outbound Throttle Rate' unticked.
@@ -453,6 +454,7 @@ risk = "safe"
 evidence = "plausible"
 recommended = false
 manual_steps = """
+Easiest: on Leantune's Network page, press "Find the fastest DNS" and "Use" on the one you want (Restore puts your original back). By hand:
 1. Pick a resolver (see Privacy Guides' DNS recommendations, or your router's own).
 2. Settings > Network & internet > Ethernet or Wi-Fi > Hardware properties > DNS server assignment > Edit > Manual.
 3. Enter the IPv4 (and IPv6 if you use it) addresses; on Windows 11 you can also turn on DNS over HTTPS for resolvers that support it.
@@ -488,6 +490,7 @@ risk = "safe"
 evidence = "measured"
 recommended = false
 manual_steps = """
+Leantune's Network page has a built-in bufferbloat test (Test bufferbloat); or use Waveform's:
 1. Open the Waveform bufferbloat test (waveform.com/tools/bufferbloat) and run it while nothing else is using the network.
 2. If the grade is poor, enable SQM / Smart Queue / Adaptive QoS on your router (often called 'cake' or 'fq_codel') and set it to roughly 90% of your measured speeds.
 3. Re-run the test to confirm the loaded latency dropped."""

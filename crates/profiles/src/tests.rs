@@ -14,6 +14,7 @@ fn profile(id: &str, exes: &[&str]) -> GameProfile {
         gpu: None,
         priority: None,
         enabled: true,
+        boost: false,
     }
 }
 

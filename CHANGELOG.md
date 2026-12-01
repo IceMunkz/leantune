@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.2.0 (2026-12-01)
+
+### Features
+
+- **Memory & timer** page:
+  - Standby list cleaner: empties the standby list when it is at least X MB
+    and free memory is below Y MB, checked every 250 ms to 60 s, never while
+    an excluded process runs, plus *Empty standby list now*.
+  - Timer resolution: holds a chosen resolution (0.5 to 15.625 ms) while
+    Leantune runs, shows the current system timer, points to the Windows 11
+    global-requests tweak, and measures `Sleep(1)` accuracy.
+  - Live memory breakdown: in use, modified, standby, free.
+  - Both are off by default and not part of Autopilot.
+- **Boost** page: closes background apps and pauses services a game doesn't
+  need, and brings them back afterwards. By hand or per game profile
+  (*Turn on Boost while the game runs*). Choices are remembered; protected
+  categories are never touched; an interrupted Boost is undone on the next
+  start.
+- **Network** page: connection test (router / DNS / internet latency,
+  jitter, loss), bufferbloat test with a grade, DNS benchmark with
+  one-click switching and restore, DSCP 46 QoS for game profile games, and
+  the network tweaks in one place. The uninstaller restores DNS and removes
+  the QoS policies.
+- The mouse polling-rate step now says 1000 Hz and warns against going
+  higher, which breaks or stutters some games.
+- `--purge-standby` (alias `-purge`): empty the standby list once and exit.
+- Settings: *Keep the window on top*.
+
+### Notes
+
+- Memory & timer, Boost, DNS switching and game QoS are all off until you
+  use them. Every change they make is put back when you turn them off, when
+  Boost ends, or when you uninstall.
+- Boost and DNS switching are new. If something isn't put back the way it
+  was, please open an issue with the log.
+
 ## 0.1.0 (2026-11-30)
 
 First release.

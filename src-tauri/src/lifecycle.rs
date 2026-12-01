@@ -32,8 +32,10 @@ pub fn show_main_window(app: &AppHandle) {
         let _ = w.set_focus();
         return;
     }
+    let on_top = app.state::<AppState>().settings().always_on_top;
     let built = WebviewWindowBuilder::new(app, MAIN_WINDOW, WebviewUrl::default())
         .title("Leantune")
+        .always_on_top(on_top)
         .inner_size(1120.0, 740.0)
         .min_inner_size(820.0, 560.0)
         .center()
@@ -91,7 +93,8 @@ pub fn quit_app(app: &AppHandle) {
 }
 
 /// Called once from `RunEvent::Exit`: stop the watcher, undo active game
-/// profiles (tweaks and GPU), then clear the GPU crash guard.
+/// profiles (tweaks and GPU), drop the timer resolution request, then clear
+/// the GPU crash guard.
 pub fn shutdown(app: &AppHandle) {
     let st = app.state::<AppState>();
     if st.shut_down.swap(true, Ordering::SeqCst) {
@@ -102,5 +105,8 @@ pub fn shutdown(app: &AppHandle) {
         guarded("stop watcher", || w.stop());
     }
     crate::profiles_rt::deactivate_all(&st);
+    crate::boost_rt::end_all(&st);
+    crate::memory_rt::notify(&st);
+    leantune_memory::release_timer_resolution();
     guarded("gpu crash guard clear", leantune_gpu::crash_guard_clear);
 }
