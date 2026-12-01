@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onMount } from "svelte";
+  import { api, onBoostUpdated } from "../lib/api";
   import Icon, { type IconName } from "../lib/components/Icon.svelte";
   import { formatBytes, plural } from "../lib/format";
   import {
@@ -6,15 +8,98 @@
     loadAll,
     openAdvanced,
     runSimpleOptimize,
+    setSimpleLevel,
     setView,
     simple,
+    simpleAboveLevel,
+    simpleLevel,
     simpleSafeIds,
+    simpleUndoAbove,
     simpleUndoAll,
+    toast,
+    tweakById,
   } from "../lib/state.svelte";
+  import type { BoostStatus, SimpleLevel } from "../lib/types";
 
   let sys = $derived(app.system);
   let admin = $derived(sys?.is_admin ?? false);
-  let pending = $derived(app.ready ? simpleSafeIds() : []);
+  let level = $derived(app.settings ? simpleLevel() : "balanced");
+  let pending = $derived(app.ready ? simpleSafeIds(level) : []);
+  let above = $derived(app.ready ? simpleAboveLevel(level) : []);
+  let pendingReboot = $derived(pending.some((id) => tweakById(id)?.requires_reboot));
+  let levelBusy = $state(false);
+
+  // How far the one click goes. Every level is fully undoable and never
+  // touches Xbox / game sign-in, apps, files or security.
+  const LEVELS: { id: SimpleLevel; label: string; tag: string; text: string }[] = [
+    { id: "safer", label: "Safer", tag: "Lowest risk", text: "Only changes with no realistic downside." },
+    { id: "balanced", label: "Balanced", tag: "Recommended", text: "The recommended set, including the best power plan." },
+    {
+      id: "max",
+      label: "Maximum",
+      tag: "Less safe",
+      text: "Adds performance tweaks with a cost: more power and heat, and a few Windows extras turned off.",
+    },
+  ];
+
+  async function pickLevel(l: SimpleLevel) {
+    if (l === level || levelBusy) return;
+    levelBusy = true;
+    try {
+      await setSimpleLevel(l);
+    } finally {
+      levelBusy = false;
+    }
+  }
+
+  async function undoAbove() {
+    levelBusy = true;
+    try {
+      await simpleUndoAbove();
+    } finally {
+      levelBusy = false;
+    }
+  }
+
+  // ---- Game Boost ----
+  let boost = $state<BoostStatus | null>(null);
+  let boostWorking = $state(false);
+
+  onMount(() => {
+    api.boostStatus().then((s) => (boost = s)).catch(() => {});
+    let unlisten = () => {};
+    onBoostUpdated((s) => (boost = s)).then((u) => (unlisten = u)).catch(() => {});
+    return () => unlisten();
+  });
+
+  async function toggleBoost() {
+    boostWorking = true;
+    try {
+      if (boost?.active) {
+        const r = await api.boostStop();
+        if (!r.ended) {
+          toast("info", "Boost stays on until the game exits", ["A game profile with Boost is still running."]);
+        } else {
+          toast(r.problems.length ? "warning" : "success", "Boost is off, everything is back", r.problems);
+        }
+        boost = await api.boostStatus();
+      } else {
+        boost = await api.boostStart();
+        const s = boost.session;
+        if (s) {
+          toast(
+            s.problems.length ? "warning" : "success",
+            s.dry_run ? "Dry run: Boost would start" : "Boost is on",
+            [`${plural(s.closed_apps.length, "app")} closed, ${plural(s.stopped_services.length, "service")} paused, about ${formatBytes(s.freed_bytes)} freed.`],
+          );
+        }
+      }
+    } catch (e) {
+      toast("error", boost?.active ? "Couldn't end Boost" : "Couldn't start Boost", [(e as Error).message]);
+    } finally {
+      boostWorking = false;
+    }
+  }
   let autopilotOn = $derived(app.settings?.autopilot ?? false);
   // "Already optimized": nothing safe left to apply and maintenance is on.
   let optimized = $derived(autopilotOn && pending.length === 0);
@@ -42,11 +127,15 @@
   }
 
   // What the one-click run will and won't do, in plain language.
-  const willDo = [
-    "Apply the safe, recommended Windows settings",
+  let willDo = $derived([
+    level === "safer"
+      ? "Apply only the no-risk Windows settings"
+      : level === "max"
+        ? "Apply the recommended settings plus extra performance tweaks"
+        : "Apply the safe, recommended Windows settings",
     "Clear temporary and cache files",
     "Keep your PC tuned automatically from now on",
-  ];
+  ]);
   const wontDo = [
     "Never disables Xbox, game sign-in or multiplayer",
     "Never removes your apps, games or files",
@@ -134,7 +223,7 @@
         <ul class="result">
           <li>
             <Icon name="check" size={15} />
-            <span>{plural(simple.applied, "safe improvement")} applied{simple.applied === 0 ? " (everything was already set)" : ""}</span>
+            <span>{plural(simple.applied, level === "max" ? "improvement" : "safe improvement")} applied{simple.applied === 0 ? " (everything was already set)" : ""}</span>
           </li>
           <li class:bad={simple.cleanupError}>
             <Icon name={simple.cleanupError ? "alert" : "cleanup"} size={15} />
@@ -195,9 +284,33 @@
         <div class="big-icon ok"><Icon name="check" size={34} /></div>
         <h1>Your PC is optimized</h1>
         <p class="muted">
-          Leantune has applied the safe improvements and is keeping your PC tuned automatically.
-          There's nothing you need to do.
+          Leantune has applied the {LEVELS.find((l) => l.id === level)?.label.toLowerCase()} level and is keeping your PC tuned
+          automatically. There's nothing you need to do.
         </p>
+        <div class="levels" role="radiogroup" aria-label="How far to go">
+          {#each LEVELS as l (l.id)}
+            <button
+              class="level"
+              class:max={l.id === "max"}
+              role="radio"
+              aria-checked={level === l.id}
+              disabled={levelBusy}
+              onclick={() => pickLevel(l.id)}
+            >
+              <span class="lhead"><span class="lname">{l.label}</span><span class="ltag">{l.tag}</span></span>
+              <span class="ltext">{l.text}</span>
+            </button>
+          {/each}
+        </div>
+        {#if above.length}
+          <div class="callout info small above">
+            <Icon name="info" />
+            <span>
+              {plural(above.length, "change")} from a higher level {above.length === 1 ? "is" : "are"} still on.
+              <button class="linklike" disabled={levelBusy} onclick={undoAbove}>Undo {above.length === 1 ? "it" : "them"}</button>
+            </span>
+          </div>
+        {/if}
         <div class="actions">
           <button class="btn" onclick={runSimpleOptimize}><Icon name="refresh" size={14} /> Check again</button>
           {#if changedByLeantune}
@@ -221,12 +334,63 @@
           </div>
         {/if}
 
+
+        <div class="levels" role="radiogroup" aria-label="How far to go">
+          {#each LEVELS as l (l.id)}
+            <button
+              class="level"
+              class:max={l.id === "max"}
+              role="radio"
+              aria-checked={level === l.id}
+              disabled={levelBusy}
+              onclick={() => pickLevel(l.id)}
+            >
+              <span class="lhead"><span class="lname">{l.label}</span><span class="ltag">{l.tag}</span></span>
+              <span class="ltext">{l.text}</span>
+            </button>
+          {/each}
+        </div>
+        {#if above.length}
+          <div class="callout info small above">
+            <Icon name="info" />
+            <span>
+              {plural(above.length, "change")} from a higher level {above.length === 1 ? "is" : "are"} still on.
+              <button class="linklike" disabled={levelBusy} onclick={undoAbove}>Undo {above.length === 1 ? "it" : "them"}</button>
+            </span>
+          </div>
+        {/if}
+
         <button class="btn primary optimize" onclick={runSimpleOptimize}>
           Optimize my PC
         </button>
         <p class="faint small count">
-          {pending.length ? `${plural(pending.length, "safe improvement")} ready to apply, plus junk cleanup.` : "No new improvements needed — this also clears junk and turns on automatic upkeep."}
+          {pending.length ? `${plural(pending.length, level === "max" ? "improvement" : "safe improvement")} ready to apply, plus junk cleanup.` : "No new improvements needed — this also clears junk and turns on automatic upkeep."}
+          {#if pendingReboot}Some finish after a restart.{/if}
         </p>
+      </div>
+    {/if}
+
+    {#if app.ready && simple.phase === "idle"}
+      <div class="card boostcard" class:on={boost?.active}>
+        <span class="bic"><Icon name="boost" size={20} /></span>
+        <div class="btext">
+          <h2>Game Boost</h2>
+          {#if boost?.active && boost.session}
+            {@const s = boost.session}
+            <p>
+              <strong>On.</strong> {plural(s.closed_apps.length, "app")} closed, {plural(s.stopped_services.length, "service")} paused,
+              about {formatBytes(s.freed_bytes)} freed{s.power_plan ? `, ${s.power_plan} power plan` : ""}.
+              {#if !boost.manual}It ends by itself when the game exits.{/if}
+            </p>
+          {:else}
+            <p>Right before you play: closes background apps, pauses services games don't need and switches to full performance. Press again to put it all back.</p>
+          {/if}
+          <button class="linklike small" onclick={() => openAdvanced("boost")}>Choose what Boost closes</button>
+        </div>
+        <button class="btn bbtn" class:primary={!boost?.active} disabled={boostWorking || boost?.busy} onclick={toggleBoost}>
+          {#if boostWorking || boost?.busy}<span class="spinner"></span>{:else if !boost?.active}<Icon name="boost" size={14} />{/if}
+          {boost?.active ? "End Boost" : "Boost now"}
+        </button>
       </div>
     {/if}
 
@@ -335,6 +499,109 @@
   .count {
     margin-top: 10px;
     text-align: center;
+  }
+  .levels {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+    width: 100%;
+    text-align: left;
+  }
+  .level {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .level:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    background: var(--surface-2);
+  }
+  .level[aria-checked="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .level.max[aria-checked="true"] {
+    border-color: var(--warn);
+    background: var(--warn-soft);
+  }
+  .lhead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .lname {
+    font-weight: 600;
+  }
+  .ltag {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .level.max .ltag {
+    color: var(--warn);
+  }
+  .ltext {
+    font-size: 12px;
+    color: var(--text-2);
+    line-height: 1.35;
+  }
+  .hero .callout.above {
+    margin: -4px 0 14px;
+    width: 100%;
+    text-align: left;
+  }
+  .boostcard {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+  }
+  .boostcard.on {
+    border-color: var(--ok);
+  }
+  .bic {
+    display: flex;
+    padding: 10px;
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    flex: none;
+  }
+  .boostcard.on .bic {
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+  .btext {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  .btext h2 {
+    font-size: 15px;
+    margin: 0;
+  }
+  .btext p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-2);
+  }
+  .bbtn {
+    height: 40px;
+    padding: 0 16px;
+    flex: none;
   }
   .big {
     height: 40px;
@@ -527,8 +794,12 @@
   }
   @media (max-width: 560px) {
     .promise .cols,
-    .mgrid {
+    .mgrid,
+    .levels {
       grid-template-columns: 1fr;
+    }
+    .boostcard {
+      flex-wrap: wrap;
     }
     .hero h1 {
       font-size: 22px;

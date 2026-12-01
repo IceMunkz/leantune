@@ -149,6 +149,10 @@ need a reboot into another tool) becomes a **manual** tweak with clear
   is `risk = "security"`. Tweaks with no measurable effect on current Windows
   are `evidence = "placebo"` with a `notes` line saying why. Be conservative
   with `recommended`.
+- `max_preset = true` puts a tweak in the Simple view's *Maximum* level, on
+  top of the recommended set: performance tweaks with a small, stated cost.
+  Validation allows it only on non-recommended, automatic, reversible,
+  non-security tweaks with measured/plausible evidence. Never game services.
 - Prefer specific action kinds over `command`. Use `command` only for things
   that have no registry/service/bcdedit/powercfg equivalent, always with a
   real `revert`.
@@ -215,6 +219,9 @@ the OS watcher.
   `nvapi_QueryInterface`), or report `oc_supported = false` with a reason.
 - AMD best effort (ADLX/ADL Overdrive), otherwise `oc_supported = false` with
   a reason. Intel: telemetry if easy, OC unsupported.
+- Experimental: `gpu_apply` and game profiles refuse or skip clock and power
+  changes unless `settings.experimental` is on; turning it off resets every
+  overclocked GPU to stock.
 - Hard safety caps, intersected with driver limits: core offset −500..+250 MHz,
   memory offset −1000..+1500 MHz, power limit within the driver's min/max.
 - Crash guard: `apply` writes `gpu-guard.json` (settings, pid, timestamp)
@@ -396,6 +403,18 @@ Events (shell → ui): `profile-activated` `{ profile_id, name }`,
   the last holder ends. Respawn is blocked while it's on. The session is
   written after every step to `boost-session.json`; on startup a leftover
   session is restored unless Windows restarted since.
+- Live extras, each a `settings.boost` toggle (on by default), recorded in
+  the session and undone when Boost ends:
+  - `power_plan`: activate an existing Ultimate or High performance scheme
+    (never created, never on a PC with a battery); restored only if it is
+    still the active one.
+  - `timer`: `memory_rt::set_boost_timer` holds 0.5 ms while Boost is on.
+    The Memory page's own timer setting wins.
+  - `efficiency_mode`: `throttle_candidates` = unprotected, windowless apps
+    Boost keeps running. Each process gets EcoQoS
+    (`PROCESS_POWER_THROTTLING_EXECUTION_SPEED`) and, if it was Normal,
+    Below Normal priority. Restore checks the process start time so a reused
+    pid is never touched, and hands EcoQoS back to Windows (ControlMask 0).
 
 ## Memory cleaner and MSI
 
@@ -438,7 +457,9 @@ by default:
 - **Tweaks**: at startup (if due) and every 6 hours, apply
   `leantune_catalog::autopilot_tweaks`: recommended, automatic, reversible,
   safe/moderate risk, measured/plausible evidence, supported on this build.
-  Power-plan switches go first. On PCs with a battery, `power` tweaks and
+  With `settings.simple_level = "safer"` only safe-risk ones. The Maximum
+  level's `max_preset` extras are applied once by the Simple view and never
+  maintained. Power-plan switches go first. On PCs with a battery, `power` tweaks and
   `BATTERY_SENSITIVE` ones are left out. Each pass also re-applies anything a
   Windows update reset. A restore point is created first when that setting is
   on. Everything goes through the engine, so it's backed up and in History.

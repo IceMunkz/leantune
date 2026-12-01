@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.5.0 (2026-12-01)
+
+### Features
+
+- **Safety levels in the Simple view**: *Safer* (only safe-risk tweaks),
+  *Balanced* (the recommended set, as before) and *Maximum* (adds 19
+  performance tweaks marked `max_preset` in the catalog, such as USB and
+  PCIe power saving off, GPU MSI mode and no background Game Bar
+  recording). Every level is fully undoable and none touches Xbox or game
+  sign-in, apps or security. Autopilot follows the level (Safer keeps it to
+  safe-risk tweaks); moving down offers to undo the extras.
+- **Game Boost button in the Simple view**: start and end Boost with one
+  click and see what it closed.
+- **Boost does more, live**: while it's on it can switch to the Ultimate or
+  High performance power plan (never on laptops), hold a 0.5 ms timer
+  resolution, and put the background apps it keeps (cloud sync, updaters)
+  into Windows' efficiency mode at below-normal priority. Each is a toggle on
+  the Boost page, on by default, applies instantly and is undone when Boost
+  ends (or on the next start if Leantune was killed mid-Boost).
+- **Tweaks page**: a *No restart needed* filter, and a *Maximum* tag on the
+  tweaks the Maximum level adds.
+
+### Changes
+
+- **GPU overclocking is experimental**: locked until you turn on
+  *Experimental features* in Settings, both on the GPU page and in game
+  profiles (a profile's saved GPU settings are skipped while it's off).
+  Turning it off resets every GPU to stock. Telemetry stays available.
+
 ## 0.4.0 (2026-12-01)
 
 ### Features

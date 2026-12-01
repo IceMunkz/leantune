@@ -38,6 +38,8 @@ struct Inner {
     timer_target: Option<u32>,
     /// What we actually hold right now.
     timer_held: Option<u32>,
+    /// Boost is on and wants the timer held (see [`set_boost_timer`]).
+    boost_timer: bool,
     cleans: u64,
     last_clean: Option<u64>,
     last_clean_at: Option<Instant>,
@@ -182,6 +184,19 @@ pub fn notify(st: &AppState) {
     st.memory.wake.notify_all();
 }
 
+/// Resolution Boost holds while it's on (100 ns units): 0.5 ms.
+pub const BOOST_TIMER_100NS: u32 = 5000;
+
+/// Boost started or ended: hold (or stop holding) the timer resolution while
+/// it's on. Your own timer setting on the Memory page always wins.
+pub fn set_boost_timer(st: &AppState, on: bool) {
+    let mut i = lock(&st.memory.inner);
+    i.boost_timer = on;
+    i.generation += 1;
+    drop(i);
+    st.memory.wake.notify_all();
+}
+
 /// Empty the standby list now and record it. Returns the bytes freed.
 fn purge(rt: &MemoryRt) -> anyhow::Result<u64> {
     let before = leantune_memory::stats().ok().and_then(|s| s.standby_bytes);
@@ -222,7 +237,11 @@ fn set_error(rt: &MemoryRt, e: String) {
 
 /// Request, change or release the timer resolution to match the settings.
 fn sync_timer(rt: &MemoryRt, cfg: &MemorySettings) {
-    let want = cfg.timer_enabled.then_some(cfg.timer_100ns);
+    let boost = lock(&rt.inner).boost_timer;
+    let want = cfg
+        .timer_enabled
+        .then_some(cfg.timer_100ns)
+        .or(boost.then_some(BOOST_TIMER_100NS));
     if lock(&rt.inner).timer_target == want {
         return;
     }

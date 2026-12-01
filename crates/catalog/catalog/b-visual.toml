@@ -214,6 +214,7 @@ category = "visual"
 description = "Removes the 400 ms pause before cascading menus (such as 'Send to' or 'Open with') open when you hover over them."
 risk = "safe"
 evidence = "measured"
+max_preset = true
 recommended = false
 requires_reboot = true
 notes = "Submenus can pop open while you're just moving the mouse past them. Sign out to apply."

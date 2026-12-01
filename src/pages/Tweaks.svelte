@@ -56,6 +56,7 @@
     if (f.show === "applied" && s !== "applied" && s !== "partial") return false;
     if (f.show === "not_applied" && !canApply(t.id)) return false;
     if (f.recommendedOnly && !t.recommended) return false;
+    if (f.instantOnly && t.requires_reboot) return false;
     return true;
   }
 
@@ -106,6 +107,7 @@
     f.guide = "all";
     f.show = "all";
     f.recommendedOnly = false;
+    f.instantOnly = false;
   }
 
   function review() {
@@ -209,6 +211,7 @@
       <span class="spacer"></span>
       <Toggle bind:checked={f.showPlacebo} label="Show placebo" />
       <Toggle bind:checked={f.recommendedOnly} label="Recommended only" />
+      <Toggle bind:checked={f.instantOnly} label="No restart needed" />
     </div>
   </div>
 
@@ -265,6 +268,7 @@
                   <RiskBadge risk={t.risk} />
                   <EvidenceBadge evidence={t.evidence} />
                   {#if t.requires_reboot}<span class="tag" title="Takes effect after a restart">Restart</span>{/if}
+                  {#if t.max_preset}<span class="tag warn" title="Part of the Simple view's Maximum level">Maximum</span>{/if}
                   {#if t.recommended}<span class="tag accent">Recommended</span>{/if}
                   {#if !isReversible(t)}<span class="tag warn" title="Leantune can't undo this">Not reversible</span>{/if}
                 </span>

@@ -529,3 +529,91 @@ pub fn start_service(name: &str) -> anyhow::Result<()> {
         Err(e) => Err(e).with_context(|| format!("starting {name}")),
     }
 }
+
+// ---- efficiency mode ---------------------------------------------------------
+
+mod eco {
+    use windows::Win32::Foundation::FILETIME;
+    use windows::Win32::System::Threading::{
+        GetPriorityClass, GetProcessTimes, ProcessPowerThrottling, SetPriorityClass, SetProcessInformation,
+        BELOW_NORMAL_PRIORITY_CLASS, IDLE_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS, PROCESS_CREATION_FLAGS,
+        PROCESS_POWER_THROTTLING_STATE, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
+    };
+
+    use super::{open, Owned};
+    use crate::Throttled;
+
+    const VERSION: u32 = 1;
+    const EXECUTION_SPEED: u32 = 0x1;
+
+    fn created(h: &Owned) -> Option<u64> {
+        let (mut c, mut e, mut k, mut u) = (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
+        // SAFETY: valid handle and out pointers.
+        unsafe { GetProcessTimes(h.0, &mut c, &mut e, &mut k, &mut u) }.ok()?;
+        Some(((c.dwHighDateTime as u64) << 32) | c.dwLowDateTime as u64)
+    }
+
+    fn set_eco(h: &Owned, on: bool) -> windows::core::Result<()> {
+        // ControlMask 0 hands the decision back to Windows (its default).
+        let state = PROCESS_POWER_THROTTLING_STATE {
+            Version: VERSION,
+            ControlMask: if on { EXECUTION_SPEED } else { 0 },
+            StateMask: if on { EXECUTION_SPEED } else { 0 },
+        };
+        // SAFETY: `state` is a PROCESS_POWER_THROTTLING_STATE of the given size.
+        unsafe {
+            SetProcessInformation(
+                h.0,
+                ProcessPowerThrottling,
+                &state as *const _ as *const core::ffi::c_void,
+                std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
+            )
+        }
+    }
+
+    /// Efficiency mode for one process: EcoQoS (Windows runs it on efficient
+    /// cores at lower clocks) and below-normal priority. Processes already at
+    /// idle or below-normal priority keep their priority.
+    pub fn throttle(pid: u32, name: &str) -> anyhow::Result<Throttled> {
+        let h = open(pid, PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION)
+            .ok_or_else(|| anyhow::anyhow!("can't open {name} ({pid})"))?;
+        let created = created(&h).ok_or_else(|| anyhow::anyhow!("can't read {name}'s start time"))?;
+        // SAFETY: valid handle with query access.
+        let priority_class = unsafe { GetPriorityClass(h.0) };
+        if priority_class == 0 {
+            anyhow::bail!("can't read {name}'s priority");
+        }
+        set_eco(&h, true).map_err(|e| anyhow::anyhow!("efficiency mode for {name}: {e}"))?;
+        let lower = priority_class == NORMAL_PRIORITY_CLASS.0;
+        if lower {
+            // SAFETY: valid handle with set access.
+            if let Err(e) = unsafe { SetPriorityClass(h.0, BELOW_NORMAL_PRIORITY_CLASS) } {
+                let _ = set_eco(&h, false);
+                anyhow::bail!("priority for {name}: {e}");
+            }
+        }
+        Ok(Throttled { pid, name: name.to_string(), created, priority_class })
+    }
+
+    /// Put one process back. A process that has exited, or a pid that now
+    /// belongs to another process, is left alone (Ok).
+    pub fn unthrottle(t: &Throttled) -> anyhow::Result<()> {
+        let Some(h) = open(t.pid, PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION) else {
+            return Ok(());
+        };
+        if created(&h) != Some(t.created) {
+            return Ok(());
+        }
+        set_eco(&h, false).map_err(|e| anyhow::anyhow!("{}: {e}", t.name))?;
+        // SAFETY: valid handle with query access.
+        let now = unsafe { GetPriorityClass(h.0) };
+        // Only undo our own change: if the app changed its priority since, keep it.
+        if now == BELOW_NORMAL_PRIORITY_CLASS.0 && t.priority_class != now && t.priority_class != IDLE_PRIORITY_CLASS.0 {
+            // SAFETY: valid handle with set access.
+            unsafe { SetPriorityClass(h.0, PROCESS_CREATION_FLAGS(t.priority_class)) }
+                .map_err(|e| anyhow::anyhow!("{}: {e}", t.name))?;
+        }
+        Ok(())
+    }
+}
+pub use eco::{throttle, unthrottle};

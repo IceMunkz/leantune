@@ -380,7 +380,17 @@ fn run_pass(app: &AppHandle, force: bool) {
 fn tweak_pass(st: &AppState, rec: &mut Record, t: u64) {
     let build = leantune_core::os_build();
     let battery = has_battery();
-    let ids = match st.with_engine(|e| leantune_catalog::autopilot_tweaks(e.catalog(), build, battery)) {
+    let safer = st.settings().simple_level == crate::settings::SimpleLevel::Safer;
+    let ids = match st.with_engine(|e| {
+        let ids = leantune_catalog::autopilot_tweaks(e.catalog(), build, battery);
+        if !safer {
+            return ids;
+        }
+        // "Safer" level: leave out the moderate-risk recommended tweaks.
+        ids.into_iter()
+            .filter(|id| e.catalog().tweak(id).is_some_and(|t| t.risk == leantune_core::Risk::Safe))
+            .collect()
+    }) {
         Ok(ids) => ids,
         Err(e) => {
             rec.applied_last_run.clear();

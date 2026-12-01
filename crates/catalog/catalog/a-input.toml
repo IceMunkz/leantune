@@ -134,6 +134,7 @@ category = "input"
 description = "Windows 11 22H2 and later limit raw mouse input to background windows to about 125 Hz. This turns that limit off, so tools and apps not in focus get the full polling rate."
 risk = "safe"
 evidence = "plausible"
+max_preset = true
 min_build = 22621
 notes = "The foreground game is never throttled, so this only matters for apps that read mouse input while in the background (e.g. some overlays, macro or recording tools). amitxv measured the throttle with Mouse Tester; the related RawMouseThrottleDuration value (3-20 ms, default 8) changes the interval instead."
 sources = [

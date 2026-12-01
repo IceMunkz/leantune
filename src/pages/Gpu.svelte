@@ -5,7 +5,7 @@
   import Icon from "../lib/components/Icon.svelte";
   import SliderField from "../lib/components/SliderField.svelte";
   import Sparkline from "../lib/components/Sparkline.svelte";
-  import { toast } from "../lib/state.svelte";
+  import { app, go, saveSettings, toast } from "../lib/state.svelte";
   import type { GpuInfo, GpuSettings, GpuTelemetry } from "../lib/types";
 
   type Metric = keyof GpuTelemetry;
@@ -18,6 +18,15 @@
     { key: "fan_pct", label: "Fan", unit: "%", digits: 0, min: 0, max: 100 },
   ];
   const HISTORY = 60;
+
+  /** GPU overclocking is experimental: off until turned on in Settings. */
+  let experimental = $derived(app.settings?.experimental ?? false);
+  let enabling = $state(false);
+  async function enableExperimental() {
+    enabling = true;
+    await saveSettings({ experimental: true });
+    enabling = false;
+  }
   const VENDOR: Record<string, string> = { nvidia: "NVIDIA", amd: "AMD", intel: "Intel", unknown: "Unknown vendor" };
 
   let gpus = $state<GpuInfo[] | null>(null);
@@ -151,7 +160,10 @@
   <div class="page-head">
     <div>
       <h1>GPU</h1>
-      <p class="sub">Live readings update once a second while this page is open. Clock offsets and power limit are applied only when you press Apply.</p>
+      <p class="sub">
+        Live readings update once a second while this page is open. Overclocking is experimental: it stays locked until you turn on
+        experimental features, and clock offsets and power limit are applied only when you press Apply.
+      </p>
     </div>
   </div>
 
@@ -195,9 +207,25 @@
           {/if}
 
           <div class="oc">
-            <h3>Overclocking</h3>
+            <h3 class="row-flex">Overclocking <span class="tag warn"><Icon name="flask" size={12} /> Experimental</span></h3>
             {#if !g.oc_supported || !lim}
               <div class="callout info"><Icon name="info" /><div>{g.unsupported_reason ?? "Overclocking isn't supported on this GPU."}</div></div>
+            {:else if !experimental}
+              <div class="callout info" role="note">
+                <Icon name="flask" />
+                <div class="stack" style="gap:8px">
+                  <div>
+                    <strong>GPU overclocking is experimental for now.</strong> It's locked so nothing changes your clocks or power limit by
+                    accident, including game profiles. Turning experimental features off again resets every GPU to stock.
+                  </div>
+                  <div class="row-flex">
+                    <button class="btn" disabled={enabling} onclick={enableExperimental}>
+                      {#if enabling}<span class="spinner"></span>{/if} Turn on experimental features
+                    </button>
+                    <button class="linklike small" onclick={() => go("settings")}>Settings</button>
+                  </div>
+                </div>
+              </div>
             {:else if draft[g.index]}
               <div class="callout warn" role="note">
                 <Icon name="alert" />

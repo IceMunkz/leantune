@@ -10,6 +10,7 @@ category = "gpu"
 description = "Tells Windows to use message-signaled interrupts for the graphics card instead of legacy line-based interrupts, which are slower and can be shared with other devices."
 risk = "moderate"
 evidence = "plausible"
+max_preset = true
 requires_reboot = true
 notes = "Recent NVIDIA and AMD drivers already enable MSI on most cards, so this often changes nothing. Driver reinstalls can reset it. If the display misbehaves after rebooting, undo it."
 sources = [

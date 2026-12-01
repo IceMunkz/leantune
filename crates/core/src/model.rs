@@ -243,6 +243,12 @@ pub struct Tweak {
     /// Measured/Plausible evidence may be recommended.
     #[serde(default)]
     pub recommended: bool,
+    /// Part of the Simple view's "Maximum" level, on top of the recommended
+    /// preset: performance tweaks with a small cost (a feature, some power or
+    /// a rarely used fallback). Never recommended, security-lowering, manual
+    /// or irreversible, and only with measured/plausible evidence.
+    #[serde(default)]
+    pub max_preset: bool,
     #[serde(default)]
     pub requires_reboot: bool,
     #[serde(default)]

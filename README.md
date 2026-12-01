@@ -41,12 +41,13 @@
 
 ### Set it and forget it
 
-- **Simple view (the default)**: one **Optimize my PC** button applies the
-  safe recommended tweaks (with a restore point), clears temp files and turns
-  on Autopilot. It never disables Xbox or game services, removes apps or
-  lowers security, and **Undo everything** puts every setting back. Shortcuts lead to
-  Cleanup, Game profiles, History and Tweaks; *Advanced view* has the whole
-  app.
+- **Simple view (the default)**: pick a level (*Safer*, *Balanced* or
+  the less safe *Maximum*), then one **Optimize my PC** button applies it
+  (with a restore point), clears temp files and turns on Autopilot. No level
+  disables Xbox or game services, removes apps or lowers security, and
+  **Undo everything** puts every setting back. A **Game Boost** button sits
+  right below. Shortcuts lead to Cleanup, Game profiles, History and Tweaks;
+  *Advanced view* has the whole app.
 - **Autopilot (on by default)**: after the first launch you don't need to do
   anything. Leantune starts with Windows in the tray (about 4 MB), keeps the
   recommended tweaks applied, puts back any that a Windows update resets, and
@@ -99,14 +100,20 @@
   Start it by hand or let a game profile run it while the game is open. You
   pick what it closes; game launchers, voice chat, overlays, anti-cheat,
   drivers, peripheral software, command-line tools and admin apps are never
-  touched. If Leantune is killed mid-Boost, the next start puts things back.
+  touched. While it's on it also switches to the best performance power plan
+  (not on laptops), holds a 0.5 ms timer resolution and puts the background
+  apps it keeps into Windows' efficiency mode; all of it applies instantly
+  and is undone when Boost ends. If Leantune is killed mid-Boost, the next
+  start puts things back.
 - **Interrupts (MSI mode)**: every graphics, network, USB and audio device
   with the interrupt mode it really uses; switch MSI on or off and set
   interrupt priority per device, with a one-click restore. Storage
   controllers are locked.
 - **GPU tuning**: live telemetry, plus core/memory offsets and power limit
-  within safe limits. NVIDIA first, AMD best effort. If a session crashes, the
-  overclock is reset on the next start.
+  within safe limits. NVIDIA first, AMD best effort. Overclocking is
+  **experimental** for now: it stays locked until you turn on *Experimental
+  features* in Settings. If a session crashes, the overclock is reset on the
+  next start.
 
 Security-lowering tweaks (CPU mitigations, Defender, UAC, Windows Update) are
 included because the guides include them. They're never part of the
@@ -128,6 +135,8 @@ flowchart LR
    evidence level and sources. A test that runs on every push checks the
    catalog's rules: only Safe or Moderate tweaks with measured or plausible
    evidence can be marked recommended, and security-lowering tweaks never can.
+   The extra tweaks the *Maximum* level adds follow the same rules and must
+   also be reversible.
 2. **Plan.** Before anything changes, Leantune reads the current value of
    everything a tweak touches and shows you the before and after.
 3. **Back up.** The current state, including "this value didn't exist", is
@@ -139,8 +148,10 @@ flowchart LR
    all of them. The uninstaller offers to undo everything too.
 
 **Autopilot** runs the same steps on its own: at startup and every 6 hours it
-applies the recommended tweaks again (putting back any a Windows update reset),
-and once a week it clears temp files, Windows temp, the Delivery Optimization
+applies the recommended tweaks again, or only the safe ones on the *Safer*
+level (putting back any a Windows update reset). *Maximum*'s extras are
+applied once and not kept up by Autopilot. Once a week it also
+clears temp files, Windows temp, the Delivery Optimization
 cache and error reports. On laptops it leaves out the power tweaks. It never
 applies security-lowering, advanced or irreversible tweaks, and never
 overclocks.

@@ -326,8 +326,13 @@
       </div>
 
       <div class="field">
-        <span class="label">GPU</span>
-        {#if ocGpu && ocGpu.limits}
+        <span class="label">GPU <span class="tag warn">Experimental</span></span>
+        {#if !app.settings?.experimental}
+          <span class="muted small">
+            GPU overclocking is experimental. Turn on experimental features in Settings to use it here.
+            {#if draft.gpu}This profile's GPU settings are kept but not applied until you do.{/if}
+          </span>
+        {:else if ocGpu && ocGpu.limits}
           <label class="check">
             <input type="checkbox" bind:checked={useGpu} />
             <span>Apply GPU settings to {ocGpu.name} while the game runs</span>

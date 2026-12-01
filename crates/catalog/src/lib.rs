@@ -97,6 +97,17 @@ pub fn validate(c: &Catalog) -> Vec<String> {
                 "{id}: only safe/moderate tweaks with measured/plausible evidence can be recommended"
             ));
         }
+        if t.max_preset
+            && (t.recommended
+                || t.risk == Risk::Security
+                || t.is_manual()
+                || !t.is_reversible()
+                || matches!(t.evidence, Evidence::Disputed | Evidence::Placebo))
+        {
+            problems.push(format!(
+                "{id}: max_preset is only for reversible, automatic, non-security tweaks with measured/plausible evidence that aren't recommended"
+            ));
+        }
         match (t.is_manual(), &t.manual_steps) {
             (true, None) => problems.push(format!("{id}: no actions and no manual_steps")),
             (false, Some(_)) => problems.push(format!("{id}: has both actions and manual_steps")),
@@ -234,6 +245,20 @@ mod tests {
         sorted.sort();
         sorted.dedup();
         assert_eq!(sorted.len(), ids.len(), "duplicate ids");
+    }
+
+    #[test]
+    fn max_preset_is_extra_reversible_and_never_security() {
+        let c = builtin().unwrap();
+        let max: Vec<_> = c.tweaks.iter().filter(|t| t.max_preset).collect();
+        assert!(max.len() >= 10, "only {} max_preset tweaks", max.len());
+        for t in max {
+            assert!(!t.recommended, "{} is already recommended", t.id);
+            assert!(t.risk != Risk::Security, "{} lowers security", t.id);
+            assert!(t.is_reversible() && !t.is_manual(), "{}", t.id);
+            // Game services and sign-in stay untouched at every level.
+            assert!(!t.id.contains("xbox") && !t.id.contains("gameinput"), "{}", t.id);
+        }
     }
 
     #[test]
