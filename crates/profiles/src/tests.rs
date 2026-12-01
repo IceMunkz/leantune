@@ -212,6 +212,9 @@ fn priority_of_own_child() {
     let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut ping = Ping::spawn(30);
     let pid = ping.pid();
+    // The child inherits this process's priority class, which isn't always
+    // Normal (CI runners start jobs below normal), so start from a known one.
+    set_process_priority(pid, Priority::Normal).unwrap();
     assert_eq!(process_priority(pid).unwrap(), Some(Priority::Normal));
     set_process_priority(pid, Priority::AboveNormal).unwrap();
     assert_eq!(process_priority(pid).unwrap(), Some(Priority::AboveNormal));
