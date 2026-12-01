@@ -467,11 +467,12 @@ as author, reviewer and approver of every release and signing request.
 
 **Privacy:** this program will not transfer any information to other networked
 systems unless specifically requested by the user or the person installing or
-operating it. (Leantune only goes online when you run a test on the Network
-page.)
+operating it. (Leantune only goes online when you ask it to: a test on the Network
+page, or the New PC setup page, which looks up drivers and installs the
+apps you tick.)
 
-**Build integrity:** every release is built from this public source by GitHub
-Actions with build provenance attested, so each binary can be traced back to the
+**Build integrity:** releases after 0.5.0 are built from this public source by
+GitHub Actions with build provenance attested, so each binary can be traced back to the
 commit it was built from.
 
 Once code signing is active, this section will read: *Free code signing provided
