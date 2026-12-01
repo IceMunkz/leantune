@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0 (2026-12-01)
+
+### Features
+
+- **Simple view**, now the screen Leantune opens on: one **Optimize my PC**
+  button applies the safe recommended tweaks (with a restore point), clears
+  temp files and turns on Autopilot. It never disables Xbox or game services,
+  removes apps or lowers security. On laptops it leaves out the power-hungry
+  tweaks, as Autopilot does, and it only clears the folders Autopilot clears
+  (never shader caches). The result says plainly what worked and what didn't,
+  and **Undo everything** puts it all back.
+- Plain-language shortcuts from the Simple view to Cleanup, Game profiles,
+  History and Tweaks. They open the full page without changing your default;
+  *Switch to Advanced view* makes the full app the default, and the sidebar's
+  *Simple view* button goes back.
+
 ## 0.3.0 (2026-12-01)
 
 ### Features
