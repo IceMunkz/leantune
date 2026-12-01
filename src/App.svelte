@@ -5,7 +5,7 @@
   import ReviewDialog from "./lib/components/ReviewDialog.svelte";
   import Toasts from "./lib/components/Toasts.svelte";
   import { manualDoneCount } from "./lib/manual.svelte";
-  import { app, go, isManual, loadAll, nav, toast, type Page } from "./lib/state.svelte";
+  import { app, go, isManual, loadAll, nav, setView, toast, view, type Page } from "./lib/state.svelte";
   import Cleanup from "./pages/Cleanup.svelte";
   import Gpu from "./pages/Gpu.svelte";
   import History from "./pages/History.svelte";
@@ -13,6 +13,7 @@
   import Overview from "./pages/Overview.svelte";
   import Profiles from "./pages/Profiles.svelte";
   import Settings from "./pages/Settings.svelte";
+  import Simple from "./pages/Simple.svelte";
   import Tweaks from "./pages/Tweaks.svelte";
 
   const NAV: { page: Page; label: string; icon: IconName }[] = [
@@ -68,6 +69,9 @@
   });
 </script>
 
+{#if view.mode === "simple"}
+  <Simple />
+{:else}
 <a class="skip" href="#main" onclick={(e) => { e.preventDefault(); main?.focus(); }}>Skip to content</a>
 
 <div class="shell">
@@ -104,6 +108,9 @@
     </nav>
 
     <div class="side-foot">
+      <button class="simple-link" onclick={() => setView("simple")} title="Switch to the one-click Simple view">
+        <Icon name="chevron" size={13} /><span class="label">Simple view</span>
+      </button>
       {#each app.activeProfiles as p (p.profile_id)}
         <div class="pill active-profile" title="Game profile running"><span class="live"></span>{p.name}</div>
       {/each}
@@ -151,6 +158,7 @@
     {/if}
   </main>
 </div>
+{/if}
 
 <ReviewDialog />
 <Toasts />
@@ -256,6 +264,28 @@
     flex-direction: column;
     gap: 6px;
     border-top: 1px solid var(--border);
+  }
+  .simple-link {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text-2);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .simple-link:hover {
+    background: var(--hover);
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+  .simple-link :global(svg) {
+    transform: rotate(180deg);
+    color: var(--accent-text);
   }
   .pill {
     display: flex;

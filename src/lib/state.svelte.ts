@@ -8,6 +8,7 @@ import type {
   Catalog,
   Category,
   Evidence,
+  Failure,
   HistoryItem,
   OperationReport,
   Risk,
@@ -36,6 +37,35 @@ export function go(page: Page) {
 window.addEventListener("hashchange", () => {
   nav.page = pageFromHash();
 });
+
+// ---------- view mode (simple vs advanced) ----------
+
+// "simple": a single Optimize-my-PC screen for people who don't want to read
+// anything. "advanced": the full sidebar app. Default is simple so the app is
+// usable with zero knowledge; the choice is remembered on this PC.
+export type ViewMode = "simple" | "advanced";
+const VIEW_KEY = "leantune_view";
+
+function initialView(): ViewMode {
+  try {
+    const v = localStorage.getItem(VIEW_KEY);
+    if (v === "simple" || v === "advanced") return v;
+  } catch {
+    /* localStorage may be unavailable */
+  }
+  return "simple";
+}
+
+export const view = $state({ mode: initialView() });
+
+export function setView(mode: ViewMode) {
+  view.mode = mode;
+  try {
+    localStorage.setItem(VIEW_KEY, mode);
+  } catch {
+    /* ignore */
+  }
+}
 
 // ---------- data ----------
 
@@ -101,6 +131,96 @@ export function recommendedPending(): Tweak[] {
       (t.evidence === "measured" || t.evidence === "plausible") &&
       canApply(t.id),
   );
+}
+
+// ---------- one-click "Simple" optimize ----------
+
+// Tweaks that cost battery life outside the power category. Mirrors
+// `leantune_catalog::BATTERY_SENSITIVE` so the one-click flow leaves the same
+// things out on laptops that Autopilot does.
+const BATTERY_SENSITIVE = new Set(["network.disable_nic_power_saving"]);
+
+/**
+ * The set the one-click button applies: the recommended preset, but only the
+ * fully reversible tweaks, and — on a laptop/tablet — without the power-hungry
+ * ones (same rule Autopilot uses). By construction this never disables Xbox
+ * services, removes apps or lowers security: those are never `recommended`.
+ */
+export function simpleSafeIds(): string[] {
+  const onBattery = app.autopilot?.battery_device ?? false;
+  return recommendedPending()
+    .filter((t) => isReversible(t))
+    .filter((t) => !(onBattery && (t.category === "power" || BATTERY_SENSITIVE.has(t.id))))
+    .map((t) => t.id);
+}
+
+export type SimplePhase = "idle" | "running" | "done" | "error";
+
+export const simple = $state({
+  phase: "idle" as SimplePhase,
+  step: "",
+  applied: 0,
+  failed: [] as Failure[],
+  freedBytes: 0,
+  rebootRequired: false,
+  error: null as string | null,
+});
+
+/**
+ * One click: back up and apply the safe recommended tweaks (with a restore
+ * point), clear safe junk files, and turn on Autopilot so the PC stays tuned.
+ * Everything goes through the normal engine, so every change is in History and
+ * can be undone. Nothing here touches Xbox/game services, apps or security.
+ */
+export async function runSimpleOptimize() {
+  simple.phase = "running";
+  simple.step = "Backing up and applying safe improvements…";
+  simple.applied = 0;
+  simple.failed = [];
+  simple.freedBytes = 0;
+  simple.rebootRequired = false;
+  simple.error = null;
+  try {
+    const ids = simpleSafeIds();
+    if (ids.length) {
+      const r = await api.applyTweaks(ids, true);
+      simple.applied = r.succeeded.length;
+      simple.failed = r.failed;
+      simple.rebootRequired = simple.rebootRequired || r.reboot_required;
+    }
+
+    simple.step = "Clearing out junk files…";
+    const targets = await api.cleanupScan();
+    const cleanIds = targets.filter((t) => t.risk === "safe" && !t.permanent).map((t) => t.id);
+    if (cleanIds.length) {
+      const c = await api.cleanupRun(cleanIds);
+      simple.freedBytes = c.freed_bytes;
+    }
+
+    simple.step = "Turning on automatic maintenance…";
+    await saveSettings({ autopilot: true, background_enabled: true, start_with_windows: true });
+
+    await refreshTweakState();
+    app.autopilot = await api.autopilotStatus().catch(() => app.autopilot);
+    simple.phase = "done";
+  } catch (e) {
+    simple.error = (e as Error).message;
+    simple.phase = "error";
+    await refreshTweakState().catch(() => {});
+  }
+}
+
+/** Undo everything Leantune changed and stop automatic maintenance. */
+export async function simpleUndoAll() {
+  try {
+    await saveSettings({ autopilot: false });
+    const r = await api.revertAll();
+    reportToast(r, "undo");
+    await refreshTweakState();
+    app.autopilot = await api.autopilotStatus().catch(() => app.autopilot);
+  } catch (e) {
+    toast("error", "Couldn't undo everything", [(e as Error).message]);
+  }
 }
 
 export async function loadAll() {
