@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.1 (2026-12-01)
+
+### Fixes
+
+- *Start with Windows* now follows the app: if the startup task points at
+  another copy of Leantune (an older folder, a portable copy), it's updated
+  to the running one. The installer also points it at the installed copy.
+- Installing or upgrading closes any running Leantune first, wherever it
+  was started from, so the new version takes over cleanly.
+- Silent installs (`/S`) start Leantune in the tray straight away, without
+  a second administrator prompt.
+
 ## 0.2.0 (2026-12-01)
 
 ### Features

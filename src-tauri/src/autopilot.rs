@@ -309,7 +309,9 @@ fn ensure_autostart(app: &AppHandle) {
     if !st.settings().start_with_windows || dry_run() {
         return;
     }
-    if !crate::autostart::is_registered() {
+    // Also re-register when the task starts a different copy (installed to a
+    // new folder, or an older portable copy registered it).
+    if !crate::autostart::is_registered() || !crate::autostart::points_here() {
         match crate::autostart::set_enabled(true) {
             Ok(()) => log::info!("registered the Start with Windows task"),
             Err(e) => log::warn!("could not register the Start with Windows task: {e:#}"),
