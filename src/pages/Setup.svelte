@@ -32,17 +32,13 @@
   let drivers = $state<DriversReport | null>(null);
   let driversBusy = $state<"local" | "online" | null>(null);
   let driversError = $state<string | null>(null);
-  let checkedOnline = $state(false);
-
   async function loadDrivers(online: boolean) {
     driversBusy = online ? "online" : "local";
     driversError = null;
     try {
-      drivers = await api.setupDrivers(online);
-      if (online) {
-        checkedOnline = true;
-        if (drivers.online_error) toast("error", "Couldn't check for the newest driver", [drivers.online_error]);
-      }
+      const r = await api.setupDrivers(online);
+      // A slower local read never replaces a finished online check.
+      if (online || !drivers?.checked) drivers = r;
     } catch (e) {
       driversError = (e as Error).message;
     } finally {
@@ -51,12 +47,14 @@
   }
 
   const missing = $derived((drivers?.items ?? []).filter((i) => i.generic).length);
-  const updates = $derived((drivers?.items ?? []).filter((i) => i.update_available).length);
+  // Missing drivers are counted on their own, not again as updates.
+  const updates = $derived((drivers?.items ?? []).filter((i) => i.update_available && !i.generic).length);
 
   function driverState(i: DriverItem): { cls: string; text: string } {
-    if (i.generic) return { cls: "bad", text: "Missing: using Windows' stand-in driver" };
-    if (i.update_available && i.latest) return { cls: "warn", text: `Update available: ${i.latest.version}` };
-    if (i.update_available === false) return { cls: "ok", text: "Up to date" };
+    if (i.generic) return { cls: "bad", text: i.device.class === "chipset" ? "Missing: AMD's chipset driver isn't installed" : "Missing: using Windows' stand-in driver" };
+    if (i.update_available && i.latest) return { cls: "warn", text: `Newer driver: ${i.latest.version}` };
+    if (i.update_available && i.windows_update) return { cls: "warn", text: "Newer driver in Windows Update" };
+    if (i.update_available === false) return { cls: "ok", text: `Up to date (checked with ${i.checked_with ?? "the maker"})` };
     return { cls: "", text: "" };
   }
 
@@ -187,7 +185,8 @@
 
   onMount(() => {
     api.setupStatus().then((s) => (status = s)).catch(() => {});
-    void loadDrivers(false);
+    // Show the devices at once, then fill in the newest versions.
+    void loadDrivers(false).then(() => loadDrivers(true));
     void loadApps();
     void loadDisplays();
     return stopTimer;
@@ -233,13 +232,14 @@
         <div class="head">
           <h2>Install the right drivers</h2>
           <button class="btn sm push" onclick={() => loadDrivers(true)} disabled={driversBusy !== null}>
-            {#if driversBusy === "online"}<span class="spinner"></span> Checking...{:else}<Icon name="search" size={13} /> Check for newer drivers{/if}
+            {#if driversBusy === "online"}<span class="spinner"></span> Finding the newest drivers...{:else}<Icon name="refresh" size={13} /> Check again{/if}
           </button>
         </div>
         <p class="muted">
           Windows' own drivers get a PC running, not running well. Each driver below comes from the maker that writes it: graphics from NVIDIA, AMD or
-          Intel; network, audio and Bluetooth from your {drivers?.laptop ? "laptop" : "motherboard"} maker. <strong>Check for newer drivers</strong> asks
-          NVIDIA's own driver service about an NVIDIA card (it sends only the card's model number).
+          Intel; network, audio and Bluetooth from your {drivers?.laptop ? "laptop" : "motherboard"} maker. When this page opens, Leantune looks up
+          the newest versions: NVIDIA's driver service for NVIDIA cards (it sends only the card's model number), AMD's driver pages for Radeon
+          graphics and the AMD chipset, and Windows Update, which offers drivers matched to your exact hardware.
         </p>
 
         {#if driversError}
@@ -247,10 +247,16 @@
         {:else if !drivers}
           <p class="muted row-flex"><span class="spinner"></span> Reading this PC's devices...</p>
         {:else}
+          {#if driversBusy === "online"}
+            <p class="muted small row-flex"><span class="spinner"></span> Asking NVIDIA, AMD and Windows Update for the newest drivers (Windows Update can take a minute)...</p>
+          {/if}
+          {#if drivers.errors.length}
+            <p class="callout warn small"><Icon name="alert" /> <span>Part of the check didn't work, so some "newest" versions are missing: {drivers.errors.join("; ")}</span></p>
+          {/if}
           {#if missing || updates}
-            <p class="callout warn small"><Icon name="alert" /> <span>{[missing ? `${plural(missing, "device")} still on Windows' stand-in driver` : "", updates ? `${plural(updates, "newer driver")} available` : ""].filter(Boolean).join(", ")}.</span></p>
-          {:else if checkedOnline}
-            <p class="callout ok small"><Icon name="check" /> <span>No missing drivers found, and the graphics driver is up to date.</span></p>
+            <p class="callout warn small"><Icon name="alert" /> <span>{[missing ? `${plural(missing, "driver")} missing` : "", updates ? `${plural(updates, "newer driver")} available` : ""].filter(Boolean).join(", ")}.</span></p>
+          {:else if drivers.checked && !drivers.errors.length}
+            <p class="callout ok small"><Icon name="check" /> <span>No missing drivers, and nothing newer from NVIDIA, AMD or Windows Update. Check the makers below that Leantune can't ask.</span></p>
           {/if}
           {#if drivers.board}<p class="faint small">This PC: {drivers.board}{drivers.bios_version ? ` · BIOS ${drivers.bios_version}${drivers.bios_date ? ` (${drivers.bios_date})` : ""}` : ""}</p>{/if}
           <ul class="drivers">
@@ -262,13 +268,23 @@
                   <span class="dname">{i.device.name}</span>
                   {#if st.text}<span class="st {st.cls} small">{st.text}</span>{/if}
                 </div>
-                {#if i.version}
-                  <div class="faint small">Installed: {i.version}{i.device.driver_date ? ` (${i.device.driver_date})` : ""}{i.latest ? ` · newest: ${i.latest.version}${i.latest.date ? ` (${i.latest.date})` : ""}` : ""}</div>
+                {#if i.version || i.latest}
+                  <div class="faint small">
+                    {i.version ? `Installed: ${i.device.vendor_version ?? i.version}${i.device.driver_date ? ` (${i.device.driver_date})` : ""}` : "Not installed"}
+                    {i.latest ? ` · newest from ${i.checked_with ?? i.source.name}: ${i.latest.version}${i.latest.date ? ` (${i.latest.date})` : ""}` : ""}
+                  </div>
                 {/if}
+                {#if i.windows_update}
+                  <div class="small wu">Windows Update offers: {i.windows_update.title}{i.windows_update.date ? ` (${i.windows_update.date})` : ""}</div>
+                {/if}
+                {#if i.check_note}<div class="small muted">{i.check_note}</div>{/if}
                 <div class="small muted">{i.source.how}</div>
-                <div class="row-flex gap">
+                <div class="row-flex gap wrap">
                   {#if i.latest && i.update_available}
-                    <button class="btn sm primary" onclick={() => open(i.latest!.download_url)}><Icon name="external" size={12} /> Download {i.latest.version} from NVIDIA</button>
+                    <button class="btn sm primary" onclick={() => open(i.latest!.download_url)}><Icon name="external" size={12} /> Get {i.latest.version} from {i.checked_with ?? i.source.name}</button>
+                  {/if}
+                  {#if i.windows_update}
+                    <button class="btn sm" class:primary={!i.latest} onclick={() => settings("optional_updates")}><Icon name="external" size={12} /> Install from Windows Update</button>
                   {/if}
                   <button class="btn sm" onclick={() => open(i.source.url)}><Icon name="external" size={12} /> {i.source.name}</button>
                   {#if i.latest?.details_url}<button class="linklike small" onclick={() => open(i.latest!.details_url!)}>What's new</button>{/if}
@@ -276,6 +292,15 @@
               </li>
             {/each}
           </ul>
+          {#if drivers.other_updates.length}
+            <div class="driver">
+              <div class="dname">Windows Update also has {plural(drivers.other_updates.length, "driver")} for other parts of this PC</div>
+              <ul class="small muted wulist">
+                {#each drivers.other_updates as w, n (n)}<li>{w.title}{w.date ? ` (${w.date})` : ""}</li>{/each}
+              </ul>
+              <div><button class="btn sm" onclick={() => settings("optional_updates")}><Icon name="external" size={12} /> Open optional updates</button></div>
+            </div>
+          {/if}
           <p class="faint small">Leantune never installs drivers itself: download them from the maker's page and run the installer. Avoid "driver updater" apps and download sites. Update the BIOS only if the board maker lists a fix you need.</p>
         {/if}
       </div>
@@ -478,6 +503,13 @@
   .st.bad,
   .bad-text {
     color: var(--danger);
+  }
+  .wu {
+    color: var(--warn);
+  }
+  .wulist {
+    margin: 4px 0;
+    padding-left: 18px;
   }
   .screens li {
     display: flex;

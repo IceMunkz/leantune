@@ -1,12 +1,13 @@
 //! New PC setup page: drivers, apps, display refresh rate and the Windows
 //! steps to do on a fresh install.
 //!
-//! Going online: the driver check asks NVIDIA's driver service about an
-//! NVIDIA card (only when you press the button), and app installs download
-//! through winget. Nothing else here touches the network.
+//! Going online: the driver check asks NVIDIA's driver service (sending only
+//! the card's PCI device id), reads AMD's driver pages and searches Windows
+//! Update; app installs download through winget. Nothing else here touches
+//! the network.
 //! `LEANTUNE_DRY_RUN=1` logs installs and display changes instead.
 
-use leantune_setup::{AppDef, Display, DriverItem};
+use leantune_setup::{AppDef, Display, DriverItem, WuDriver};
 use serde::Serialize;
 
 use crate::autopilot::dry_run;
@@ -48,26 +49,129 @@ pub struct DriversReport {
     pub bios_version: String,
     pub bios_date: Option<String>,
     pub laptop: bool,
-    /// Errors from the online check, if any (the rest of the list is still valid).
-    pub online_error: Option<String>,
+    /// Drivers Windows Update offers for hardware not in the list above.
+    pub other_updates: Vec<WuDriver>,
+    /// The newest-version check ran.
+    pub checked: bool,
+    /// Parts of the check that failed (the rest of the list is still valid).
+    pub errors: Vec<String>,
+}
+
+/// Where a device's newest version can be looked up.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Check {
+    Nvidia,
+    AmdGraphics,
+    AmdChipset,
+    /// The maker doesn't let other apps read its newest version.
+    None,
+}
+
+fn check_for(i: &DriverItem) -> Check {
+    match (i.device.class.as_str(), i.source.name.as_str()) {
+        ("display", "NVIDIA") => Check::Nvidia,
+        ("display", "AMD") => Check::AmdGraphics,
+        ("chipset", "AMD") => Check::AmdChipset,
+        _ => Check::None,
+    }
+}
+
+/// Compare an installed version with the newest one. A device on Windows'
+/// stand-in driver always needs the maker's driver.
+fn mark(item: &mut DriverItem, installed: Option<&str>, latest: leantune_setup::Latest, with: &str) {
+    item.update_available = if item.generic {
+        Some(true)
+    } else {
+        installed.and_then(|v| leantune_setup::version_cmp(v, &latest.version)).map(|o| o.is_lt())
+    };
+    if item.update_available.is_none() && !item.generic {
+        item.check_note = Some(format!("{with}'s newest is {}; compare it with the version above.", latest.version));
+    }
+    item.latest = Some(latest);
+    item.checked_with = Some(with.to_string());
 }
 
 /// The device list and where each driver comes from. With `online`, also
-/// asks NVIDIA for the newest driver for NVIDIA cards.
+/// looks up the newest drivers: NVIDIA's driver service for NVIDIA cards,
+/// AMD's driver pages for Radeon graphics and the AMD chipset, and Windows
+/// Update for every device (it offers drivers matched to the exact
+/// hardware). The lookups run at the same time.
 pub fn drivers(online: bool) -> Result<DriversReport, String> {
     let inv = leantune_setup::inventory().map_err(|e| format!("{e:#}"))?;
     let mut items = leantune_setup::sources(&inv);
-    let mut online_error = None;
+    let mut errors = Vec::new();
+    let mut other_updates = Vec::new();
     if online {
-        for item in items.iter_mut().filter(|i| i.device.class == "display" && i.source.name == "NVIDIA") {
-            match leantune_setup::nvidia_latest(&item.device) {
+        let m = &inv.machine;
+        let wants = |c: Check| items.iter().any(|i| check_for(i) == c);
+        let nvidia: Vec<(usize, leantune_setup::Device)> =
+            items.iter().enumerate().filter(|(_, i)| check_for(i) == Check::Nvidia).map(|(n, i)| (n, i.device.clone())).collect();
+        let (nv, amd_gfx, amd_chip, wu) = std::thread::scope(|sc| {
+            let nv = sc.spawn(|| nvidia.iter().map(|(n, d)| (*n, leantune_setup::nvidia_latest(d, m.laptop))).collect::<Vec<_>>());
+            let ag = sc.spawn(|| wants(Check::AmdGraphics).then(leantune_setup::amd_graphics_latest));
+            let ac = sc.spawn(|| wants(Check::AmdChipset).then(|| leantune_setup::amd_chipset_latest(&m.board_model)));
+            let wu = sc.spawn(leantune_setup::windows_update_drivers);
+            let join = |e: Box<dyn std::any::Any + Send>| format!("lookup crashed: {e:?}");
+            (
+                nv.join().unwrap_or_default(),
+                ag.join().map_err(join),
+                ac.join().map_err(join),
+                wu.join().map_err(join),
+            )
+        });
+        for (n, r) in nv {
+            match r {
                 Ok(Some(l)) => {
-                    item.update_available = leantune_setup::version_cmp(&item.version, &l.version).map(|o| o.is_lt());
-                    item.latest = Some(l);
+                    let v = items[n].version.clone();
+                    mark(&mut items[n], Some(&v), l, "NVIDIA");
                 }
-                Ok(None) => {}
-                Err(e) => online_error = Some(format!("NVIDIA: {e:#}")),
+                Ok(None) => items[n].check_note = Some("NVIDIA's driver service doesn't list this card.".into()),
+                Err(e) => errors.push(format!("NVIDIA: {e:#}")),
             }
+        }
+        match amd_gfx {
+            Ok(Some(Ok(Some(l)))) => {
+                for i in items.iter_mut().filter(|i| check_for(i) == Check::AmdGraphics) {
+                    let v = i.device.vendor_version.clone();
+                    mark(i, v.as_deref(), l.clone(), "AMD");
+                }
+            }
+            Ok(Some(Ok(None))) => errors.push("AMD: its driver page didn't show a version".into()),
+            Ok(Some(Err(e))) => errors.push(format!("AMD: {e:#}")),
+            Ok(None) => {}
+            Err(e) => errors.push(format!("AMD: {e}")),
+        }
+        match amd_chip {
+            Ok(Some(Ok(Some(l)))) => {
+                for i in items.iter_mut().filter(|i| check_for(i) == Check::AmdChipset) {
+                    let v = (!i.version.is_empty()).then(|| i.version.clone());
+                    mark(i, v.as_deref(), l.clone(), "AMD");
+                }
+            }
+            Ok(Some(Ok(None))) => {
+                for i in items.iter_mut().filter(|i| check_for(i) == Check::AmdChipset) {
+                    i.check_note = Some("Leantune couldn't tell this board's chipset from its model name; pick it on AMD's page.".into());
+                }
+            }
+            Ok(Some(Err(e))) => errors.push(format!("AMD chipset: {e:#}")),
+            Ok(None) => {}
+            Err(e) => errors.push(format!("AMD chipset: {e}")),
+        }
+        match wu {
+            Ok(Ok(list)) => other_updates = leantune_setup::apply_windows_update(&mut items, list),
+            Ok(Err(e)) => errors.push(format!("Windows Update: {e:#}")),
+            Err(e) => errors.push(format!("Windows Update: {e}")),
+        }
+        // Where no maker can be asked, say so instead of implying "up to date".
+        for i in items.iter_mut().filter(|i| check_for(i) == Check::None && i.latest.is_none()) {
+            if i.windows_update.is_none() && i.check_note.is_none() {
+                i.check_note = Some(if i.source.name.starts_with("Intel") {
+                    "Intel doesn't let other apps read its newest versions: run Intel's assistant, which checks every Intel driver.".into()
+                } else {
+                    format!("Windows Update has no newer driver for it. {} doesn't let other apps read its newest version, so compare on its page.", i.source.name)
+                });
+            }
+            i.checked_with = Some("Windows Update".into());
         }
     }
     let m = &inv.machine;
@@ -76,7 +180,16 @@ pub fn drivers(online: bool) -> Result<DriversReport, String> {
     } else {
         format!("{} {}", m.board_maker.trim(), m.board_model.trim())
     };
-    Ok(DriversReport { items, board: board.trim().to_string(), bios_version: m.bios_version.clone(), bios_date: m.bios_date.clone(), laptop: m.laptop, online_error })
+    Ok(DriversReport {
+        items,
+        board: board.trim().to_string(),
+        bios_version: m.bios_version.clone(),
+        bios_date: m.bios_date.clone(),
+        laptop: m.laptop,
+        other_updates,
+        checked: online,
+        errors,
+    })
 }
 
 #[derive(Debug, Clone, Serialize)]

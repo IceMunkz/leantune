@@ -21,13 +21,24 @@ $ErrorActionPreference = 'SilentlyContinue'
 $d = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object {
   $_.DeviceClass -in @('DISPLAY','NET','MEDIA','BLUETOOTH') -and $_.HardWareID -match '^(PCI|USB|HDAUDIO)\\'
 } | ForEach-Object {
+  # AMD records its own version (e.g. 26.11.2) in the driver's registry key.
+  $vv = $null
+  if ($_.DeviceClass -eq 'DISPLAY') {
+    try {
+      $drv = (Get-ItemProperty -LiteralPath ("HKLM:\SYSTEM\CurrentControlSet\Enum\" + $_.DeviceID)).Driver
+      if ($drv) { $vv = (Get-ItemProperty -LiteralPath ("HKLM:\SYSTEM\CurrentControlSet\Control\Class\" + $drv)).RadeonSoftwareVersion }
+    } catch {}
+  }
   [pscustomobject]@{
     class = ([string]$_.DeviceClass).ToLower(); name = [string]$_.DeviceName; manufacturer = [string]$_.Manufacturer
     driver_version = [string]$_.DriverVersion
     driver_date = $(if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } else { $null })
     hardware_id = [string]$_.HardWareID
+    vendor_version = $(if ($vv) { [string]$vv } else { $null })
   }
 })
+$chip = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' |
+  Where-Object { $_.DisplayName -like 'AMD Chipset Software*' } | Select-Object -First 1
 $b = Get-CimInstance Win32_BaseBoard | Select-Object -First 1
 $c = Get-CimInstance Win32_ComputerSystem
 $p = Get-CimInstance Win32_Processor | Select-Object -First 1
@@ -39,6 +50,7 @@ $bios = Get-CimInstance Win32_BIOS
     cpu_maker = [string]$p.Manufacturer; bios_version = [string]$bios.SMBIOSBIOSVersion
     bios_date = $(if ($bios.ReleaseDate) { $bios.ReleaseDate.ToString('yyyy-MM-dd') } else { $null })
     laptop = ($c.PCSystemType -eq 2)
+    amd_chipset_version = $(if ($chip.DisplayVersion) { [string]$chip.DisplayVersion } else { $null })
   }
   devices = $d
 } | ConvertTo-Json -Depth 4 -Compress
@@ -86,11 +98,55 @@ pub fn inventory() -> Result<Inventory> {
 
 /// NVIDIA's newest Game Ready driver for this card, from NVIDIA's own
 /// driver service (the request carries only the card's PCI device id).
-pub fn nvidia_latest(device: &Device) -> Result<Option<Latest>> {
+pub fn nvidia_latest(device: &Device, laptop: bool) -> Result<Option<Latest>> {
     let Some(id) = pci_device(&device.hardware_id) else { return Ok(None) };
-    let Some(path) = crate::nvidia_lookup_path(&id) else { return Ok(None) };
+    let Some(path) = crate::nvidia_lookup_path(&id, laptop) else { return Ok(None) };
     let body = leantune_network::https_get(crate::NVIDIA_HOST, &path, 2 * 1024 * 1024)?;
     Ok(crate::parse_nvidia(&String::from_utf8_lossy(&body)))
+}
+
+/// AMD's newest Adrenalin driver, from AMD's own driver page.
+pub fn amd_graphics_latest() -> Result<Option<Latest>> {
+    let body = leantune_network::https_get(crate::AMD_HOST, "/en/support/download/drivers.html", 8 * 1024 * 1024)?;
+    Ok(crate::parse_amd_graphics(&String::from_utf8_lossy(&body)))
+}
+
+/// AMD's newest chipset driver for this board's chipset, from AMD's own
+/// chipset page. `None` if the board's model doesn't name an AMD chipset.
+pub fn amd_chipset_latest(board_model: &str) -> Result<Option<Latest>> {
+    let Some(path) = crate::amd_chipset_path(board_model) else { return Ok(None) };
+    let body = leantune_network::https_get(crate::AMD_HOST, &path, 8 * 1024 * 1024)?;
+    Ok(crate::parse_amd_chipset(&String::from_utf8_lossy(&body), &format!("https://{}{path}", crate::AMD_HOST)))
+}
+
+const WU_PS: &str = r#"
+$ErrorActionPreference = 'Stop'
+$s = New-Object -ComObject Microsoft.Update.Session
+$q = $s.CreateUpdateSearcher()
+$q.ServerSelection = 2
+$q.Online = $true
+$r = $q.Search("IsInstalled=0 and Type='Driver' and IsHidden=0")
+ConvertTo-Json -Depth 3 -Compress -InputObject @($r.Updates | ForEach-Object {
+  [pscustomobject]@{ title = [string]$_.Title; hardware_id = [string]$_.DriverHardwareID; model = [string]$_.DriverModel
+    manufacturer = [string]$_.DriverManufacturer; provider = [string]$_.DriverProvider; class = [string]$_.DriverClass
+    date = $(if ($_.DriverVerDate) { $_.DriverVerDate.ToString('yyyy-MM-dd') } else { $null }) }
+})
+"#;
+
+/// Drivers Windows Update offers for this PC's hardware (newer than what's
+/// installed). Only searches; installing is done in Windows Update itself.
+/// Takes from a few seconds to a minute.
+pub fn windows_update_drivers() -> Result<Vec<crate::WuDriver>> {
+    let out = Command::new("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", WU_PS])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .context("couldn't run PowerShell")?;
+    if !out.status.success() {
+        let err = String::from_utf8_lossy(&out.stderr);
+        bail!("Windows Update couldn't be searched: {}", err.lines().next().unwrap_or("unknown error").trim());
+    }
+    Ok(crate::parse_wu(&String::from_utf8_lossy(&out.stdout)))
 }
 
 fn winget() -> Command {

@@ -534,6 +534,18 @@ export interface SetupDevice {
   driver_version: string;
   driver_date: string | null;
   hardware_id: string;
+  /** The maker's own version (AMD's RadeonSoftwareVersion), if recorded. */
+  vendor_version?: string | null;
+}
+
+export interface WuDriver {
+  title: string;
+  hardware_id: string;
+  model: string;
+  manufacturer: string;
+  provider: string;
+  class: string;
+  date: string | null;
 }
 
 export interface DriverSource {
@@ -557,6 +569,12 @@ export interface DriverItem {
   latest: LatestDriver | null;
   update_available: boolean | null;
   generic: boolean;
+  /** A driver Windows Update offers for exactly this device. */
+  windows_update: WuDriver | null;
+  /** Who was asked for the newest version, once checked. */
+  checked_with: string | null;
+  /** Why the newest version couldn't be compared here. */
+  check_note: string | null;
 }
 
 export interface DriversReport {
@@ -565,7 +583,10 @@ export interface DriversReport {
   bios_version: string;
   bios_date: string | null;
   laptop: boolean;
-  online_error: string | null;
+  /** Drivers Windows Update offers for hardware not listed above. */
+  other_updates: WuDriver[];
+  checked: boolean;
+  errors: string[];
 }
 
 export interface SetupApp {

@@ -19,8 +19,8 @@ use serde::{Deserialize, Serialize};
 mod win;
 #[cfg(windows)]
 pub use win::{
-    current_mode, displays, inventory, nvidia_latest, open_settings, set_refresh, winget_available, winget_install,
-    winget_installed,
+    amd_chipset_latest, amd_graphics_latest, current_mode, displays, inventory, nvidia_latest, open_settings, set_refresh,
+    windows_update_drivers, winget_available, winget_install, winget_installed,
 };
 
 // ---------------------------------------------------------------- apps
@@ -111,6 +111,10 @@ pub struct Device {
     pub driver_date: Option<String>,
     #[serde(default)]
     pub hardware_id: String,
+    /// The maker's own version when the driver records one (AMD's
+    /// `RadeonSoftwareVersion`, e.g. `26.11.2`).
+    #[serde(default)]
+    pub vendor_version: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -132,6 +136,9 @@ pub struct Machine {
     pub bios_date: Option<String>,
     #[serde(default)]
     pub laptop: bool,
+    /// Installed "AMD Chipset Software" version, if any.
+    #[serde(default)]
+    pub amd_chipset_version: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -171,6 +178,155 @@ pub struct DriverItem {
     pub update_available: Option<bool>,
     /// It runs on Windows' own generic driver: the maker's driver is missing.
     pub generic: bool,
+    /// A driver Windows Update offers for exactly this device.
+    pub windows_update: Option<WuDriver>,
+    /// Who was asked for the newest version (e.g. "NVIDIA"), once checked.
+    pub checked_with: Option<String>,
+    /// Why the newest version couldn't be checked here, if it couldn't.
+    pub check_note: Option<String>,
+}
+
+/// A driver Windows Update offers (newer than the installed one, matched
+/// to the device by its hardware id).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WuDriver {
+    pub title: String,
+    #[serde(default)]
+    pub hardware_id: String,
+    #[serde(default)]
+    pub model: String,
+    #[serde(default)]
+    pub manufacturer: String,
+    #[serde(default)]
+    pub provider: String,
+    #[serde(default)]
+    pub class: String,
+    #[serde(default)]
+    pub date: Option<String>,
+}
+
+/// Windows Update's reply (a JSON array, or one object, or nothing).
+pub fn parse_wu(json: &str) -> Vec<WuDriver> {
+    let json = json.trim().trim_start_matches('\u{feff}');
+    if json.is_empty() {
+        return Vec::new();
+    }
+    serde_json::from_str::<Vec<WuDriver>>(json)
+        .or_else(|_| serde_json::from_str::<WuDriver>(json).map(|d| vec![d]))
+        .unwrap_or_default()
+}
+
+/// `VEN_xxxx&DEV_xxxx` (or `VID_xxxx&PID_xxxx`) of a hardware id, upper-case.
+fn id_core(hardware_id: &str) -> Option<String> {
+    let u = hardware_id.to_ascii_uppercase();
+    for (a, b) in [("VEN_", "&DEV_"), ("VID_", "&PID_")] {
+        if let Some(i) = u.find(a) {
+            let rest = &u[i..];
+            // "VEN_10EC&DEV_8126": 4 + 4 + 5 + 4 characters.
+            if rest.get(8..13) == Some(b) {
+                return rest.get(..17).map(str::to_string);
+            }
+        }
+    }
+    None
+}
+
+/// Does a Windows Update driver belong to this device? Same bus and the
+/// same vendor and device ids.
+pub fn wu_matches(device: &Device, wu: &WuDriver) -> bool {
+    let (d, w) = (device.hardware_id.to_ascii_uppercase(), wu.hardware_id.to_ascii_uppercase());
+    if d.is_empty() || w.is_empty() {
+        return false;
+    }
+    let bus = |s: &str| s.split('\\').next().unwrap_or("").to_string();
+    if bus(&d) != bus(&w) {
+        return false;
+    }
+    // Same vendor and device id. Subsystem ids can differ between how
+    // Windows lists the device and how the update names it.
+    matches!((id_core(&d), id_core(&w)), (Some(a), Some(b)) if a == b)
+}
+
+/// Attach Windows Update's drivers to the devices they're for. Returns the
+/// ones that match no listed device (other hardware in the PC).
+pub fn apply_windows_update(items: &mut [DriverItem], wu: Vec<WuDriver>) -> Vec<WuDriver> {
+    let mut rest = Vec::new();
+    for w in wu {
+        match items.iter_mut().find(|i| i.windows_update.is_none() && wu_matches(&i.device, &w)) {
+            Some(i) => {
+                // Windows Update only offers a driver newer than the installed one.
+                i.update_available = Some(true);
+                i.windows_update = Some(w);
+            }
+            None => rest.push(w),
+        }
+    }
+    rest
+}
+
+/// AMD's newest Adrenalin driver, from AMD's driver download page.
+pub fn parse_amd_graphics(html: &str) -> Option<Latest> {
+    const MARK: &str = "amd-software-adrenalin-edition-";
+    let i = html.find(MARK)? + MARK.len();
+    let version: String = html[i..].chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+    let parts: Vec<&str> = version.split('.').collect();
+    if parts.len() != 3 || parts.iter().any(|p| p.is_empty()) {
+        return None;
+    }
+    Some(Latest {
+        name: "AMD Software: Adrenalin Edition".into(),
+        details_url: Some(format!(
+            "https://www.amd.com/en/resources/support-articles/release-notes/RN-RAD-WIN-{}.html",
+            version.replace('.', "-")
+        )),
+        version,
+        date: None,
+        // drivers.amd.com refuses links opened from outside amd.com, so the
+        // download goes through AMD's own page.
+        download_url: AMD_DRIVERS_PAGE.into(),
+    })
+}
+
+pub const AMD_DRIVERS_PAGE: &str = "https://www.amd.com/en/support/download/drivers.html";
+pub const AMD_HOST: &str = "www.amd.com";
+
+/// AMD's chipset driver page for a board, from the chipset in its model
+/// name (e.g. "B850 GAMING PLUS WIFI" -> AM5 / B850). `None` if the model
+/// doesn't name an AMD chipset Leantune knows.
+pub fn amd_chipset_path(board_model: &str) -> Option<String> {
+    const AM5: &[&str] = &["X870E", "X870", "B850", "B840", "X670E", "X670", "B650E", "B650", "A620"];
+    const AM4: &[&str] = &["X570", "B550", "A520", "X470", "B450", "X370", "B350", "A320"];
+    let up = board_model.to_ascii_uppercase();
+    let words: Vec<&str> = up.split(|c: char| !c.is_ascii_alphanumeric()).collect();
+    for (socket, list) in [("am5", AM5), ("am4", AM4)] {
+        // Longest names first, so X870E isn't read as X870.
+        if let Some(chip) = list.iter().find(|c| words.iter().any(|w| w.starts_with(*c) && w.len() <= c.len() + 1)) {
+            let chip = if words.iter().any(|w| *w == format!("{chip}E")) { format!("{chip}E") } else { chip.to_string() };
+            return Some(format!("/en/support/downloads/drivers.html/chipsets/{socket}/{}.html", chip.to_lowercase()));
+        }
+    }
+    None
+}
+
+/// AMD's newest chipset driver, from its chipset page.
+pub fn parse_amd_chipset(html: &str, page_url: &str) -> Option<Latest> {
+    let field = |label: &str| -> Option<String> {
+        let i = html.find(&format!("<strong>{label}</strong>"))?;
+        let rest = &html[i..];
+        let p = rest.find("<p>")? + 3;
+        let e = rest[p..].find("</p>")?;
+        Some(rest[p..p + e].trim().to_string())
+    };
+    let version = field("Revision Number")?;
+    // Only a dotted number counts as a version.
+    version_cmp(&version, &version)?;
+    Some(Latest {
+        name: "AMD Chipset Software".into(),
+        version,
+        date: field("Release Date").filter(|d| d.len() == 10),
+        download_url: page_url.into(),
+        details_url: None,
+    })
 }
 
 /// Windows' stand-in drivers, used until the maker's driver is installed.
@@ -324,7 +480,17 @@ pub fn sources(inv: &Inventory) -> Vec<DriverItem> {
             ("bluetooth", _) => (board_source(&inv.machine, "the Bluetooth driver"), d.driver_version.clone()),
             _ => continue,
         };
-        out.push(DriverItem { device: d.clone(), version, source, latest: None, update_available: None, generic: is_generic(d) });
+        out.push(DriverItem {
+            device: d.clone(),
+            version,
+            source,
+            latest: None,
+            update_available: None,
+            generic: is_generic(d),
+            windows_update: None,
+            checked_with: None,
+            check_note: None,
+        });
     }
     // The chipset driver isn't a single device; it comes from the CPU maker
     // (AMD) or, for Intel boards, the board maker / Intel's assistant.
@@ -339,13 +505,18 @@ pub fn sources(inv: &Inventory) -> Vec<DriverItem> {
         None
     };
     if let Some(source) = chipset {
+        let installed = inv.machine.amd_chipset_version.clone().unwrap_or_default();
         out.push(DriverItem {
             device: Device { class: "chipset".into(), name: "Chipset".into(), ..Default::default() },
-            version: String::new(),
+            // An AMD PC without AMD's chipset software is missing it.
+            generic: cpu.contains("amd") && installed.is_empty(),
+            version: installed,
             source,
             latest: None,
             update_available: None,
-            generic: false,
+            windows_update: None,
+            checked_with: None,
+            check_note: None,
         });
     }
     // Missing drivers first.
@@ -354,13 +525,14 @@ pub fn sources(inv: &Inventory) -> Vec<DriverItem> {
 }
 
 /// NVIDIA's driver service request for a device id (e.g. `2206`).
-pub fn nvidia_lookup_path(device_id: &str) -> Option<String> {
+pub fn nvidia_lookup_path(device_id: &str, laptop: bool) -> Option<String> {
     if device_id.len() != 4 || !device_id.chars().all(|c| c.is_ascii_hexdigit()) {
         return None;
     }
     let q = format!(
-        r#"{{"dIDa":["{}_10DE"],"osC":"10.0","osB":"64","is6":"1","lg":"1033","iLp":"1","prvMd":"0","gcV":"3.27.0.112","gIsB":"1","dch":"1","upCRD":"0","isCRD":"0"}}"#,
-        device_id.to_ascii_uppercase()
+        r#"{{"dIDa":["{}_10DE"],"osC":"10.0","osB":"64","is6":"1","lg":"1033","iLp":"{}","prvMd":"0","gcV":"3.27.0.112","gIsB":"1","dch":"1","upCRD":"0","isCRD":"0"}}"#,
+        device_id.to_ascii_uppercase(),
+        u8::from(laptop)
     );
     let enc: String = q
         .bytes()
@@ -561,8 +733,9 @@ mod tests {
 
     #[test]
     fn nvidia_reply() {
-        assert!(nvidia_lookup_path("2206").unwrap().matches("%22").count() > 4);
-        assert!(nvidia_lookup_path("22\"6").is_none());
+        assert!(nvidia_lookup_path("2206", false).unwrap().matches("%22").count() > 4);
+        assert!(nvidia_lookup_path("2206", true).unwrap().contains("iLp%22%3A%221"));
+        assert!(nvidia_lookup_path("22\"6", false).is_none());
         let j = r#"{"DriverAttributes":{"Name":"GeForce Game Ready Driver","Version":"621.47","ReleaseDateTime":"2026-12-01T00:00:00+0000","DownloadURL":"https://us.download.nvidia.com/Windows/621.47/x.exe","DetailsURL":"https://www.nvidia.com/en-us/drivers/details/288950/"}}"#;
         let l = parse_nvidia(j).unwrap();
         assert_eq!(l.version, "621.47");
@@ -573,6 +746,54 @@ mod tests {
         let bad = j.replace("us.download.nvidia.com", "nvidia.com.evil.example");
         assert!(parse_nvidia(&bad).is_none());
         assert!(parse_nvidia(r#"{"criteria":{}}"#).is_none());
+    }
+
+    #[test]
+    fn amd_pages() {
+        let html = r#"<a id="button-8dbca2589a" href="https://drivers.amd.com/drivers/installer/26.20/whql/amd-software-adrenalin-edition-26.11.2-minimalsetup-261118_web.exe">"#;
+        let l = parse_amd_graphics(html).unwrap();
+        assert_eq!(l.version, "26.11.2");
+        assert_eq!(l.details_url.as_deref(), Some("https://www.amd.com/en/resources/support-articles/release-notes/RN-RAD-WIN-26-11-2.html"));
+        assert!(parse_amd_graphics("<html>no driver here</html>").is_none());
+
+        let chip = "<h4>AMD Chipset Drivers</h4>\n<div><strong>Revision Number</strong>\n<p>8.09.28.1124</p></div>\n<div><strong>File Size</strong><p>79 MB</p></div>\n<div><strong>Release Date</strong>\n<p>\n 2026-10-21\n</p></div>";
+        let l = parse_amd_chipset(chip, "https://www.amd.com/x").unwrap();
+        assert_eq!(l.version, "8.09.28.1124");
+        assert_eq!(l.date.as_deref(), Some("2026-10-21"));
+        assert!(parse_amd_chipset("<strong>Revision Number</strong><p>soon</p>", "u").is_none());
+
+        assert_eq!(amd_chipset_path("B850 GAMING PLUS WIFI (MS-7E56)").as_deref(), Some("/en/support/downloads/drivers.html/chipsets/am5/b850.html"));
+        assert_eq!(amd_chipset_path("ROG STRIX X870E-E GAMING WIFI").as_deref(), Some("/en/support/downloads/drivers.html/chipsets/am5/x870e.html"));
+        assert_eq!(amd_chipset_path("MAG B550 TOMAHAWK").as_deref(), Some("/en/support/downloads/drivers.html/chipsets/am4/b550.html"));
+        assert_eq!(amd_chipset_path("PRIME Z790-P"), None);
+    }
+
+    #[test]
+    fn windows_update_matching() {
+        let wu = parse_wu(r#"[{"title":"Realtek Semiconductor Corp. - Net - 10.80.1001.2026","hardware_id":"PCI\\VEN_10EC&DEV_8126&SUBSYS_7E561462","model":"Realtek PCIe 5GbE","manufacturer":"Realtek","provider":"Realtek","class":"Net","date":"2026-11-01"},{"title":"Other - System - 1.0","hardware_id":"ACPI\\AMDI0010","date":null}]"#);
+        assert_eq!(wu.len(), 2);
+        assert_eq!(parse_wu(r#"{"title":"One","hardware_id":"PCI\\VEN_1&DEV_2"}"#).len(), 1);
+        assert!(parse_wu("").is_empty());
+        let mut items = sources(&inv("AuthenticAMD", "Micro-Star International Co., Ltd.", false));
+        let rest = apply_windows_update(&mut items, wu);
+        let lan = items.iter().find(|i| i.device.name.contains("Realtek PCIe")).unwrap();
+        // The test device's id is less specific than the update's: still a match.
+        assert_eq!(lan.windows_update.as_ref().unwrap().date.as_deref(), Some("2026-11-01"));
+        assert_eq!(lan.update_available, Some(true));
+        assert_eq!(rest.len(), 1);
+        // Different device ids never match.
+        let other = WuDriver { title: "x".into(), hardware_id: r"PCI\VEN_10EC&DEV_8125".into(), model: String::new(), manufacturer: String::new(), provider: String::new(), class: String::new(), date: None };
+        assert!(!wu_matches(&lan.device, &other));
+    }
+
+    #[test]
+    fn amd_chipset_missing_is_flagged() {
+        let items = sources(&inv("AuthenticAMD", "Micro-Star International Co., Ltd.", false));
+        let chip = items.iter().find(|i| i.device.class == "chipset").unwrap();
+        assert!(chip.generic, "no AMD chipset software installed");
+        let mut i = inv("AuthenticAMD", "Micro-Star International Co., Ltd.", false);
+        i.machine.amd_chipset_version = Some("8.09.28.1124".into());
+        assert!(!sources(&i).iter().find(|x| x.device.class == "chipset").unwrap().generic);
     }
 
     #[test]

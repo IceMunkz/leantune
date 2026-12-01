@@ -1619,16 +1619,33 @@ const mockDisplays: DisplayInfo[] = [
 function mockDrivers(online: boolean): DriversReport {
   const msi = { name: "MSI", url: "https://www.msi.com/support/download", how: 'Search for "B850 GAMING PLUS WIFI (MS-7E56)" there and download the network (LAN / Wi-Fi) driver.' };
   const items: DriverItem[] = [
-    { device: { class: "display", name: "Microsoft Basic Display Adapter", manufacturer: "(Standard display types)", driver_version: "10.0.26100.1", driver_date: "2006-06-21", hardware_id: "PCI\\VEN_1002&DEV_13C0" }, version: "10.0.26100.1", source: { name: "AMD", url: "https://www.amd.com/en/support/download/drivers.html", how: "Use AMD's auto-detect tool, or pick your Radeon card, and install AMD Software: Adrenalin Edition." }, latest: null, update_available: null, generic: true },
-    { device: { class: "media", name: "High Definition Audio Device", manufacturer: "Microsoft", driver_version: "10.0.26100.9818", driver_date: "2026-10-25", hardware_id: "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0897" }, version: "10.0.26100.9818", source: { ...msi, how: msi.how.replace("the network (LAN / Wi-Fi) driver", "the audio driver") }, latest: null, update_available: null, generic: true },
+    { device: { class: "display", name: "Microsoft Basic Display Adapter", manufacturer: "(Standard display types)", driver_version: "10.0.26100.1", driver_date: "2006-06-21", hardware_id: "PCI\\VEN_1002&DEV_13C0" }, version: "10.0.26100.1", source: { name: "AMD", url: "https://www.amd.com/en/support/download/drivers.html", how: "Use AMD's auto-detect tool, or pick your Radeon card, and install AMD Software: Adrenalin Edition." }, latest: null, update_available: null, generic: true, windows_update: null, checked_with: null, check_note: null },
+    { device: { class: "media", name: "High Definition Audio Device", manufacturer: "Microsoft", driver_version: "10.0.26100.9818", driver_date: "2026-10-25", hardware_id: "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0897" }, version: "10.0.26100.9818", source: { ...msi, how: msi.how.replace("the network (LAN / Wi-Fi) driver", "the audio driver") }, latest: null, update_available: null, generic: true, windows_update: null, checked_with: null, check_note: null },
     { device: { class: "display", name: "NVIDIA GeForce RTX 3080", manufacturer: "NVIDIA", driver_version: "32.0.16.2114", driver_date: "2026-10-27", hardware_id: "PCI\\VEN_10DE&DEV_2206" }, version: "621.14", source: { name: "NVIDIA", url: "https://www.nvidia.com/en-us/drivers/", how: "Get the Game Ready driver for your card, or the NVIDIA app, which keeps it updated." },
       latest: online ? { name: "GeForce Game Ready Driver", version: "621.47", date: "2026-12-01", download_url: "https://us.download.nvidia.com/Windows/621.47/621.47-desktop-win10-win11-64bit-international-dch-whql.exe", details_url: "https://www.nvidia.com/en-us/drivers/details/288950/" } : null,
-      update_available: online ? true : null, generic: false },
-    { device: { class: "net", name: "Realtek PCIe 5GbE Family Controller", manufacturer: "Realtek", driver_version: "10.79.50.1003", driver_date: "2025-10-03", hardware_id: "PCI\\VEN_10EC&DEV_8126" }, version: "10.79.50.1003", source: msi, latest: null, update_available: null, generic: false },
-    { device: { class: "bluetooth", name: "Qualcomm FastConnect 7800 Dual Bluetooth Adapter", manufacturer: "Qualcomm", driver_version: "3.0.0.909", driver_date: "2023-07-04", hardware_id: "USB\\VID_0489" }, version: "3.0.0.909", source: { ...msi, how: msi.how.replace("the network (LAN / Wi-Fi) driver", "the Bluetooth driver") }, latest: null, update_available: null, generic: false },
-    { device: { class: "chipset", name: "Chipset", manufacturer: "", driver_version: "", driver_date: null, hardware_id: "" }, version: "", source: { name: "AMD", url: "https://www.amd.com/en/support/download/drivers.html", how: "Pick Chipsets, then your motherboard's chipset (e.g. AM5 / X870), and install the AMD Chipset Software." }, latest: null, update_available: null, generic: false },
+      update_available: online ? true : null, generic: false, windows_update: null, checked_with: online ? "NVIDIA" : null, check_note: null },
+    { device: { class: "net", name: "Realtek PCIe 5GbE Family Controller", manufacturer: "Realtek", driver_version: "10.79.50.1003", driver_date: "2025-10-03", hardware_id: "PCI\\VEN_10EC&DEV_8126" }, version: "10.79.50.1003", source: msi, latest: null, update_available: null, generic: false, windows_update: null, checked_with: null, check_note: null },
+    { device: { class: "bluetooth", name: "Qualcomm FastConnect 7800 Dual Bluetooth Adapter", manufacturer: "Qualcomm", driver_version: "3.0.0.909", driver_date: "2023-07-04", hardware_id: "USB\\VID_0489" }, version: "3.0.0.909", source: { ...msi, how: msi.how.replace("the network (LAN / Wi-Fi) driver", "the Bluetooth driver") }, latest: null, update_available: null, generic: false, windows_update: null, checked_with: null, check_note: null },
+    { device: { class: "chipset", name: "Chipset", manufacturer: "", driver_version: "", driver_date: null, hardware_id: "" }, version: "", source: { name: "AMD", url: "https://www.amd.com/en/support/download/drivers.html", how: "Pick Chipsets, then your motherboard's chipset (e.g. AM5 / X870), and install the AMD Chipset Software." }, latest: null, update_available: null, generic: false, windows_update: null, checked_with: null, check_note: null },
   ];
-  return { items, board: "Micro-Star International Co., Ltd. B850 GAMING PLUS WIFI (MS-7E56)", bios_version: "1.AA3", bios_date: "2026-09-03", laptop: false, online_error: null };
+  if (online) {
+    const amd = { name: "AMD Software: Adrenalin Edition", version: "26.11.2", date: null, download_url: "https://www.amd.com/en/support/download/drivers.html", details_url: "https://www.amd.com/en/resources/support-articles/release-notes/RN-RAD-WIN-26-11-2.html" };
+    Object.assign(items[0], { latest: amd, update_available: true, checked_with: "AMD" });
+    Object.assign(items[1], { windows_update: { title: "Realtek Semiconductor Corp. - MEDIA - 6.0.9773.1", hardware_id: "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0897", model: "Realtek High Definition Audio", manufacturer: "Realtek", provider: "Realtek", class: "MEDIA", date: "2026-08-14" }, update_available: true, checked_with: "Windows Update" });
+    Object.assign(items[3], { checked_with: "Windows Update", check_note: "Windows Update has no newer driver for it. MSI doesn't let other apps read its newest version, so compare on its page." });
+    Object.assign(items[4], { checked_with: "Windows Update", check_note: "Windows Update has no newer driver for it. MSI doesn't let other apps read its newest version, so compare on its page." });
+    Object.assign(items[5], { version: "8.09.28.1124", latest: { name: "AMD Chipset Software", version: "8.09.28.1124", date: "2026-10-21", download_url: "https://www.amd.com/en/support/downloads/drivers.html/chipsets/am5/b850.html", details_url: null }, update_available: false, checked_with: "AMD" });
+  }
+  return {
+    items,
+    board: "Micro-Star International Co., Ltd. B850 GAMING PLUS WIFI (MS-7E56)",
+    bios_version: "1.AA3",
+    bios_date: "2026-09-03",
+    laptop: false,
+    other_updates: online ? [{ title: "Advanced Micro Devices, Inc. - System - 7.6.0.0", hardware_id: "ACPI\\AMDI0052", model: "AMD GPIO Controller", manufacturer: "AMD", provider: "AMD", class: "System", date: "2026-05-02" }] : [],
+    checked: online,
+    errors: [],
+  };
 }
 
 // ---------- game settings ----------

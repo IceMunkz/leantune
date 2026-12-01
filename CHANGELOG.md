@@ -40,8 +40,12 @@
   optional updates; every graphics, network, audio and Bluetooth device with
   its driver, flagged when it's still on Windows' stand-in driver and linked
   to the maker that writes the right one (NVIDIA, AMD, Intel, or the
-  motherboard / laptop maker with the model to search for); for NVIDIA
-  cards, the newest Game Ready driver straight from NVIDIA's driver service;
+  motherboard / laptop maker with the model to search for). Opening the page
+  looks up the newest drivers: NVIDIA's driver service for NVIDIA cards,
+  AMD's pages for Radeon graphics and the board's AMD chipset (flagged as
+  missing when AMD's chipset software isn't installed), and Windows Update's
+  drivers matched to the exact hardware; makers Leantune can't ask are named
+  as such, never shown as up to date;
   common gaming apps installed in one go with winget; screens switched to
   their highest refresh rate with a 15-second keep-or-revert check; and the
   way on to Optimize my PC. The Simple view offers it when Windows was

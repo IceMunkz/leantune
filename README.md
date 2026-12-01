@@ -59,9 +59,10 @@ Leantune is built to be careful with your PC:
   are only removed if you pick them yourself in the full app, and the junk
   Leantune clears on its own is temp files and caches Windows doesn't need.
 - **It doesn't spy on you.** No account, no ads, no tracking. It only goes
-  online when you ask it to: a test on the Network page, **Check for newer
-  drivers** (which sends NVIDIA only your graphics card's model number), or
-  installing apps in **New PC setup**.
+  online when you ask it to: a test on the Network page, or the **New PC
+  setup** page, which looks up the newest drivers when you open it (it asks
+  NVIDIA with only your graphics card's model number, reads AMD's public
+  driver pages and searches Windows Update) and installs the apps you tick.
 - **Nothing is hidden.** All the code is public, and every tweak is labelled
   with how risky it is and how well it's proven to work.
 - **It's easy to remove.** Windows Settings → Apps → Leantune → Uninstall. It
@@ -185,9 +186,15 @@ the last 30 days.
    Windows' stand-in driver, and links each to the maker that writes its
    driver: NVIDIA, AMD or Intel for graphics, Intel's assistant for Intel
    network chips, and your motherboard or laptop maker's support page (with
-   the model to search for) for the rest and the chipset. For NVIDIA cards
-   **Check for newer drivers** asks NVIDIA's own driver service for the
-   newest Game Ready driver and links its nvidia.com download. Leantune never
+   the model to search for) for the rest and the chipset. When the page
+   opens it looks up the newest version for each one: NVIDIA's own driver
+   service for NVIDIA cards, AMD's driver pages for Radeon graphics and your
+   board's AMD chipset, and Windows Update, which offers drivers matched to
+   the exact hardware in your PC (and covers network, audio and Bluetooth).
+   Each device then says "missing", "newer driver" with the version and an
+   official link, or "up to date"; where a maker doesn't let other apps read
+   its newest version (Intel, motherboard makers), it says so instead of
+   guessing, and points to the maker's own tool or page. Leantune never
    installs drivers itself, and never from a download site.
 3. **Your usual apps**: tick launchers (Steam, Epic, Battle.net, EA, Ubisoft,
    GOG), Discord, browsers, OBS, monitoring tools, mouse and headset

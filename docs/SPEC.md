@@ -495,8 +495,18 @@ Events (shell → ui): `profile-activated` `{ profile_id, name }`,
   maker, or the PC maker on laptops; chipset from AMD for AMD CPUs. Every
   link is an official `https://` page; an unknown maker gets Microsoft's
   "update drivers manually" page.
+- Newest versions (`setup_drivers` with `online`, run in parallel when the
+  page opens): NVIDIA's driver service (below); AMD's driver page
+  (`amd-software-adrenalin-edition-<version>` link) compared with the
+  driver's `RadeonSoftwareVersion`; AMD's chipset page for the chipset named
+  in the board model (`/chipsets/<am4|am5>/<chipset>.html`, "Revision
+  Number") compared with the installed "AMD Chipset Software"; and a
+  Windows Update search (`Microsoft.Update.Session`, `IsInstalled=0 and
+  Type='Driver'`), attached to devices by bus plus vendor and device id
+  (`apply_windows_update`, unit-tested), the rest listed separately. A
+  device with no maker to ask gets a note, never "up to date".
 - NVIDIA: `GET https://gfwsl.geforce.com/.../getDispDrvrByDevid/{"dIDa":["<dev>_10DE",...]}`
-  (the PCI device id only). The reply's download and details links are
+  (the PCI device id only; laptop flag set from the system type). The reply's download and details links are
   accepted only on `nvidia.com` hosts. NVIDIA's version is the last five
   digits of the Windows driver version (`32.0.16.2114` = `621.14`).
 - Apps: `apps.toml` (winget ids, checked with `winget show` when added; no
@@ -507,7 +517,8 @@ Events (shell → ui): `profile-activated` `{ profile_id, name }`,
 - Display: `EnumDisplaySettingsW` modes at the current resolution and depth;
   switching tests the mode with `CDS_TEST` first, and the page switches
   back after 15 s unless you keep it.
-- Online only on request: the NVIDIA check and winget installs.
+- Online only from this page: the driver lookups when it opens, and winget
+  installs.
 
 ## Game settings and PC health
 
