@@ -44,7 +44,7 @@
 - **Simple view (the default)**: one **Optimize my PC** button applies the
   safe recommended tweaks (with a restore point), clears temp files and turns
   on Autopilot. It never disables Xbox or game services, removes apps or
-  lowers security, and **Undo everything** puts it all back. Shortcuts lead to
+  lowers security, and **Undo everything** puts every setting back. Shortcuts lead to
   Cleanup, Game profiles, History and Tweaks; *Advanced view* has the whole
   app.
 - **Autopilot (on by default)**: after the first launch you don't need to do
@@ -125,15 +125,16 @@ flowchart LR
 1. **Every tweak is data.** Each one is a TOML entry in
    [`crates/catalog/catalog`](crates/catalog/catalog): the registry values,
    services, power settings or commands it changes, plus its risk level,
-   evidence level and sources. The catalog is checked when the app is built.
-   Only Safe or Moderate tweaks with measured or plausible evidence can be
-   marked recommended, and security-lowering tweaks never can.
+   evidence level and sources. A test that runs on every push checks the
+   catalog's rules: only Safe or Moderate tweaks with measured or plausible
+   evidence can be marked recommended, and security-lowering tweaks never can.
 2. **Plan.** Before anything changes, Leantune reads the current value of
    everything a tweak touches and shows you the before and after.
 3. **Back up.** The current state, including "this value didn't exist", is
    written to a journal in `%ProgramData%\Leantune` before the change.
-4. **Apply.** If one step of a tweak fails, the steps already done are rolled
-   back, so a tweak is never left half applied.
+4. **Apply.** If one step of a tweak fails, Leantune undoes the steps it
+   already made. If even that undo fails, the backup is kept so you can retry
+   it from History.
 5. **Undo.** History puts back exactly what the journal recorded, one tweak or
    all of them. The uninstaller offers to undo everything too.
 
@@ -153,7 +154,7 @@ runs Leantune on their own PC. About half of the code is written with
 
 The checks don't care who wrote a line:
 
-- The catalog rules above are enforced when the app is built.
+- A test checks the catalog rules above, so a tweak that breaks them fails CI.
 - The tests run against a fake Windows (an in-memory registry, services and
   so on), so they never change a real PC. They cover applying and undoing
   every kind of change, restoring values that didn't exist, and rolling back
@@ -161,7 +162,11 @@ The checks don't care who wrote a line:
 - [CI](https://github.com/IceMunkz/leantune/actions/workflows/ci.yml) runs the
   tests, Clippy with warnings as errors, and the UI type-check on every push
   and pull request.
-- Every change Leantune makes is backed up and can be undone.
+- Every tweak is backed up and can be undone, except removing built-in Store
+  apps (reinstall those from the Store). Cleanup is the other exception:
+  deleted files are gone for good, so the Cleanup page shows what it will
+  delete first, and Autopilot only clears temp files, caches and error
+  reports.
 
 It's free software with no warranty (see [License](#license)). If something
 doesn't work the way it says, [open an issue](https://github.com/IceMunkz/leantune/issues).
