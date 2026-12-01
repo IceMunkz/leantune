@@ -84,8 +84,13 @@ impl Env for OsEnv {
         std::env::var(name).ok().filter(|v| !v.is_empty())
     }
     fn steam_libraries(&self) -> Vec<PathBuf> {
+        // Where Steam itself is installed (it can be anywhere), falling back
+        // to its default folder.
         let pf86 = self.var("ProgramFiles(x86)").unwrap_or_else(|| r"C:\Program Files (x86)".into());
-        let root = PathBuf::from(pf86).join("Steam");
+        let root = steam_install_dir()
+            .map(PathBuf::from)
+            .filter(|p| p.is_dir())
+            .unwrap_or_else(|| PathBuf::from(pf86).join("Steam"));
         let mut out = vec![root.clone()];
         if let Ok(vdf) = std::fs::read_to_string(root.join(r"steamapps\libraryfolders.vdf")) {
             for p in library_paths(&vdf) {
@@ -97,6 +102,35 @@ impl Env for OsEnv {
         }
         out
     }
+}
+
+/// Steam's install folder as Steam records it in the registry.
+#[cfg(windows)]
+fn steam_install_dir() -> Option<String> {
+    use windows::core::HSTRING;
+    use windows::Win32::System::Registry::{RegGetValueW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ};
+    let read = |root: HKEY, key: &str, name: &str| -> Option<String> {
+        let mut buf = vec![0u16; 1024];
+        let mut len = (buf.len() * 2) as u32;
+        // SAFETY: the buffer and its byte length match.
+        let r = unsafe {
+            RegGetValueW(root, &HSTRING::from(key), &HSTRING::from(name), RRF_RT_REG_SZ, None, Some(buf.as_mut_ptr().cast()), Some(&mut len))
+        };
+        if r.is_err() {
+            return None;
+        }
+        let n = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+        let s = String::from_utf16_lossy(&buf[..n]).replace('/', r"\");
+        (!s.trim().is_empty()).then_some(s)
+    };
+    read(HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath")
+        .or_else(|| read(HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath"))
+        .or_else(|| read(HKEY_LOCAL_MACHINE, r"SOFTWARE\Valve\Steam", "InstallPath"))
+}
+
+#[cfg(not(windows))]
+fn steam_install_dir() -> Option<String> {
+    None
 }
 
 /// The `"path"` entries of Steam's `libraryfolders.vdf`.
@@ -267,11 +301,15 @@ pub fn read_settings(found: &Found, text: &str) -> Vec<SettingState> {
 pub struct Replaced {
     pub key: String,
     pub original: String,
+    /// What Leantune wrote. [`restore`] only puts the original back while
+    /// the setting still has this value, so a change made in the game since
+    /// is kept. Empty in backups from before this was recorded.
+    #[serde(default)]
+    pub value: String,
 }
 
 fn read_text(path: &Path) -> Result<String> {
     let bytes = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
-    // Some games write UTF-8 with a BOM; keep it out of the parse and put it back.
     String::from_utf8(bytes).with_context(|| format!("{} isn't a text file Leantune can edit", path.display()))
 }
 
@@ -289,10 +327,18 @@ fn write_text(path: &Path, text: &str) -> Result<()> {
     Ok(())
 }
 
-/// Set the picked preset settings (by key). Returns what each replaced.
-/// Keys the file doesn't have, or that are already at the preset value, are
-/// skipped.
-pub fn apply(found: &Found, keys: &[String]) -> Result<Vec<Replaced>> {
+/// The edit [`apply`] would make: the new file text and what it replaces.
+/// Nothing is written. Save `replaced` somewhere durable, then [`commit`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Plan {
+    pub path: PathBuf,
+    pub text: String,
+    pub replaced: Vec<Replaced>,
+}
+
+/// Plan setting the picked preset settings (by key). Keys the file doesn't
+/// have, or that are already at the preset value, are skipped.
+pub fn plan(found: &Found, keys: &[String]) -> Result<Plan> {
     let mut text = read_text(&found.path)?;
     let mut replaced = Vec::new();
     for s in found.settings.iter().filter(|s| keys.contains(&s.key)) {
@@ -302,20 +348,46 @@ pub fn apply(found: &Found, keys: &[String]) -> Result<Vec<Replaced>> {
         }
         let Some(next) = format::set(found.format, &text, &s.key, &s.value) else { continue };
         text = next;
-        replaced.push(Replaced { key: s.key.clone(), original: current });
+        replaced.push(Replaced { key: s.key.clone(), original: current, value: s.value.clone() });
     }
-    if !replaced.is_empty() {
-        write_text(&found.path, &text)?;
-    }
-    Ok(replaced)
+    Ok(Plan { path: found.path.clone(), text, replaced })
 }
 
-/// Put back the values [`apply`] replaced. Keys the file no longer has are
-/// skipped.
-pub fn restore(path: &Path, format: Format, replaced: &[Replaced]) -> Result<()> {
+/// Write a planned edit. Refuses if the file changed since it was planned
+/// (the game saved in between).
+pub fn commit(plan: &Plan, found: &Found) -> Result<()> {
+    if plan.replaced.is_empty() {
+        return Ok(());
+    }
+    let now = read_text(&plan.path)?;
+    for r in &plan.replaced {
+        if !format::get(found.format, &now, &r.key).is_some_and(|v| v == r.original) {
+            bail!("{} changed while Leantune was editing it; try again", plan.path.display());
+        }
+    }
+    write_text(&plan.path, &plan.text)
+}
+
+/// [`plan`] then [`commit`], for callers that keep no backup on disk.
+pub fn apply(found: &Found, keys: &[String]) -> Result<Vec<Replaced>> {
+    let p = plan(found, keys)?;
+    commit(&p, found)?;
+    Ok(p.replaced)
+}
+
+/// Put back the values [`apply`] replaced, but only those still at the value
+/// Leantune wrote: a setting changed in the game since is left as it is.
+/// Keys the file no longer has are skipped. Returns how many were kept.
+pub fn restore(path: &Path, format: Format, replaced: &[Replaced]) -> Result<usize> {
     let mut text = read_text(path)?;
     let mut changed = false;
+    let mut kept = 0;
     for r in replaced {
+        let Some(current) = format::get(format, &text, &r.key) else { continue };
+        if !r.value.is_empty() && !format::same_value(&current, &r.value) {
+            kept += 1;
+            continue;
+        }
         if let Some(next) = format::set(format, &text, &r.key, &r.original) {
             changed |= next != text;
             text = next;
@@ -324,7 +396,7 @@ pub fn restore(path: &Path, format: Format, replaced: &[Replaced]) -> Result<()>
     if changed {
         write_text(path, &text)?;
     }
-    Ok(())
+    Ok(kept)
 }
 
 #[cfg(test)]
@@ -442,8 +514,62 @@ mod tests {
         let after = std::fs::read_to_string(&path).unwrap();
         assert_eq!(after, original.replace("sg.ShadowQuality=3", "sg.ShadowQuality=0").replace("bUseVSync=True", "bUseVSync=False"));
 
-        restore(&path, Format::Ini, &replaced).unwrap();
+        assert_eq!(restore(&path, Format::Ini, &replaced).unwrap(), 0);
         assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
+    }
+
+    #[test]
+    fn restore_keeps_later_in_game_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("client.cfg");
+        std::fs::write(&path, "graphics.vsync \"1\"
+graphics.shadowmode \"2\"
+").unwrap();
+        let found = Found {
+            id: "r".into(),
+            game_id: "rust".into(),
+            name: "Rust".into(),
+            path: path.clone(),
+            format: Format::Convars,
+            processes: vec![],
+            note: None,
+            settings: vec![
+                SettingDef { key: "graphics.vsync".into(), label: "V-Sync".into(), value: "0".into() },
+                SettingDef { key: "graphics.shadowmode".into(), label: "Shadows".into(), value: "0".into() },
+            ],
+        };
+        let replaced = apply(&found, &["graphics.vsync".to_string(), "graphics.shadowmode".to_string()]).unwrap();
+        // The player turns shadows up again in the game.
+        let t = std::fs::read_to_string(&path).unwrap().replace("graphics.shadowmode \"0\"", "graphics.shadowmode \"1\"");
+        std::fs::write(&path, t).unwrap();
+        assert_eq!(restore(&path, Format::Convars, &replaced).unwrap(), 1);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "graphics.vsync \"1\"
+graphics.shadowmode \"1\"
+");
+    }
+
+    #[test]
+    fn commit_refuses_a_file_changed_since_planning() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("client.cfg");
+        std::fs::write(&path, "graphics.vsync \"1\"
+").unwrap();
+        let found = Found {
+            id: "r".into(),
+            game_id: "rust".into(),
+            name: "Rust".into(),
+            path: path.clone(),
+            format: Format::Convars,
+            processes: vec![],
+            note: None,
+            settings: vec![SettingDef { key: "graphics.vsync".into(), label: "V-Sync".into(), value: "0".into() }],
+        };
+        let p = plan(&found, &["graphics.vsync".to_string()]).unwrap();
+        std::fs::write(&path, "graphics.vsync \"2\"
+").unwrap();
+        assert!(commit(&p, &found).is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "graphics.vsync \"2\"
+");
     }
 
     #[test]

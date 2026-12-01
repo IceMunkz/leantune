@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 #[cfg(windows)]
 mod win;
 #[cfg(windows)]
-pub use win::{describe, folder_entries};
+pub use win::{current_user_sid, describe, folder_entries};
 
 const CV: &str = r"Software\Microsoft\Windows\CurrentVersion";
 
@@ -64,6 +64,11 @@ impl Source {
             Source::CommonFolder => ("HKLM", "StartupFolder"),
         };
         format!(r"{root}\{CV}\Explorer\StartupApproved\{sub}")
+    }
+
+    /// Lives under HKCU or the user's own folder: belongs to one account.
+    pub fn per_user(self) -> bool {
+        matches!(self, Source::UserRun | Source::UserFolder)
     }
 
     fn tag(self) -> &'static str {
@@ -217,12 +222,21 @@ pub fn list<S: SystemOps>(
     out
 }
 
-/// Turn one entry on or off. Returns the state value it had before (`None`:
-/// there was none), for the backup.
+/// The entry's state value now (`None`: there is none). Save it before
+/// [`write_state`] so it can be put back.
+pub fn read_state<S: SystemOps>(sys: &S, source: Source, name: &str) -> Result<Option<RegData>> {
+    sys.reg_get(&source.approved_key(), name)
+}
+
+/// Turn one entry on or off.
+pub fn write_state<S: SystemOps>(sys: &S, source: Source, name: &str, enabled: bool, filetime: u64) -> Result<()> {
+    sys.reg_set(&source.approved_key(), name, &state_value(enabled, filetime))
+}
+
+/// [`read_state`] then [`write_state`]: returns the value it had before.
 pub fn set_enabled<S: SystemOps>(sys: &S, source: Source, name: &str, enabled: bool, filetime: u64) -> Result<Option<RegData>> {
-    let key = source.approved_key();
-    let before = sys.reg_get(&key, name)?;
-    sys.reg_set(&key, name, &state_value(enabled, filetime))?;
+    let before = read_state(sys, source, name)?;
+    write_state(sys, source, name, enabled, filetime)?;
     Ok(before)
 }
 

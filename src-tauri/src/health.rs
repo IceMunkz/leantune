@@ -10,22 +10,25 @@ use serde::{Deserialize, Serialize};
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 const SCRIPT: &str = r#"
-$ErrorActionPreference = 'SilentlyContinue'
-$disks = @(Get-PhysicalDisk | ForEach-Object {
-  $r = $_ | Get-StorageReliabilityCounter
+$ErrorActionPreference = 'Stop'
+$errors = @()
+$disks = @(); $volumes = @(); $gpus = @()
+try { $disks = @(Get-PhysicalDisk | ForEach-Object {
+  # Not every drive (or a non-admin session) reports reliability counters.
+  $r = $_ | Get-StorageReliabilityCounter -ErrorAction SilentlyContinue
   [pscustomobject]@{
     name = [string]$_.FriendlyName; media = [string]$_.MediaType; health = [string]$_.HealthStatus
     size = [uint64]$_.Size; temperature = $r.Temperature; wear = $r.Wear
     read_errors = $r.ReadErrorsUncorrected; power_on_hours = $r.PowerOnHours
   }
-})
-$volumes = @(Get-Volume | Where-Object { $_.DriveLetter -and $_.DriveType -eq 'Fixed' -and $_.Size -gt 0 } | ForEach-Object {
+}) } catch { $errors += "drives: $($_.Exception.Message)" }
+try { $volumes = @(Get-Volume | Where-Object { $_.DriveLetter -and $_.DriveType -eq 'Fixed' -and $_.Size -gt 0 } | ForEach-Object {
   [pscustomobject]@{ letter = [string]$_.DriveLetter; label = [string]$_.FileSystemLabel; size = [uint64]$_.Size; free = [uint64]$_.SizeRemaining }
-})
-$gpus = @(Get-CimInstance Win32_VideoController | Where-Object { $_.Name -notmatch 'Basic Display|Remote|Virtual|Parsec|Meta' } | ForEach-Object {
+}) } catch { $errors += "free space: $($_.Exception.Message)" }
+try { $gpus = @(Get-CimInstance Win32_VideoController | Where-Object { $_.Name -notmatch 'Basic Display|Remote|Virtual|Parsec|Meta' } | ForEach-Object {
   [pscustomobject]@{ name = [string]$_.Name; driver = [string]$_.DriverVersion; date = $(if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } else { $null }) }
-})
-[pscustomobject]@{ disks = $disks; volumes = $volumes; gpus = $gpus } | ConvertTo-Json -Depth 4 -Compress
+}) } catch { $errors += "graphics driver: $($_.Exception.Message)" }
+[pscustomobject]@{ disks = $disks; volumes = $volumes; gpus = $gpus; errors = @($errors) } | ConvertTo-Json -Depth 4 -Compress
 "#;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -77,6 +80,9 @@ struct Raw {
     volumes: Vec<Volume>,
     #[serde(default)]
     gpus: Vec<Gpu>,
+    /// Parts of the check that failed.
+    #[serde(default)]
+    errors: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -121,6 +127,8 @@ pub struct Facts<'a> {
     pub startup_apps_on: usize,
     /// Today as days since 1970-01-01.
     pub today_days: i64,
+    /// Parts of the check that couldn't run.
+    pub errors: &'a [String],
 }
 
 const GB: u64 = 1024 * 1024 * 1024;
@@ -189,6 +197,11 @@ pub fn findings(f: &Facts) -> Vec<Finding> {
     if f.startup_apps_on > 12 {
         push(Level::Info, format!("{} apps start with Windows", f.startup_apps_on), "Turning off the ones you don't need makes signing in quicker and frees memory.", Some("startup"));
     }
+    // A part that couldn't be checked is never reported as fine.
+    if !f.errors.is_empty() || f.disks.is_empty() || f.volumes.is_empty() {
+        let what = if f.errors.is_empty() { "Windows didn't list any drives".to_string() } else { f.errors.join("; ") };
+        push(Level::Warn, "Part of the check couldn't run".into(), &format!("{what}. Try again, or run Leantune as administrator."), None);
+    }
     out.sort_by_key(|x| std::cmp::Reverse(x.level as u8));
     if out.is_empty() {
         out.push(Finding { level: Level::Ok, title: "Everything looks fine".into(), detail: "No drive, space, restart or driver problems found.".into(), page: None });
@@ -237,6 +250,7 @@ pub fn check() -> Result<HealthReport, String> {
         restart_pending,
         startup_apps_on,
         today_days: (now / 86_400) as i64,
+        errors: &raw.errors,
     });
     Ok(HealthReport { disks: raw.disks, volumes: raw.volumes, gpus: raw.gpus, uptime_s, restart_pending, startup_apps_on, findings, checked_at: now })
 }
@@ -246,7 +260,7 @@ mod tests {
     use super::*;
 
     fn facts<'a>(disks: &'a [Disk], volumes: &'a [Volume], gpus: &'a [Gpu]) -> Facts<'a> {
-        Facts { disks, volumes, gpus, uptime_s: 3600, restart_pending: false, startup_apps_on: 3, today_days: days_from_ymd("2026-12-01").unwrap() }
+        Facts { disks, volumes, gpus, uptime_s: 3600, restart_pending: false, startup_apps_on: 3, today_days: days_from_ymd("2026-12-01").unwrap(), errors: &[] }
     }
 
     #[test]
@@ -285,6 +299,19 @@ mod tests {
         assert_eq!(f[0].page.as_deref(), Some("cleanup"));
         // D: has 7.5% free but 150 GB: fine.
         assert!(!f.iter().any(|x| x.title.contains("Drive D")));
+    }
+
+    #[test]
+    fn incomplete_check_is_never_fine() {
+        let errs = vec!["drives: Access denied".to_string()];
+        let mut fx = facts(&[], &[], &[]);
+        fx.errors = &errs;
+        let f = findings(&fx);
+        assert_eq!(f[0].level, Level::Warn);
+        assert!(f[0].detail.contains("Access denied"));
+        assert!(!f.iter().any(|x| x.level == Level::Ok));
+        // No drives listed at all, even without an error message.
+        assert!(!findings(&facts(&[], &[], &[])).iter().any(|x| x.level == Level::Ok));
     }
 
     #[test]

@@ -397,6 +397,12 @@ pub fn fps_cancel() {
     crate::frames_rt::cancel();
 }
 
+/// A measurement is running (e.g. started before the window was reopened).
+#[tauri::command(rename_all = "snake_case")]
+pub fn fps_busy() -> bool {
+    crate::frames_rt::busy()
+}
+
 #[tauri::command(rename_all = "snake_case")]
 pub async fn fps_runs(app: AppHandle) -> Result<Vec<crate::frames_rt::FpsRun>, String> {
     blocking(app, |_, _| Ok(crate::frames_rt::runs())).await

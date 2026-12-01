@@ -137,7 +137,9 @@
                   <div class="faint small">{SOURCE_LABEL[i.source]}</div>
                 </td>
                 <td class="small">
-                  {#if i.locked}
+                  {#if i.locked && !i.enabled}
+                    <span class="warn-text">{keepText(i.keep)} It's off now (turned off elsewhere); turning it back on is recommended.</span>
+                  {:else if i.locked}
                     <span class="muted">{keepText(i.keep)} Leantune leaves it on.</span>
                   {:else if i.keep}
                     <span class="warn-text">{keepText(i.keep)}</span>
@@ -148,7 +150,7 @@
                   {/if}
                 </td>
                 <td class="right">
-                  {#if i.locked}
+                  {#if i.locked && i.enabled}
                     <span class="faint small nowrap">Always on</span>
                   {:else}
                     <label class="check onoff">
