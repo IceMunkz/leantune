@@ -47,6 +47,12 @@
     { page: "manual", icon: "manual", title: "Manual steps", text: `${manualDone} of ${manual.length} BIOS and driver steps done` },
     { page: "cleanup", icon: "cleanup", title: "Cleanup", text: "Temp files, shader caches and update leftovers" },
     {
+      page: "memory",
+      icon: "memory",
+      title: "Memory & timer",
+      text: [app.settings?.memory.standby_cleaner && "Standby cleaner on", app.settings?.memory.timer_enabled && "timer resolution held"].filter(Boolean).join(", ") || "Standby list cleaner and timer resolution",
+    },
+    {
       page: "profiles",
       icon: "profiles",
       title: "Game profiles",

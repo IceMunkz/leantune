@@ -27,6 +27,25 @@ pub struct AppSettings {
     /// Keep the recommended tweaks applied and junk cleaned, unattended (autopilot.rs).
     #[serde(default = "default_true")]
     pub autopilot: bool,
+    /// Keep the window above other windows.
+    #[serde(default)]
+    pub always_on_top: bool,
+    /// Standby list cleaner and timer resolution (memory_rt.rs).
+    #[serde(default)]
+    pub memory: MemorySettings,
+    /// What Boost closes and pauses (boost_rt.rs).
+    #[serde(default)]
+    pub boost: BoostSettings,
+    #[serde(default)]
+    pub network: NetworkSettings,
+}
+
+/// Network page settings (network_rt.rs).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct NetworkSettings {
+    /// Keep a DSCP 46 QoS policy for every game profile's executables.
+    pub game_qos: bool,
 }
 
 impl Default for AppSettings {
@@ -36,7 +55,108 @@ impl Default for AppSettings {
             start_with_windows: true,
             restore_point_before_apply: true,
             autopilot: true,
+            always_on_top: false,
+            memory: MemorySettings::default(),
+            boost: BoostSettings::default(),
+            network: NetworkSettings::default(),
         }
+    }
+}
+
+/// Your Boost choices. Anything not listed uses Boost's default: close
+/// background apps, pause the recommended services, keep the rest.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BoostSettings {
+    /// By app (root exe name, lower-case): true = close, false = keep.
+    pub apps: std::collections::BTreeMap<String, bool>,
+    /// By service (base name, lower-case): true = pause, false = keep.
+    pub services: std::collections::BTreeMap<String, bool>,
+    /// Also empty the standby list when Boost starts.
+    pub purge_standby: bool,
+}
+
+impl Default for BoostSettings {
+    fn default() -> Self {
+        BoostSettings {
+            apps: Default::default(),
+            services: Default::default(),
+            purge_standby: true,
+        }
+    }
+}
+
+impl BoostSettings {
+    /// Lower-case the keys (choices come from the UI).
+    pub fn sanitized(self) -> Self {
+        let lower = |m: std::collections::BTreeMap<String, bool>| {
+            m.into_iter()
+                .map(|(k, v)| (k.trim().to_lowercase(), v))
+                .filter(|(k, _)| !k.is_empty())
+                .collect()
+        };
+        BoostSettings {
+            apps: lower(self.apps),
+            services: lower(self.services),
+            purge_standby: self.purge_standby,
+        }
+    }
+}
+
+/// Off by default: both are disputed or have a cost (see the Memory page),
+/// so they are the user's call rather than part of Autopilot.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MemorySettings {
+    /// Empty the standby list when both limits below are crossed.
+    pub standby_cleaner: bool,
+    /// ...the standby list is at least this big (MB)
+    pub standby_min_mb: u64,
+    /// ...and free memory is below this (MB).
+    pub free_below_mb: u64,
+    /// How often to check, in milliseconds.
+    pub poll_ms: u64,
+    /// Never purge while one of these processes runs (e.g. "game.exe").
+    pub exclusions: Vec<String>,
+    /// Hold a finer system timer resolution while Leantune runs.
+    pub timer_enabled: bool,
+    /// Requested resolution in 100 ns units (5000 = 0.5 ms).
+    pub timer_100ns: u32,
+}
+
+impl Default for MemorySettings {
+    fn default() -> Self {
+        MemorySettings {
+            standby_cleaner: false,
+            standby_min_mb: 1024,
+            free_below_mb: 1024,
+            poll_ms: 1000,
+            exclusions: Vec::new(),
+            timer_enabled: false,
+            timer_100ns: 5000,
+        }
+    }
+}
+
+impl MemorySettings {
+    pub const POLL_MS: std::ops::RangeInclusive<u64> = 250..=60_000;
+    pub const TIMER_100NS: std::ops::RangeInclusive<u32> = 5000..=156_250;
+    const MAX_MB: u64 = 16 * 1024 * 1024;
+
+    /// Clamp everything into range and tidy the exclusion list.
+    pub fn sanitized(mut self) -> Self {
+        self.standby_min_mb = self.standby_min_mb.min(Self::MAX_MB);
+        self.free_below_mb = self.free_below_mb.min(Self::MAX_MB);
+        self.poll_ms = self.poll_ms.clamp(*Self::POLL_MS.start(), *Self::POLL_MS.end());
+        self.timer_100ns = self.timer_100ns.clamp(*Self::TIMER_100NS.start(), *Self::TIMER_100NS.end());
+        let mut seen = std::collections::BTreeSet::new();
+        self.exclusions = self
+            .exclusions
+            .iter()
+            .map(|e| leantune_memory::normalize_exe(e))
+            .filter(|e| !e.is_empty() && seen.insert(e.clone()))
+            .collect();
+        self
     }
 }
 
@@ -81,4 +201,39 @@ pub fn write_atomic(path: &Path, data: &[u8]) -> anyhow::Result<()> {
         let _ = std::fs::remove_file(&tmp);
     })?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn old_settings_files_get_memory_defaults() {
+        let s: AppSettings = serde_json::from_str(
+            r#"{"background_enabled":true,"start_with_windows":false,"restore_point_before_apply":true,"autopilot":true}"#,
+        )
+        .unwrap();
+        assert!(!s.start_with_windows);
+        assert_eq!(s.memory, MemorySettings::default());
+        assert!(!s.always_on_top);
+        assert_eq!(s.boost, BoostSettings::default());
+        assert!(s.boost.purge_standby);
+        assert!(!s.network.game_qos);
+    }
+
+    #[test]
+    fn memory_settings_are_clamped_and_tidied() {
+        let m = MemorySettings {
+            poll_ms: 1,
+            timer_100ns: 1,
+            standby_min_mb: u64::MAX,
+            exclusions: vec![" Game ".into(), "game.exe".into(), "".into(), "Other.EXE".into()],
+            ..Default::default()
+        }
+        .sanitized();
+        assert_eq!(m.poll_ms, 250);
+        assert_eq!(m.timer_100ns, 5000);
+        assert_eq!(m.standby_min_mb, 16 * 1024 * 1024);
+        assert_eq!(m.exclusions, vec!["game.exe", "other.exe"]);
+    }
 }

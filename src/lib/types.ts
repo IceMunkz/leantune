@@ -171,6 +171,8 @@ export interface GameProfile {
   gpu: GpuSettings | null;
   priority: Priority | null;
   enabled: boolean;
+  /** Turn Boost on while the game runs. */
+  boost: boolean;
 }
 
 /** Internally tagged with `event`. */
@@ -230,6 +232,234 @@ export interface AppSettings {
   restore_point_before_apply: boolean;
   /** Keep the recommended tweaks applied and junk cleaned, unattended. */
   autopilot: boolean;
+  /** Keep the window above other windows. */
+  always_on_top: boolean;
+  memory: MemorySettings;
+  boost: BoostSettings;
+  network: NetworkSettings;
+}
+
+export interface NetworkSettings {
+  /** Keep a DSCP 46 QoS policy for every game profile's executables. */
+  game_qos: boolean;
+}
+
+export interface NetAdapter {
+  id: string;
+  name: string;
+  description: string;
+  kind: "ethernet" | "wi_fi" | "other";
+  link_speed_bps: number;
+  ipv4: string[];
+  ipv6: string[];
+  gateways: string[];
+  dns_servers: string[];
+}
+
+export interface DnsProvider {
+  id: string;
+  name: string;
+  v4: [string, string];
+  v6: [string, string];
+  note: string;
+}
+
+export interface DnsBackup {
+  name: string;
+  v4: string;
+  v6: string;
+}
+
+/** src-tauri/src/network_rt.rs */
+export interface NetOverview {
+  adapters: NetAdapter[];
+  adapters_error: string | null;
+  providers: DnsProvider[];
+  /** By adapter id: adapters whose DNS Leantune changed. */
+  dns_changed: Record<string, DnsBackup>;
+  qos_policies: string[];
+  qos_error: string | null;
+  dry_run: boolean;
+}
+
+export interface PingStats {
+  host: string;
+  sent: number;
+  received: number;
+  min_ms: number | null;
+  avg_ms: number | null;
+  max_ms: number | null;
+  jitter_ms: number | null;
+  loss_pct: number;
+}
+
+export interface BloatPhase {
+  latency_ms: number | null;
+  jitter_ms: number | null;
+  loss_pct: number;
+  mbps: number | null;
+}
+
+export interface BloatResult {
+  idle: BloatPhase;
+  download: BloatPhase;
+  upload: BloatPhase;
+  grade: string;
+  data_bytes: number;
+}
+
+export interface DnsResult {
+  /** Provider id, or "current". */
+  id: string;
+  name: string;
+  server: string;
+  cached_ms: number | null;
+  uncached_ms: number | null;
+  failures: number;
+  queries: number;
+}
+
+/** Your Boost choices; anything not listed uses Boost's default. */
+export interface BoostSettings {
+  /** By app key (root exe, lower-case): true = close, false = keep. */
+  apps: Record<string, boolean>;
+  /** By service base name (lower-case): true = pause, false = keep. */
+  services: Record<string, boolean>;
+  purge_standby: boolean;
+}
+
+export type Protect =
+  | "windows"
+  | "launcher"
+  | "voice"
+  | "overlay"
+  | "peripheral"
+  | "anti_cheat"
+  | "hardware"
+  | "audio"
+  | "gpu"
+  | "network"
+  | "security"
+  | "game"
+  | "work"
+  | "elevated"
+  | "unknown";
+
+export interface ClosedApp {
+  name: string;
+  path: string;
+  command_line: string | null;
+  relaunch: boolean;
+}
+
+export interface BoostSession {
+  started_at: number;
+  dry_run: boolean;
+  closed_apps: ClosedApp[];
+  stopped_services: string[];
+  freed_bytes: number;
+  problems: string[];
+}
+
+/** src-tauri/src/boost_rt.rs */
+export interface BoostStatus {
+  active: boolean;
+  busy: boolean;
+  manual: boolean;
+  /** Game profile ids holding Boost on. */
+  profiles: string[];
+  session: BoostSession | null;
+  dry_run: boolean;
+}
+
+export interface BoostApp {
+  key: string;
+  name: string;
+  path: string | null;
+  processes: number;
+  private_bytes: number;
+  has_window: boolean;
+  packaged: boolean;
+  protected: Protect | null;
+  selected: boolean;
+}
+
+export interface BoostService {
+  name: string;
+  key: string;
+  display_name: string;
+  recommended: boolean;
+  protected: Protect | null;
+  selected: boolean;
+}
+
+export interface BoostScan {
+  apps: BoostApp[];
+  services: BoostService[];
+  status: BoostStatus;
+}
+
+export interface BoostRestore {
+  ended: boolean;
+  restarted_apps: number;
+  restarted_services: number;
+  problems: string[];
+}
+
+/** Standby list cleaner and timer resolution (src-tauri/src/settings.rs). */
+export interface MemorySettings {
+  standby_cleaner: boolean;
+  /** Purge when the standby list is at least this big (MB)... */
+  standby_min_mb: number;
+  /** ...and free memory is below this (MB). */
+  free_below_mb: number;
+  poll_ms: number;
+  /** Never purge while one of these runs, e.g. "game.exe". */
+  exclusions: string[];
+  timer_enabled: boolean;
+  /** 100 ns units: 5000 = 0.5 ms. */
+  timer_100ns: number;
+}
+
+export interface MemoryStats {
+  total_bytes: number;
+  /** Free + zeroed. Null when the memory lists can't be read. */
+  free_bytes: number | null;
+  standby_bytes: number | null;
+  modified_bytes: number | null;
+  available_bytes: number;
+}
+
+/** 100 ns units. */
+export interface TimerResolution {
+  coarsest: number;
+  finest: number;
+  current: number;
+}
+
+/** `memory_status` (src-tauri/src/memory_rt.rs). */
+export interface MemoryStatus {
+  stats: MemoryStats | null;
+  stats_error: string | null;
+  timer: TimerResolution | null;
+  timer_held: number | null;
+  purges: number;
+  last_purge: number | null;
+  last_freed_bytes: number;
+  freed_total_bytes: number;
+  paused_for: string | null;
+  last_error: string | null;
+  dry_run: boolean;
+}
+
+export interface PurgeResult {
+  freed_bytes: number;
+  dry_run: boolean;
+}
+
+export interface SleepCheck {
+  sleep: { samples: number; mean_ms: number; min_ms: number; max_ms: number } | null;
+  timer: TimerResolution | null;
 }
 
 /** `autopilot_status` result and `autopilot-updated` event payload (src-tauri/src/autopilot.rs). */

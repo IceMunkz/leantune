@@ -32,6 +32,25 @@ A free, open-source Windows 10/11 optimizer that stays out of your way.
   checklist.
 - **Cleanup**: temp files, shader caches, Windows Update leftovers, crash
   dumps. Shows the sizes first.
+- **Memory & timer**: a standby list cleaner (empties the cache only when the
+  standby list is above one limit and free memory is below another, with a
+  process exclusion list, an adjustable check interval and an *Empty now*
+  button) and a timer resolution setting (e.g. 0.5 ms, held while Leantune
+  runs) with a sleep-accuracy check. Both are off by default and labelled
+  with their evidence. `leantune-app.exe --purge-standby` empties the
+  standby list once from a script or shortcut.
+- **Boost**: closes background apps and pauses services a game doesn't
+  need, then brings them back (apps restart as you, with the same options).
+  Start it by hand or let a game profile run it while the game is open. You
+  pick what it closes; game launchers, voice chat, overlays, anti-cheat,
+  drivers, peripheral software, command-line tools and admin apps are never
+  touched. If Leantune is killed mid-Boost, the next start puts things back.
+- **Network**: a connection test (latency, jitter and loss to your router,
+  DNS server and the internet, with plain advice on where lag starts), a
+  bufferbloat test (ping while downloading and uploading, graded A+ to F),
+  a DNS speed test with one-click switching to Cloudflare, Google, Quad9 or
+  OpenDNS and a Restore button, optional DSCP 46 priority for your games'
+  traffic, and the network tweaks.
 - **Game profiles**: apply tweaks, process priority and GPU settings while a
   game runs, then undo them when it exits.
 - **GPU tuning**: live telemetry, plus core/memory offsets and power limit
@@ -106,6 +125,9 @@ cargo test --workspace
 | `crates/cleanup` | Cleanup targets |
 | `crates/profiles` | Game profiles and the process watcher |
 | `crates/gpu` | GPU detection, telemetry, guarded overclocking |
+| `crates/memory` | Standby list cleaner and timer resolution |
+| `crates/boost` | Boost: find, close and restore background apps and services |
+| `crates/network` | Adapters, ping, bufferbloat, DNS benchmark and switching, game QoS |
 | `src-tauri` | The Tauri app (tray, window, commands) |
 | `src` | The Svelte UI |
 | `docs/SPEC.md` | Architecture and design rules |

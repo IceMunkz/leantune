@@ -31,6 +31,20 @@
     "allow-open-url",
     "allow-autopilot-status",
     "allow-autopilot-run-now",
-    "allow-autopilot-undo"
+    "allow-autopilot-undo",
+    "allow-memory-status",
+    "allow-memory-purge-now",
+    "allow-memory-measure-sleep",
+    "allow-boost-scan",
+    "allow-boost-status",
+    "allow-boost-start",
+    "allow-boost-stop",
+    "allow-net-overview",
+    "allow-net-ping-test",
+    "allow-net-bufferbloat",
+    "allow-net-dns-benchmark",
+    "allow-net-dns-apply",
+    "allow-net-dns-restore",
+    "allow-net-flush-dns"
   ]
 }

@@ -78,6 +78,13 @@
             <p class="callout warn small"><Icon name="alert" /> <span>Starting with Windows only matters if background mode is on.</span></p>
           {/if}
           <Toggle
+            checked={s.always_on_top}
+            disabled={saving === "always_on_top"}
+            label="Keep the window on top"
+            description="Keeps Leantune's window above other windows while it's open."
+            onchange={(v) => set("always_on_top", v)}
+          />
+          <Toggle
             checked={s.restore_point_before_apply}
             disabled={saving === "restore_point_before_apply"}
             label="Create a restore point before applying tweaks"

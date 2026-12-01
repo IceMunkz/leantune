@@ -137,15 +137,15 @@ value = 1
 id = "cpu.timer_resolution_tool"
 name = "Run a timer resolution tool"
 category = "cpu"
-description = "Raises the system clock interrupt frequency (e.g. to about 0.5 ms) with a small background tool, so games that pace frames with sleep calls get more precise timing."
+description = "Raises the system clock interrupt frequency (e.g. to about 0.5 ms) while you play, so games that pace frames with sleep calls get more precise timing."
 risk = "moderate"
 evidence = "disputed"
-notes = "Needs cpu.global_timer_resolution_requests on Windows 11 to affect other processes. Raises CPU wakeups and power use. amitxv measured that requesting slightly less than the maximum (e.g. 0.507 ms) can give more precise sleeps than 0.5 ms. FR33THY's script compiles and installs a background service to do this; Leantune doesn't install third-party services, so this step is manual."
+notes = "Needs cpu.global_timer_resolution_requests on Windows 11 to affect other processes. Raises CPU wakeups and power use. amitxv measured that requesting slightly less than the maximum (e.g. 0.507 ms) can give more precise sleeps than 0.5 ms. FR33THY's script installs a background service for this; Leantune can hold the resolution itself instead (Memory & timer page), so no extra tool or service is needed. It stays a manual step because the best value differs per PC and is worth testing."
 manual_steps = '''
-1. Apply cpu.global_timer_resolution_requests (Windows 11 / Server 2022+) and reboot.
-2. Get SetTimerResolution and MeasureSleep from valleyofdoom/TimerResolution on GitHub.
-3. With a game or load running, try a few requested resolutions with SetTimerResolution and use MeasureSleep (or the micro-adjust-benchmark.ps1 script) to find the one with the smallest sleep error.
-4. Start SetTimerResolution with that value at logon (Task Scheduler) if you want to keep it.
+1. Apply cpu.global_timer_resolution_requests (Windows 11 / Server 2022+) and restart.
+2. On Leantune's Memory & timer page, turn on Timer resolution. Keep background mode on so it stays on after you close the window.
+3. With a game or load running, press Measure sleep accuracy at a few values (e.g. 0.500, 0.504, 0.507 ms) and keep the one with the smallest average.
+4. (Optional) MeasureSleep from valleyofdoom/TimerResolution on GitHub gives a more detailed reading.
 5. Compare frame times against just using RTSS or the in-game limiter; keep whichever is better.
 '''
 sources = [

@@ -139,7 +139,7 @@ fn handle_event(app: &AppHandle, event: ProfileEvent) {
             let Some(profile) = profile.filter(|p| p.enabled) else {
                 return;
             };
-            let a = activate(&st, &profile, pid);
+            let a = activate(app, &st, &profile, pid);
             active.insert(profile_id.clone(), a);
             drop(active);
             let _ = app.emit(
@@ -169,7 +169,7 @@ fn emit_deactivated(app: &AppHandle, profile_id: &str) {
     );
 }
 
-fn activate(st: &AppState, profile: &GameProfile, pid: u32) -> ActiveProfile {
+fn activate(app: &AppHandle, st: &AppState, profile: &GameProfile, pid: u32) -> ActiveProfile {
     log::info!("profile '{}' started (pid {pid})", profile.name);
 
     let mut changed_ids = Vec::new();
@@ -212,10 +212,15 @@ fn activate(st: &AppState, profile: &GameProfile, pid: u32) -> ActiveProfile {
         }
     }
 
+    if profile.boost {
+        crate::boost_rt::start(Some(app), st, &profile.id);
+    }
+
     ActiveProfile {
         name: profile.name.clone(),
         changed_ids,
         gpu_restore,
+        boosted: profile.boost,
     }
 }
 
@@ -236,6 +241,9 @@ fn deactivate(st: &AppState, profile_id: &str, a: ActiveProfile) {
         if let Some(Err(e)) = guarded("gpu restore", || restore_gpu(index, &previous)) {
             log::warn!("profile '{}': GPU restore failed: {e:#}", a.name);
         }
+    }
+    if a.boosted {
+        guarded("boost end", || crate::boost_rt::end(None, st, profile_id));
     }
 }
 

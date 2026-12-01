@@ -24,6 +24,9 @@ leantune-catalog.workspace = true
 leantune-cleanup.workspace = true
 leantune-profiles.workspace = true
 leantune-gpu.workspace = true
+leantune-memory.workspace = true
+leantune-boost.workspace = true
+leantune-network.workspace = true
 
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"

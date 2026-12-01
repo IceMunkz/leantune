@@ -6,11 +6,14 @@ members = [
     "crates/cleanup",
     "crates/profiles",
     "crates/gpu",
+    "crates/memory",
+    "crates/boost",
+    "crates/network",
     "src-tauri",
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 authors = ["Leantune contributors"]
@@ -21,6 +24,9 @@ leantune-catalog = { path = "crates/catalog" }
 leantune-cleanup = { path = "crates/cleanup" }
 leantune-profiles = { path = "crates/profiles" }
 leantune-gpu = { path = "crates/gpu" }
+leantune-memory = { path = "crates/memory" }
+leantune-boost = { path = "crates/boost" }
+leantune-network = { path = "crates/network" }
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

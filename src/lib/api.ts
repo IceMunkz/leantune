@@ -5,7 +5,14 @@
 import type {
   AppSettings,
   AutopilotStatus,
+  BoostRestore,
+  BoostScan,
+  BoostStatus,
+  BloatResult,
   Catalog,
+  DnsResult,
+  NetOverview,
+  PingStats,
   CleanupReport,
   CleanupTarget,
   GameProfile,
@@ -13,9 +20,12 @@ import type {
   GpuSettings,
   GpuTelemetry,
   HistoryItem,
+  MemoryStatus,
   OperationReport,
   PlannedChange,
   ProfileActivatedEvent,
+  PurgeResult,
+  SleepCheck,
   ProfileDeactivatedEvent,
   SystemInfo,
   TweakStatus,
@@ -74,6 +84,23 @@ export const api = {
   autopilotRunNow: () => call<null>("autopilot_run_now"),
   autopilotUndo: (remove_startup: boolean) => call<OperationReport>("autopilot_undo", { remove_startup }),
 
+  memoryStatus: () => call<MemoryStatus>("memory_status"),
+  memoryPurgeNow: () => call<PurgeResult>("memory_purge_now"),
+  memoryMeasureSleep: () => call<SleepCheck>("memory_measure_sleep"),
+
+  boostScan: () => call<BoostScan>("boost_scan"),
+  boostStatus: () => call<BoostStatus>("boost_status"),
+  boostStart: () => call<BoostStatus>("boost_start"),
+  boostStop: () => call<BoostRestore>("boost_stop"),
+
+  netOverview: () => call<NetOverview>("net_overview"),
+  netPingTest: () => call<PingStats[]>("net_ping_test"),
+  netBufferbloat: () => call<BloatResult>("net_bufferbloat"),
+  netDnsBenchmark: () => call<DnsResult[]>("net_dns_benchmark"),
+  netDnsApply: (provider: string) => call<string[]>("net_dns_apply", { provider }),
+  netDnsRestore: () => call<string[]>("net_dns_restore"),
+  netFlushDns: () => call<null>("net_flush_dns"),
+
   gpuList: () => call<GpuInfo[]>("gpu_list"),
   gpuTelemetry: (index: number) => call<GpuTelemetry>("gpu_telemetry", { index }),
   gpuCurrent: (index: number) => call<GpuSettings>("gpu_current", { index }),
@@ -100,6 +127,13 @@ export async function onAutopilotUpdated(handler: (s: AutopilotStatus) => void):
   }
   const { listen } = await import("@tauri-apps/api/event");
   return await listen<AutopilotStatus>("autopilot-updated", (e) => handler(e.payload));
+}
+
+/** Boost turned on or off (by you or a game profile). No-op outside Tauri. */
+export async function onBoostUpdated(handler: (s: BoostStatus) => void): Promise<Unlisten> {
+  if (!inTauri) return () => {};
+  const { listen } = await import("@tauri-apps/api/event");
+  return await listen<BoostStatus>("boost-updated", (e) => handler(e.payload));
 }
 
 /** Subscribe to the shell's profile events. No-op outside Tauri. */
