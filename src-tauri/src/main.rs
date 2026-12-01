@@ -25,6 +25,7 @@ mod open_url;
 mod profiles_rt;
 mod respawn;
 mod settings;
+mod setup_rt;
 mod startup_rt;
 mod state;
 mod sysinfo;
@@ -134,6 +135,13 @@ fn main() {
             commands::startup_set,
             commands::startup_restore,
             commands::health_check,
+            commands::setup_status,
+            commands::setup_drivers,
+            commands::setup_apps,
+            commands::setup_install,
+            commands::setup_displays,
+            commands::setup_set_refresh,
+            commands::setup_open,
             commands::games_list,
             commands::games_apply,
             commands::games_restore,

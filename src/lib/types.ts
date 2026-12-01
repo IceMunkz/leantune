@@ -520,6 +520,97 @@ export interface StartupOverview {
   dry_run: boolean;
 }
 
+/** crates/setup, src-tauri/src/setup_rt.rs */
+export interface SetupStatus {
+  windows_installed: number | null;
+  fresh: boolean;
+  dry_run: boolean;
+}
+
+export interface SetupDevice {
+  class: string;
+  name: string;
+  manufacturer: string;
+  driver_version: string;
+  driver_date: string | null;
+  hardware_id: string;
+  /** The maker's own version (AMD's RadeonSoftwareVersion), if recorded. */
+  vendor_version?: string | null;
+}
+
+export interface WuDriver {
+  title: string;
+  hardware_id: string;
+  model: string;
+  manufacturer: string;
+  provider: string;
+  class: string;
+  date: string | null;
+}
+
+export interface DriverSource {
+  name: string;
+  url: string;
+  how: string;
+}
+
+export interface LatestDriver {
+  name: string;
+  version: string;
+  date: string | null;
+  download_url: string;
+  details_url: string | null;
+}
+
+export interface DriverItem {
+  device: SetupDevice;
+  version: string;
+  source: DriverSource;
+  latest: LatestDriver | null;
+  update_available: boolean | null;
+  generic: boolean;
+  /** A driver Windows Update offers for exactly this device. */
+  windows_update: WuDriver | null;
+  /** Who was asked for the newest version, once checked. */
+  checked_with: string | null;
+  /** Why the newest version couldn't be compared here. */
+  check_note: string | null;
+}
+
+export interface DriversReport {
+  items: DriverItem[];
+  board: string;
+  bios_version: string;
+  bios_date: string | null;
+  laptop: boolean;
+  /** Drivers Windows Update offers for hardware not listed above. */
+  other_updates: WuDriver[];
+  checked: boolean;
+  errors: string[];
+}
+
+export interface SetupApp {
+  id: string;
+  name: string;
+  group: string;
+  note: string | null;
+  installed: boolean;
+}
+
+export interface AppsReport {
+  winget: boolean;
+  apps: SetupApp[];
+}
+
+export interface DisplayInfo {
+  device: string;
+  name: string;
+  width: number;
+  height: number;
+  hz: number;
+  max_hz: number;
+}
+
 /** crates/games */
 export interface GameSettingState {
   key: string;
