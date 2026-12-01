@@ -13,6 +13,9 @@ mod autostart;
 mod boost_rt;
 mod cli;
 mod commands;
+mod frames_rt;
+mod games_rt;
+mod health;
 mod lifecycle;
 mod logger;
 mod memory_rt;
@@ -22,6 +25,8 @@ mod open_url;
 mod profiles_rt;
 mod respawn;
 mod settings;
+mod setup_rt;
+mod startup_rt;
 mod state;
 mod sysinfo;
 
@@ -126,6 +131,28 @@ fn main() {
             commands::msi_list,
             commands::msi_set,
             commands::msi_restore,
+            commands::startup_list,
+            commands::startup_set,
+            commands::startup_restore,
+            commands::health_check,
+            commands::setup_status,
+            commands::setup_drivers,
+            commands::setup_apps,
+            commands::setup_install,
+            commands::setup_displays,
+            commands::setup_set_refresh,
+            commands::setup_open,
+            commands::games_list,
+            commands::games_apply,
+            commands::games_restore,
+            commands::fps_apps,
+            commands::fps_measure,
+            commands::fps_cancel,
+            commands::fps_busy,
+            commands::fps_runs,
+            commands::fps_delete,
+            commands::fps_rename,
+            commands::fps_compare,
         ])
         .build(tauri::generate_context!())
         .expect("failed to start Leantune");

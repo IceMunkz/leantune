@@ -1886,11 +1886,15 @@ dependencies = [
  "leantune-catalog",
  "leantune-cleanup",
  "leantune-core",
+ "leantune-frames",
+ "leantune-games",
  "leantune-gpu",
  "leantune-memory",
  "leantune-msi",
  "leantune-network",
  "leantune-profiles",
+ "leantune-setup",
+ "leantune-startup",
  "log",
  "serde",
  "serde_json",
@@ -1939,6 +1943,26 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
+ "tempfile",
+ "toml 0.8.23",
+ "windows 0.61.3",
+]
+
+[[package]]
+name = "leantune-frames"
+version = "0.5.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "windows 0.61.3",
+]
+
+[[package]]
+name = "leantune-games"
+version = "0.5.0"
+dependencies = [
+ "anyhow",
+ "serde",
  "tempfile",
  "toml 0.8.23",
  "windows 0.61.3",
@@ -1994,6 +2018,29 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "windows 0.61.3",
+]
+
+[[package]]
+name = "leantune-setup"
+version = "0.5.0"
+dependencies = [
+ "anyhow",
+ "leantune-network",
+ "serde",
+ "serde_json",
+ "toml 0.8.23",
+ "windows 0.61.3",
+]
+
+[[package]]
+name = "leantune-startup"
+version = "0.5.0"
+dependencies = [
+ "anyhow",
+ "leantune-boost",
+ "leantune-core",
+ "serde",
  "windows 0.61.3",
 ]
 

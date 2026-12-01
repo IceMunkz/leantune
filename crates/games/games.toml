@@ -1,0 +1,182 @@
+# Game settings: each game's own graphics settings file, and the values the
+# "Highest FPS" preset sets. These are the same settings as the game's own
+# menu; nothing in the game itself is changed.
+#
+# Rules (checked by a test):
+# - The preset only turns settings down or off (0, False or "Off"). It never
+#   turns anything on: no DLSS, FSR, XeSS or other upscaling, no frame
+#   generation, no Reflex / Anti-Lag, no sharpening, no resolution scale.
+#   Those change how the game looks and behaves and are your call.
+# - Only keys that are already in the file are changed. A key a game doesn't
+#   have (another version, a typo here) is left alone, never added.
+# - The preset lowers what costs the most FPS (shadows, effects, post
+#   processing, ambient occlusion, reflections, V-Sync) and leaves alone what
+#   costs little or changes how far / clearly you see (resolution, textures,
+#   view distance, field of view, anti-aliasing).
+#
+# Key syntax by format:
+#   ini      "[Section]key"; "[*]key" = that key in whichever section has it
+#   valve_kv "key"   (Valve KeyValues: "key"  "value")
+#   convars  "key"   (key "value", one per line)
+#   json     "key"   (a top-level key of a JSON object; value is a JSON literal)
+#
+# Paths: %VAR% environment variables, "*" matches one folder level, and
+# {steam} is each Steam library folder.
+
+[[game]]
+id = "cs2"
+name = "Counter-Strike 2"
+format = "valve_kv"
+paths = ['{steam}\userdata\*\730\local\cfg\cs2_video.txt']
+processes = ["cs2.exe"]
+note = "Dynamic shadows stay on: they show players around corners."
+settings = [
+  { key = "setting.videocfg_shadow_quality", label = "Shadow quality", value = "0" },
+  { key = "setting.videocfg_particle_detail", label = "Particle detail", value = "0" },
+  { key = "setting.videocfg_ao_detail", label = "Ambient occlusion", value = "0" },
+  { key = "setting.shaderquality", label = "Shader detail", value = "0" },
+  { key = "setting.mat_vsync", label = "V-Sync", value = "0" },
+]
+
+[[game]]
+id = "rust"
+name = "Rust"
+format = "convars"
+paths = ['{steam}\steamapps\common\Rust\cfg\client.cfg']
+processes = ["RustClient.exe"]
+note = "Draw distance, grass and field of view stay as they are."
+settings = [
+  { key = "graphics.shadowmode", label = "Shadow quality", value = "0" },
+  { key = "graphics.shadowlights", label = "Shadow-casting lights", value = "0" },
+  { key = "graphics.contactshadows", label = "Contact shadows", value = "False" },
+  { key = "graphics.volumetric_clouds", label = "Volumetric clouds", value = "0" },
+  { key = "graphics.dof", label = "Depth of field", value = "False" },
+  { key = "graphics.vsync", label = "V-Sync", value = "0" },
+  { key = "water.quality", label = "Water quality", value = "0" },
+  { key = "water.reflections", label = "Water reflections", value = "0" },
+  { key = "reflection.planarreflections", label = "Planar reflections", value = "False" },
+  { key = "effects.ao", label = "Ambient occlusion", value = "False" },
+  { key = "effects.bloom", label = "Bloom", value = "False" },
+  { key = "effects.motionblur", label = "Motion blur", value = "False" },
+  { key = "effects.shafts", label = "Sun shafts", value = "False" },
+  { key = "effects.lensdirt", label = "Lens dirt", value = "False" },
+  { key = "particle.quality", label = "Particle quality", value = "0" },
+  { key = "tree.quality", label = "Tree quality", value = "0" },
+]
+
+[[game]]
+id = "tarkov"
+name = "Escape from Tarkov"
+format = "json"
+paths = ['%APPDATA%\Battlestate Games\Escape from Tarkov\Settings\Graphics.ini']
+processes = ["EscapeFromTarkov.exe"]
+note = "Textures, visibility distance and anti-aliasing stay as they are."
+settings = [
+  { key = "ShadowsQuality", label = "Shadow quality", value = "0" },
+  { key = "SSR", label = "Screen-space reflections", value = '"Off"' },
+  { key = "VolumetricLight", label = "Volumetric lighting", value = '"Off"' },
+  { key = "GrassShadow", label = "Grass shadows", value = "false" },
+  { key = "HighQualityFog", label = "High-quality fog", value = "false" },
+  { key = "ChromaticAberrations", label = "Chromatic aberration", value = "false" },
+  { key = "Noise", label = "Film noise", value = "false" },
+  { key = "ZBlur", label = "Depth blur", value = "false" },
+  { key = "VSync", label = "V-Sync", value = "false" },
+]
+
+[[game]]
+id = "apex"
+name = "Apex Legends"
+format = "valve_kv"
+paths = ['%USERPROFILE%\Saved Games\Respawn\Apex\local\videoconfig.txt']
+processes = ["r5apex.exe", "r5apex_dx12.exe"]
+note = "Textures, model detail and field of view stay as they are."
+settings = [
+  { key = "setting.csm_enabled", label = "Sun shadows", value = "0" },
+  { key = "setting.shadow_enable", label = "Spot shadows", value = "0" },
+  { key = "setting.ssao_enabled", label = "Ambient occlusion", value = "0" },
+  { key = "setting.volumetric_lighting", label = "Volumetric lighting", value = "0" },
+  { key = "setting.mat_depthfeather_enable", label = "Soft particles", value = "0" },
+  { key = "setting.mat_vsync_mode", label = "V-Sync", value = "0" },
+]
+
+[[game]]
+id = "r6siege"
+name = "Rainbow Six Siege"
+format = "ini"
+paths = ['%USERPROFILE%\Documents\My Games\Rainbow Six - Siege\*\GameSettings.ini']
+processes = ["RainbowSix.exe", "RainbowSix_Vulkan.exe", "RainbowSix_BE.exe"]
+note = "Textures, level of detail and anti-aliasing stay as they are."
+settings = [
+  { key = "[CUSTOM_PRESET_SETTINGS]ShadowQuality", label = "Shadow quality", value = "0" },
+  { key = "[CUSTOM_PRESET_SETTINGS]ReflectionQuality", label = "Reflection quality", value = "0" },
+  { key = "[CUSTOM_PRESET_SETTINGS]AmbientOcclusion", label = "Ambient occlusion", value = "0" },
+  { key = "[CUSTOM_PRESET_SETTINGS]LensEffects", label = "Lens effects", value = "0" },
+  { key = "[CUSTOM_PRESET_SETTINGS]ZoomInDepthOfField", label = "Zoom-in depth of field", value = "0" },
+  { key = "[DISPLAY_SETTINGS]VSync", label = "V-Sync", value = "0" },
+]
+
+# Unreal Engine games keep their settings in
+# %LOCALAPPDATA%\<project>\Saved\Config\Windows*\GameUserSettings.ini. Every
+# one found gets these settings; the list below only adds a friendly name
+# and the game's process names.
+
+[unreal]
+note = "Textures, view distance, anti-aliasing and resolution stay as they are."
+settings = [
+  { key = "[ScalabilityGroups]sg.ShadowQuality", label = "Shadows", value = "0" },
+  { key = "[ScalabilityGroups]sg.PostProcessQuality", label = "Post processing", value = "0" },
+  { key = "[ScalabilityGroups]sg.EffectsQuality", label = "Effects", value = "0" },
+  { key = "[ScalabilityGroups]sg.FoliageQuality", label = "Foliage", value = "0" },
+  { key = "[ScalabilityGroups]sg.ShadingQuality", label = "Shading", value = "0" },
+  { key = "[ScalabilityGroups]sg.ReflectionQuality", label = "Reflections", value = "0" },
+  { key = "[ScalabilityGroups]sg.GlobalIlluminationQuality", label = "Global illumination", value = "0" },
+  { key = "[ScalabilityGroups]sg.MotionBlurQuality", label = "Motion blur", value = "0" },
+  { key = "[ScalabilityGroups]sg.DepthOfFieldQuality", label = "Depth of field", value = "0" },
+  { key = "[ScalabilityGroups]sg.BloomQuality", label = "Bloom", value = "0" },
+  { key = "[*]bUseVSync", label = "V-Sync", value = "False" },
+]
+
+[[unreal.game]]
+folder = "FortniteGame"
+name = "Fortnite"
+processes = ["FortniteClient-Win64-Shipping.exe"]
+
+[[unreal.game]]
+folder = "Marvel"
+name = "Marvel Rivals"
+processes = ["Marvel-Win64-Shipping.exe"]
+
+[[unreal.game]]
+folder = "PioneerGame"
+name = "ARC Raiders"
+processes = ["PioneerGame.exe", "PioneerGame-Win64-Shipping.exe"]
+
+[[unreal.game]]
+folder = "FPSAimTrainer"
+name = "KovaaK's"
+processes = ["FPSAimTrainer-Win64-Shipping.exe"]
+
+[[unreal.game]]
+folder = "Wardogs"
+name = "Wardogs"
+
+[[unreal.game]]
+folder = "TslGame"
+name = "PUBG: Battlegrounds"
+processes = ["TslGame.exe"]
+
+[[unreal.game]]
+folder = "Insurgency"
+name = "Insurgency: Sandstorm"
+
+[[unreal.game]]
+folder = "SMITE2Alpha"
+name = "SMITE 2"
+
+[[unreal.game]]
+folder = "DeltaForce"
+name = "Delta Force"
+
+[[unreal.game]]
+folder = "Bodycam"
+name = "Bodycam"

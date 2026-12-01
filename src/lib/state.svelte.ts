@@ -20,8 +20,8 @@ import type {
 
 // ---------- navigation ----------
 
-export type Page = "overview" | "tweaks" | "manual" | "cleanup" | "memory" | "boost" | "network" | "msi" | "profiles" | "gpu" | "history" | "settings";
-export const PAGES: Page[] = ["overview", "tweaks", "manual", "cleanup", "memory", "boost", "network", "msi", "profiles", "gpu", "history", "settings"];
+export type Page = "overview" | "setup" | "tweaks" | "manual" | "cleanup" | "startup" | "memory" | "boost" | "games" | "fps" | "network" | "msi" | "profiles" | "gpu" | "history" | "settings";
+export const PAGES: Page[] = ["overview", "setup", "tweaks", "manual", "cleanup", "startup", "memory", "boost", "games", "fps", "network", "msi", "profiles", "gpu", "history", "settings"];
 
 function pageFromHash(): Page {
   const h = location.hash.replace(/^#\/?/, "") as Page;

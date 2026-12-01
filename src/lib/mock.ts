@@ -26,6 +26,19 @@ import type {
   MemoryStatus,
   MsiDevice,
   MsiOverview,
+  AppsReport,
+  DisplayInfo,
+  DriverItem,
+  DriversReport,
+  SetupStatus,
+  Drawing,
+  GamesOverview,
+  HealthReport,
+  FpsComparison,
+  FpsRun,
+  FrameStats,
+  StartupItem,
+  StartupOverview,
   NetOverview,
   OperationReport,
   PlannedChange,
@@ -1560,6 +1573,217 @@ function walk(v: number, target: number, jitter: number, lo: number, hi: number)
   return clamp(v + (target - v) * 0.25 + (Math.random() - 0.5) * jitter, lo, hi);
 }
 
+
+// ---------- startup apps ----------
+
+const startupItems: StartupItem[] = (
+  [
+    { id: "user_run:Discord", name: "Discord", source: "user_run", command: '"C:\\Users\\you\\AppData\\Local\\Discord\\Update.exe" --processStart Discord.exe', enabled: true, info: { path: "C:\\Users\\you\\AppData\\Local\\Discord\\Update.exe", exists: true, publisher: "Discord Inc.", description: "Discord" }, keep: null, locked: false },
+    { id: "user_run:Steam", name: "Steam", source: "user_run", command: '"C:\\Program Files (x86)\\Steam\\steam.exe" -silent', enabled: true, info: { path: "C:\\Program Files (x86)\\Steam\\steam.exe", exists: true, publisher: "Valve Corporation", description: "Steam" }, keep: null, locked: false },
+    { id: "user_run:OneDrive", name: "OneDrive", source: "user_run", command: '"C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe" /background', enabled: false, info: { path: "C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe", exists: true, publisher: "Microsoft Corporation", description: "Microsoft OneDrive" }, keep: null, locked: false },
+    { id: "user_run:EpicGamesLauncher", name: "EpicGamesLauncher", source: "user_run", command: '"C:\\Program Files (x86)\\Epic Games\\Launcher\\Portal\\Binaries\\Win64\\EpicGamesLauncher.exe" -silent', enabled: true, info: { path: "C:\\Program Files (x86)\\Epic Games\\Launcher\\Portal\\Binaries\\Win64\\EpicGamesLauncher.exe", exists: true, publisher: "Epic Games, Inc.", description: "EpicGamesLauncher" }, keep: null, locked: false },
+    { id: "machine_run:RtkAudUService", name: "RtkAudUService", source: "machine_run", command: '"C:\\Windows\\System32\\DriverStore\\FileRepository\\realtekservice.inf_amd64\\RtkAudUService64.exe" -background', enabled: true, info: { path: "C:\\Windows\\System32\\DriverStore\\FileRepository\\realtekservice.inf_amd64\\RtkAudUService64.exe", exists: true, publisher: "Realtek Semiconductor", description: "Realtek HD Audio Universal Service" }, keep: "audio", locked: false },
+    { id: "machine_run:SecurityHealth", name: "SecurityHealth", source: "machine_run", command: "%windir%\\system32\\SecurityHealthSystray.exe", enabled: true, info: { path: "C:\\Windows\\system32\\SecurityHealthSystray.exe", exists: true, publisher: "Microsoft Corporation", description: "Windows Security notification icon" }, keep: "windows", locked: true },
+    { id: "machine_run32:Logitech Download Assistant", name: "Logitech Download Assistant", source: "machine_run32", command: "C:\\Windows\\system32\\rundll32.exe C:\\Windows\\System32\\LogiLDA.dll,LogiFetch", enabled: true, info: { path: "C:\\Windows\\System32\\LogiLDA.dll", exists: true, publisher: "Logitech, Inc.", description: "Logitech Download Assistant" }, keep: "peripheral", locked: false },
+    { id: "user_folder:OldTool.lnk", name: "OldTool.lnk", source: "user_folder", command: "C:\\Users\\you\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\OldTool.lnk", enabled: true, info: { path: "C:\\Program Files\\OldTool\\oldtool.exe", exists: false, publisher: null, description: null }, keep: null, locked: false },
+  ] satisfies StartupItem[]
+).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+const startupOriginal = new Map<string, boolean>();
+const startupOverview = (): StartupOverview => ({ items: structuredClone(startupItems), changed: [...startupOriginal.keys()], dry_run: false });
+
+
+
+// ---------- new PC setup ----------
+
+const mockApps = [
+  ["Valve.Steam", "Steam", "launchers", null, true],
+  ["EpicGames.EpicGamesLauncher", "Epic Games Launcher", "launchers", null, false],
+  ["Blizzard.BattleNet", "Battle.net", "launchers", null, false],
+  ["ElectronicArts.EADesktop", "EA app", "launchers", null, false],
+  ["Discord.Discord", "Discord", "chat", null, false],
+  ["Google.Chrome", "Google Chrome", "browsers", null, true],
+  ["Mozilla.Firefox", "Mozilla Firefox", "browsers", null, false],
+  ["OBSProject.OBSStudio", "OBS Studio", "streaming", "Record or stream your games.", false],
+  ["Guru3D.Afterburner", "MSI Afterburner", "monitoring", "FPS and temperature overlay, fan curves. Works with any brand of card.", false],
+  ["REALiX.HWiNFO", "HWiNFO", "monitoring", "Every sensor in the PC: temperatures, clocks, voltages.", false],
+  ["Logitech.GHUB", "Logitech G HUB", "peripherals", null, false],
+  ["Microsoft.VCRedist.2015+.x64", "Visual C++ Redistributable (x64)", "runtimes", "Many games need it.", true],
+  ["7zip.7zip", "7-Zip", "utilities", null, false],
+].map(([id, name, group, note, installed]) => ({ id, name, group, note, installed })) as AppsReport["apps"];
+
+const mockDisplays: DisplayInfo[] = [
+  { device: "\\\\.\\DISPLAY1", name: "Generic PnP Monitor", width: 2560, height: 1440, hz: 60, max_hz: 240 },
+  { device: "\\\\.\\DISPLAY2", name: "Generic PnP Monitor", width: 1920, height: 1080, hz: 165, max_hz: 165 },
+];
+
+function mockDrivers(online: boolean): DriversReport {
+  const msi = { name: "MSI", url: "https://www.msi.com/support/download", how: 'Search for "B850 GAMING PLUS WIFI (MS-7E56)" there and download the network (LAN / Wi-Fi) driver.' };
+  const items: DriverItem[] = [
+    { device: { class: "display", name: "Microsoft Basic Display Adapter", manufacturer: "(Standard display types)", driver_version: "10.0.26100.1", driver_date: "2006-06-21", hardware_id: "PCI\\VEN_1002&DEV_13C0" }, version: "10.0.26100.1", source: { name: "AMD", url: "https://www.amd.com/en/support/download/drivers.html", how: "Use AMD's auto-detect tool, or pick your Radeon card, and install AMD Software: Adrenalin Edition." }, latest: null, update_available: null, generic: true, windows_update: null, checked_with: null, check_note: null },
+    { device: { class: "media", name: "High Definition Audio Device", manufacturer: "Microsoft", driver_version: "10.0.26100.9818", driver_date: "2026-10-25", hardware_id: "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0897" }, version: "10.0.26100.9818", source: { ...msi, how: msi.how.replace("the network (LAN / Wi-Fi) driver", "the audio driver") }, latest: null, update_available: null, generic: true, windows_update: null, checked_with: null, check_note: null },
+    { device: { class: "display", name: "NVIDIA GeForce RTX 3080", manufacturer: "NVIDIA", driver_version: "32.0.16.2114", driver_date: "2026-10-27", hardware_id: "PCI\\VEN_10DE&DEV_2206" }, version: "621.14", source: { name: "NVIDIA", url: "https://www.nvidia.com/en-us/drivers/", how: "Get the Game Ready driver for your card, or the NVIDIA app, which keeps it updated." },
+      latest: online ? { name: "GeForce Game Ready Driver", version: "621.47", date: "2026-12-01", download_url: "https://us.download.nvidia.com/Windows/621.47/621.47-desktop-win10-win11-64bit-international-dch-whql.exe", details_url: "https://www.nvidia.com/en-us/drivers/details/288950/" } : null,
+      update_available: online ? true : null, generic: false, windows_update: null, checked_with: online ? "NVIDIA" : null, check_note: null },
+    { device: { class: "net", name: "Realtek PCIe 5GbE Family Controller", manufacturer: "Realtek", driver_version: "10.79.50.1003", driver_date: "2025-10-03", hardware_id: "PCI\\VEN_10EC&DEV_8126" }, version: "10.79.50.1003", source: msi, latest: null, update_available: null, generic: false, windows_update: null, checked_with: null, check_note: null },
+    { device: { class: "bluetooth", name: "Qualcomm FastConnect 7800 Dual Bluetooth Adapter", manufacturer: "Qualcomm", driver_version: "3.0.0.909", driver_date: "2023-07-04", hardware_id: "USB\\VID_0489" }, version: "3.0.0.909", source: { ...msi, how: msi.how.replace("the network (LAN / Wi-Fi) driver", "the Bluetooth driver") }, latest: null, update_available: null, generic: false, windows_update: null, checked_with: null, check_note: null },
+    { device: { class: "chipset", name: "Chipset", manufacturer: "", driver_version: "", driver_date: null, hardware_id: "" }, version: "", source: { name: "AMD", url: "https://www.amd.com/en/support/download/drivers.html", how: "Pick Chipsets, then your motherboard's chipset (e.g. AM5 / X870), and install the AMD Chipset Software." }, latest: null, update_available: null, generic: false, windows_update: null, checked_with: null, check_note: null },
+  ];
+  if (online) {
+    const amd = { name: "AMD Software: Adrenalin Edition", version: "26.11.2", date: null, download_url: "https://www.amd.com/en/support/download/drivers.html", details_url: "https://www.amd.com/en/resources/support-articles/release-notes/RN-RAD-WIN-26-11-2.html" };
+    Object.assign(items[0], { latest: amd, update_available: true, checked_with: "AMD" });
+    Object.assign(items[1], { windows_update: { title: "Realtek Semiconductor Corp. - MEDIA - 6.0.9773.1", hardware_id: "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0897", model: "Realtek High Definition Audio", manufacturer: "Realtek", provider: "Realtek", class: "MEDIA", date: "2026-08-14" }, update_available: true, checked_with: "Windows Update" });
+    Object.assign(items[3], { checked_with: "Windows Update", check_note: "Windows Update has no newer driver for it. MSI doesn't let other apps read its newest version, so compare on its page." });
+    Object.assign(items[4], { checked_with: "Windows Update", check_note: "Windows Update has no newer driver for it. MSI doesn't let other apps read its newest version, so compare on its page." });
+    Object.assign(items[5], { version: "8.09.28.1124", latest: { name: "AMD Chipset Software", version: "8.09.28.1124", date: "2026-10-21", download_url: "https://www.amd.com/en/support/downloads/drivers.html/chipsets/am5/b850.html", details_url: null }, update_available: false, checked_with: "AMD" });
+  }
+  return {
+    items,
+    board: "Micro-Star International Co., Ltd. B850 GAMING PLUS WIFI (MS-7E56)",
+    bios_version: "1.AA3",
+    bios_date: "2026-09-03",
+    laptop: false,
+    other_updates: online ? [{ title: "Advanced Micro Devices, Inc. - System - 7.6.0.0", hardware_id: "ACPI\\AMDI0052", model: "AMD GPIO Controller", manufacturer: "AMD", provider: "AMD", class: "System", date: "2026-05-02" }] : [],
+    checked: online,
+    errors: [],
+  };
+}
+
+// ---------- game settings ----------
+
+type MockGame = { id: string; game_id: string; name: string; path: string; note: string | null; processes: string[]; settings: { key: string; label: string; current: string; target: string }[] };
+const mockGames: MockGame[] = [
+  {
+    id: "cs2:c:\\program files (x86)\\steam\\userdata\\123\\730\\local\\cfg\\cs2_video.txt", game_id: "cs2", name: "Counter-Strike 2",
+    path: "C:\\Program Files (x86)\\Steam\\userdata\\123\\730\\local\\cfg\\cs2_video.txt", note: "Dynamic shadows stay on: they show players around corners.", processes: ["cs2.exe"],
+    settings: [
+      { key: "setting.videocfg_shadow_quality", label: "Shadow quality", current: "3", target: "0" },
+      { key: "setting.videocfg_particle_detail", label: "Particle detail", current: "3", target: "0" },
+      { key: "setting.videocfg_ao_detail", label: "Ambient occlusion", current: "3", target: "0" },
+      { key: "setting.shaderquality", label: "Shader detail", current: "1", target: "0" },
+      { key: "setting.mat_vsync", label: "V-Sync", current: "0", target: "0" },
+    ],
+  },
+  {
+    id: "rust:c:\\program files (x86)\\steam\\steamapps\\common\\rust\\cfg\\client.cfg", game_id: "rust", name: "Rust",
+    path: "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Rust\\cfg\\client.cfg", note: "Draw distance, grass and field of view stay as they are.", processes: ["RustClient.exe"],
+    settings: [
+      { key: "graphics.shadowmode", label: "Shadow quality", current: "2", target: "0" },
+      { key: "graphics.shadowlights", label: "Shadow-casting lights", current: "1", target: "0" },
+      { key: "graphics.volumetric_clouds", label: "Volumetric clouds", current: "1", target: "0" },
+      { key: "effects.ao", label: "Ambient occlusion", current: "False", target: "False" },
+      { key: "tree.quality", label: "Tree quality", current: "94", target: "0" },
+    ],
+  },
+  {
+    id: "unreal.marvel:c:\\users\\you\\appdata\\local\\marvel\\saved\\config\\windows\\gameusersettings.ini", game_id: "unreal.marvel", name: "Marvel Rivals",
+    path: "C:\\Users\\you\\AppData\\Local\\Marvel\\Saved\\Config\\Windows\\GameUserSettings.ini", note: "Textures, view distance, anti-aliasing and resolution stay as they are.", processes: ["Marvel-Win64-Shipping.exe"],
+    settings: [
+      { key: "[ScalabilityGroups]sg.ShadowQuality", label: "Shadows", current: "3", target: "0" },
+      { key: "[ScalabilityGroups]sg.PostProcessQuality", label: "Post processing", current: "3", target: "0" },
+      { key: "[ScalabilityGroups]sg.EffectsQuality", label: "Effects", current: "3", target: "0" },
+      { key: "[ScalabilityGroups]sg.ReflectionQuality", label: "Reflections", current: "1", target: "0" },
+      { key: "[*]bUseVSync", label: "V-Sync", current: "True", target: "False" },
+    ],
+  },
+];
+const mockGameOriginal = new Map<string, Map<string, string>>();
+const sameVal = (a: string, b: string) => {
+  const n = (s: string) => s.trim().replace(/^"|"$/g, "").toLowerCase();
+  const x = Number(n(a)), y = Number(n(b));
+  return Number.isFinite(x) && Number.isFinite(y) && n(a) !== "" && n(b) !== "" ? x === y : n(a) === n(b);
+};
+function mockGamesOverview(): GamesOverview {
+  return {
+    games: mockGames.map((g) => ({
+      id: g.id, game_id: g.game_id, name: g.name, path: g.path, note: g.note,
+      settings: g.settings.map((s) => ({ ...s, at_target: sameVal(s.current, s.target) })),
+      running: g.processes.some((p) => p === "RustClient.exe"),
+      changed: mockGameOriginal.has(g.id),
+      changed_keys: [...(mockGameOriginal.get(g.id)?.keys() ?? [])],
+    })),
+    dry_run: false,
+  };
+}
+
+// ---------- PC health ----------
+
+function mockHealth(): HealthReport {
+  const GB_ = 1024 ** 3;
+  return {
+    disks: [
+      { name: "Samsung SSD 980 PRO 1TB", media: "SSD", health: "Healthy", size: 1000 * GB_, temperature: 44, wear: 4, read_errors: 0, power_on_hours: 3120 },
+      { name: "ST2000DM008-2FR102", media: "HDD", health: "Healthy", size: 2000 * GB_, temperature: 36, wear: null, read_errors: 0, power_on_hours: 21000 },
+    ],
+    volumes: [
+      { letter: "C", label: "", size: 930 * GB_, free: 17 * GB_ },
+      { letter: "D", label: "Games", size: 1863 * GB_, free: 610 * GB_ },
+    ],
+    gpus: [{ name: "NVIDIA GeForce RTX 3080", driver: "32.0.15.5612", date: "2025-06-12" }],
+    uptime_s: 9 * 86400 + 3600,
+    restart_pending: false,
+    startup_apps_on: startupItems.filter((i) => i.enabled).length,
+    findings: [
+      { level: "warn", title: "Drive C: is getting full (17 GB free)", detail: "Clear junk files, or move or uninstall a game you don't play.", page: "cleanup" },
+      { level: "info", title: "Windows hasn't restarted in 9 days", detail: "A restart clears out leftovers. Shutting down isn't the same while Fast Startup is on.", page: null },
+      { level: "info", title: "NVIDIA GeForce RTX 3080's driver is over a year old", detail: "New drivers often fix bugs and speed up recent games. Get it from NVIDIA, AMD or Intel.", page: null },
+    ],
+    checked_at: Math.floor(Date.now() / 1000),
+  };
+}
+
+// ---------- FPS check ----------
+
+function mockStats(avg: number, jitter: number, spikes: number, seconds: number): FrameStats {
+  const n = Math.round(avg * seconds);
+  const times: number[] = [];
+  for (let i = 0; i < n; i++) {
+    let t = 1000 / avg + (Math.random() - 0.5) * jitter;
+    if (Math.random() < spikes / n) t *= 3 + Math.random() * 2;
+    times.push(Math.max(1, t));
+  }
+  const sorted = [...times].sort((a, b) => a - b);
+  const pick = (q: number) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(q * sorted.length) - 1))];
+  const median = pick(0.5);
+  const total = times.reduce((a, b) => a + b, 0);
+  const sample: number[] = [];
+  const pts = Math.min(600, n);
+  for (let i = 0; i < pts; i++) {
+    const a = Math.floor((i * n) / pts);
+    const b = Math.max(a + 1, Math.floor(((i + 1) * n) / pts));
+    sample.push(Math.max(...times.slice(a, b)));
+  }
+  return {
+    frames: n,
+    seconds: total / 1000,
+    avg_fps: n / (total / 1000),
+    low1_fps: 1000 / pick(0.99),
+    low01_fps: 1000 / pick(0.999),
+    median_ms: median,
+    p99_ms: pick(0.99),
+    max_ms: sorted[sorted.length - 1],
+    stutters: times.filter((t) => t > median * 2 && t > median + 4).length,
+    vsync: false,
+    sample_ms: sample,
+  };
+}
+
+const nowS = () => Math.floor(Date.now() / 1000);
+let fpsRuns: FpsRun[] = [
+  { id: "run-b", label: "After Optimize my PC", process: "cs2.exe", at: nowS() - 1800, ended: "finished", stats: mockStats(268, 1.4, 14, 60), context: { boost_active: false, tweaks_applied: 31, level: "balanced", timer_held: false } },
+  { id: "run-a", label: "Before optimizing", process: "cs2.exe", at: nowS() - 5400, ended: "finished", stats: mockStats(251, 2.6, 41, 60), context: { boost_active: false, tweaks_applied: 0, level: "balanced", timer_held: false } },
+];
+let fpsCancelled = false;
+
+function mockCompare(a: FrameStats, b: FrameStats): FpsComparison {
+  const pct = (x: number, y: number) => (x > 0 ? ((y - x) / x) * 100 : 0);
+  const avg = pct(a.avg_fps, b.avg_fps);
+  const low = pct(a.low1_fps, b.low1_fps);
+  const s = (v: number, band: number) => (v > band ? 1 : v < -band ? -1 : 0);
+  const [x, y] = [s(avg, 3), s(low, 6)];
+  const verdict = x * y === -1 ? "mixed" : x + y > 0 ? "better" : x + y < 0 ? "worse" : "same";
+  return { avg_pct: avg, low1_pct: low, low01_pct: pct(a.low01_fps, b.low01_fps), stutters_delta: b.stutters - a.stutters, verdict };
+}
+
 // ---------- command dispatch ----------
 
 export async function mockInvoke(cmd: string, args: Record<string, unknown>): Promise<unknown> {
@@ -1883,6 +2107,152 @@ export async function mockInvoke(cmd: string, args: Record<string, unknown>): Pr
         sleep: { samples: 100, mean_ms: mean, min_ms: 1.0, max_ms: mean + held * 0.5 },
         timer: { coarsest: 156250, finest: 5000, current: settings.memory.timer_enabled ? settings.memory.timer_100ns : 10000 },
       } satisfies SleepCheck;
+    }
+
+    case "setup_status":
+      return { windows_installed: Math.floor(Date.now() / 1000) - 3 * 86400, fresh: true, dry_run: false } satisfies SetupStatus;
+
+    case "setup_drivers":
+      await delay(args.online ? 1800 : 900);
+      return mockDrivers(!!args.online);
+
+    case "setup_apps":
+      await delay(700);
+      return { winget: true, apps: structuredClone(mockApps) } satisfies AppsReport;
+
+    case "setup_install": {
+      await delay(1500);
+      const a = mockApps.find((x) => x.id === args.id);
+      if (!a) throw "that app isn't on Leantune's list";
+      if (a.id === "Blizzard.BattleNet") throw "the installer failed (code 0x8A150006)";
+      a.installed = true;
+      return null;
+    }
+
+    case "setup_displays":
+      return structuredClone(mockDisplays);
+
+    case "setup_set_refresh": {
+      const d = mockDisplays.find((x) => x.device === args.device);
+      if (!d) throw "that screen isn't attached any more";
+      const before = d.hz;
+      d.hz = args.hz as number;
+      return before;
+    }
+
+    case "setup_open":
+      return null;
+
+    case "health_check":
+      await delay(1500);
+      return mockHealth();
+
+    case "games_list":
+      return mockGamesOverview();
+
+    case "games_apply": {
+      const g = mockGames.find((x) => x.id === args.id);
+      if (!g) throw "that game's settings file isn't there any more";
+      if (g.processes.includes("RustClient.exe")) throw `Close ${g.name} first: it saves its settings when it exits and would undo the change`;
+      const orig = mockGameOriginal.get(g.id) ?? new Map<string, string>();
+      for (const s of g.settings) {
+        if (!(args.keys as string[]).includes(s.key) || sameVal(s.current, s.target)) continue;
+        if (!orig.has(s.key)) orig.set(s.key, s.current);
+        s.current = s.target;
+      }
+      if (orig.size) mockGameOriginal.set(g.id, orig);
+      return mockGamesOverview();
+    }
+
+    case "games_restore": {
+      const g = mockGames.find((x) => x.id === args.id);
+      const orig = mockGameOriginal.get(args.id as string);
+      if (!g || !orig) throw "Leantune hasn't changed this game's settings";
+      for (const s of g.settings) if (orig.has(s.key)) s.current = orig.get(s.key)!;
+      mockGameOriginal.delete(g.id);
+      return mockGamesOverview();
+    }
+
+    case "startup_list":
+      return startupOverview();
+
+    case "startup_set": {
+      const i = startupItems.find((x) => x.id === args.id);
+      if (!i) throw "that startup entry isn't there any more";
+      if (i.locked && !args.enabled) throw `${i.name} is part of Windows or keeps your PC safe, so Leantune leaves it on`;
+      if (!startupOriginal.has(i.id)) startupOriginal.set(i.id, i.enabled);
+      i.enabled = !!args.enabled;
+      return startupOverview();
+    }
+
+    case "startup_restore": {
+      const names: string[] = [];
+      for (const [id, on] of startupOriginal) {
+        const i = startupItems.find((x) => x.id === id);
+        if (i) {
+          i.enabled = on;
+          names.push(i.name);
+        }
+      }
+      startupOriginal.clear();
+      return names;
+    }
+
+    case "fps_apps":
+      await delay(2000);
+      return [
+        { pid: 4120, name: "cs2.exe", fps: 262 + Math.random() * 10, api: "dxgi" },
+        { pid: 9032, name: "chrome.exe", fps: 60, api: "dxgi" },
+      ] satisfies Drawing[];
+
+    case "fps_measure": {
+      fpsCancelled = false;
+      const total = ((args.delay as number) + (args.seconds as number)) * 1000;
+      for (let t = 0; t < total; t += 200) {
+        if (fpsCancelled) throw "Cancelled";
+        await delay(200);
+      }
+      const boost = boostStatus.active;
+      const run: FpsRun = {
+        id: `run-${Date.now().toString(16)}`,
+        label: (args.label as string).trim() || (boost ? "Boost on" : "Run"),
+        process: args.process as string,
+        at: nowS(),
+        ended: "finished",
+        stats: mockStats(boost ? 274 : 266, boost ? 1.2 : 1.5, boost ? 8 : 12, args.seconds as number),
+        context: { boost_active: boost, tweaks_applied: history.length, level: settings.simple_level, timer_held: settings.memory.timer_enabled },
+      };
+      fpsRuns = [run, ...fpsRuns].slice(0, 50);
+      return run;
+    }
+
+    case "fps_cancel":
+      fpsCancelled = true;
+      return null;
+
+    case "fps_busy":
+      return false;
+
+    case "fps_runs":
+      return structuredClone(fpsRuns);
+
+    case "fps_delete":
+      fpsRuns = fpsRuns.filter((r) => r.id !== args.id);
+      return structuredClone(fpsRuns);
+
+    case "fps_rename": {
+      const r = fpsRuns.find((x) => x.id === args.id);
+      if (!r) throw "that run isn't there any more";
+      const l = (args.label as string).trim();
+      if (l) r.label = l.slice(0, 60);
+      return structuredClone(fpsRuns);
+    }
+
+    case "fps_compare": {
+      const a = fpsRuns.find((r) => r.id === args.a);
+      const b = fpsRuns.find((r) => r.id === args.b);
+      if (!a || !b) throw "that run isn't there any more";
+      return mockCompare(a.stats, b.stats);
     }
 
     default:

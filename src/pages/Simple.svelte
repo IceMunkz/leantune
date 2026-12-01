@@ -65,7 +65,11 @@
   let boost = $state<BoostStatus | null>(null);
   let boostWorking = $state(false);
 
+  // A fresh Windows install gets the setup card up front.
+  let freshInstall = $state(false);
+
   onMount(() => {
+    api.setupStatus().then((s) => (freshInstall = s.fresh)).catch(() => {});
     api.boostStatus().then((s) => (boost = s)).catch(() => {});
     let unlisten = () => {};
     onBoostUpdated((s) => (boost = s)).then((u) => (unlisten = u)).catch(() => {});
@@ -149,6 +153,12 @@
   // purpose — they're not one-click-safe for a casual user.
   const more: { icon: IconName; title: string; text: string; open: () => void }[] = [
     {
+      icon: "sparkle",
+      title: "Just installed Windows?",
+      text: "Get the right drivers, your usual apps and gaming settings in one place.",
+      open: () => openAdvanced("setup"),
+    },
+    {
       icon: "cleanup",
       title: "Free up disk space",
       text: "Find and clear junk files, old caches and update leftovers.",
@@ -159,6 +169,24 @@
       title: "Speed up a game",
       text: "Give a game a boost automatically, just while you're playing.",
       open: () => openAdvanced("profiles"),
+    },
+    {
+      icon: "sliders",
+      title: "More FPS in my games",
+      text: "Set your games' own graphics settings for the highest frame rate.",
+      open: () => openAdvanced("games"),
+    },
+    {
+      icon: "fps",
+      title: "Did it help? Check my FPS",
+      text: "Measure a game's real frame rate before and after, and compare.",
+      open: () => openAdvanced("fps"),
+    },
+    {
+      icon: "startup",
+      title: "Start Windows faster",
+      text: "Choose which apps open by themselves when you sign in.",
+      open: () => openAdvanced("startup"),
     },
     {
       icon: "history",
@@ -413,6 +441,17 @@
       </div>
     {/if}
 
+    {#if app.ready && simple.phase === "idle" && freshInstall}
+      <button class="card fresh" onclick={() => openAdvanced("setup")}>
+        <span class="mic"><Icon name="sparkle" size={20} /></span>
+        <span class="mtext">
+          <span class="mt">Windows looks freshly installed. Set up this PC first?</span>
+          <span class="md">Drivers from the right places, your usual apps in one go, and the screen at its full refresh rate. Then come back and press Optimize.</span>
+        </span>
+        <Icon name="chevron" size={15} />
+      </button>
+    {/if}
+
     {#if app.ready && simple.phase === "idle"}
       <div class="card more">
         <h2 class="mhead">Want to do more?</h2>
@@ -439,6 +478,21 @@
 </div>
 
 <style>
+  .fresh {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .fresh:hover {
+    border-color: var(--accent-hover);
+  }
   .simple {
     height: 100vh;
     overflow: auto;

@@ -1,0 +1,19 @@
+[package]
+name = "leantune-frames"
+description = "FPS check: measure a game's real frame times with Windows' own event tracing, and compare runs."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+anyhow.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_System_Diagnostics_Etw",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Time",
+    "Win32_System_Threading",
+] }

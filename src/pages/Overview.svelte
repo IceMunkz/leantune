@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { api } from "../lib/api";
   import AutopilotUndo from "../lib/components/AutopilotUndo.svelte";
+  import HealthCard from "../lib/components/HealthCard.svelte";
   import Icon, { type IconName } from "../lib/components/Icon.svelte";
   import RiskBadge from "../lib/components/RiskBadge.svelte";
   import { formatBytes, formatRelative, plural } from "../lib/format";
@@ -172,6 +173,8 @@
         <dd>{sys.is_admin ? "Administrator" : "Standard user"}</dd>
       </dl>
     </section>
+
+    <HealthCard />
 
     <section class="card" aria-labelledby="tw-h">
       <h2 id="tw-h">Tweaks</h2>

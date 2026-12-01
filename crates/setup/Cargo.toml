@@ -1,0 +1,19 @@
+[package]
+name = "leantune-setup"
+description = "New PC setup: where each driver comes from (and NVIDIA's newest), common apps through winget, display refresh rate."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+anyhow.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+leantune-network.workspace = true
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+] }

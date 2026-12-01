@@ -113,7 +113,7 @@ export function describeAction(a: Action): string {
     case "powercfg_setting":
       return `Power setting ${a.subgroup} / ${a.setting}: AC ${a.ac}${a.dc !== null ? `, DC ${a.dc}` : ""}`;
     case "device_registry": {
-      const where = a.key === "driver" ? "driver key" : "Device Parameters";
+      const where = a.key === "driver" ? "driver key" : a.key === "tcpip_interface" ? "TCP/IP interface key" : "Device Parameters";
       const sub = a.subkey ? `${a.subkey}\\` : "";
       return `On every ${a.class} device (${where}): set ${sub}${a.name} = ${formatRegValue(a.type, a.value)} (${REG_TYPE_LABEL[a.type]})`;
     }

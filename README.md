@@ -48,14 +48,21 @@ Leantune is built to be careful with your PC:
   never lowers your PC's security.
 - **It tells you what it did.** Every tweak it applies is listed in
   **History**, and you can undo any of them there.
-- **A few tools undo in their own way, and say so.** DNS and interrupt
-  settings have a **Restore** button on their own page. Boost puts everything
+- **It lets you check for yourself.** **FPS check** measures your game's
+  real frame rate before and after, so you don't have to take anyone's word
+  for it, ours included.
+- **A few tools undo in their own way, and say so.** DNS, interrupt,
+  startup app and game settings have a **Restore** or **Put back** button on
+  their own page. Boost puts everything
   back when you click **End Boost**, or when you close the game that started
   it. Cleared junk files and removed Store apps can't come back: Store apps
   are only removed if you pick them yourself in the full app, and the junk
   Leantune clears on its own is temp files and caches Windows doesn't need.
 - **It doesn't spy on you.** No account, no ads, no tracking. It only goes
-  online when you run a test on the Network page.
+  online when you ask it to: a test on the Network page, or the **New PC
+  setup** page, which looks up the newest drivers when you open it (it asks
+  NVIDIA with only your graphics card's model number, reads AMD's public
+  driver pages and searches Windows Update) and installs the apps you tick.
 - **Nothing is hidden.** All the code is public, and every tweak is labelled
   with how risky it is and how well it's proven to work.
 - **It's easy to remove.** Windows Settings → Apps → Leantune → Uninstall. It
@@ -96,6 +103,14 @@ need them.) Used Boost, or changed DNS or interrupt settings too? Click
 Network or Interrupts page. Then
 [tell us what happened](https://github.com/IceMunkz/leantune/issues/new/choose)
 so we can fix it.
+
+**Will it actually make my games faster?**\
+That depends on your PC and the game, and nobody can promise a number
+without measuring. So Leantune measures: open **FPS check**, measure your
+game once, optimize, then measure again in the same spot. It shows the
+average FPS, the 1% lows (how smooth it feels) and stutters side by side,
+and only calls a result better or worse when the difference is bigger than
+the few percent two identical runs differ by.
 
 **Will it slow my PC down or drain my battery?**\
 No. In the background it uses about 4 MB of memory and checks your settings
@@ -158,6 +173,41 @@ is checked.
   puts everything it changed back and turns it off. If you undo one of its
   tweaks yourself, Autopilot leaves that one alone from then on.
 
+### Just installed Windows?
+
+**New PC setup** walks a fresh install through what it needs before gaming,
+in order. The Simple view offers it on its own when Windows was installed in
+the last 30 days.
+
+1. **Windows Update**: opens it, and its optional updates, which often hold
+   drivers Windows didn't install by itself.
+2. **Drivers from the right places**: lists the graphics, network, audio and
+   Bluetooth devices with the driver each has now, flags the ones still on
+   Windows' stand-in driver, and links each to the maker that writes its
+   driver: NVIDIA, AMD or Intel for graphics, Intel's assistant for Intel
+   network chips, and your motherboard or laptop maker's support page (with
+   the model to search for) for the rest and the chipset. When the page
+   opens it looks up the newest version for each one: NVIDIA's own driver
+   service for NVIDIA cards, AMD's driver pages for Radeon graphics and your
+   board's AMD chipset, and Windows Update, which offers drivers matched to
+   the exact hardware in your PC (and covers network, audio and Bluetooth).
+   Each device then says "missing", "newer driver" with the version and an
+   official link, or "up to date"; where a maker doesn't let other apps read
+   its newest version (Intel, motherboard makers), it says so instead of
+   guessing, and points to the maker's own tool or page. Leantune never
+   installs drivers itself, and never from a download site.
+3. **Your usual apps**: tick launchers (Steam, Epic, Battle.net, EA, Ubisoft,
+   GOG), Discord, browsers, OBS, monitoring tools, mouse and headset
+   software, runtimes and handy tools, and Leantune installs them one after
+   another with winget, Windows' own app installer, from each publisher's
+   official installer. Apps already installed are ticked off.
+4. **Full refresh rate**: finds screens running below the highest refresh
+   rate they offer (a new install often leaves a 144 or 240 Hz monitor at
+   60 Hz) and switches them, with a 15-second "keep or switch back" check
+   like Windows' own.
+5. **Gaming settings**: straight to **Optimize my PC**, Game settings,
+   Startup apps and FPS check, plus the Windows Settings pages worth a look.
+
 ### The full toolbox
 
 <img src="docs/images/overview.png" alt="The Advanced view's Overview page: Autopilot status, this PC's hardware, applied tweaks and how Leantune rates tweaks">
@@ -171,6 +221,17 @@ is checked.
   checklist.
 - **Cleanup**: temp files, shader caches, Windows Update leftovers, crash
   dumps. Shows the sizes first.
+- **PC health** (Overview page): drive health from Windows' own storage
+  checks, wear and temperature, free space, a restart Windows is waiting
+  for, days since the last restart and the graphics driver's age, as a short
+  list of plain findings with a link to the page that helps.
+- **Startup apps**: everything that opens by itself when you sign in (the
+  Run keys and Startup folders), with its publisher, a note on what's better
+  left on (sound, mouse and keyboard software, VPNs) and a flag on entries
+  whose program was uninstalled. Turning one off works the way Task Manager
+  does it, so Task Manager and Settings agree, and **Put back how it was**
+  restores the exact original state. Windows, security and anti-cheat
+  entries stay on.
 - **Memory & timer**: a standby list cleaner (empties the cache only when the
   standby list is above one limit and free memory is below another, with a
   process exclusion list, an adjustable check interval and an *Empty now*
@@ -188,12 +249,35 @@ is checked.
   bufferbloat test (ping while downloading and uploading, graded A+ to F),
   a DNS speed test with one-click switching to Cloudflare, Google, Quad9 or
   OpenDNS and a Restore button, optional DSCP 46 priority for your games'
-  traffic, and the network tweaks.
+  traffic, the network tweaks, and optional adapter tuning (Nagle's
+  algorithm and delayed ACKs, interrupt moderation, flow control, Large Send
+  Offload), each labelled "disputed" because the gains are small or rare.
 
 <img src="docs/images/tweaks.png" alt="The Tweaks page: tweaks grouped by category, each with a risk badge, an evidence badge and whether it is applied">
 
 ### For games
 
+- **Game settings**: most of the FPS a tuning app can find is in the game's
+  own graphics menu. Leantune finds the settings file of Counter-Strike 2,
+  Rust, Escape from Tarkov, Apex Legends, Rainbow Six Siege and every Unreal
+  Engine game on the PC (Fortnite, Marvel Rivals, ARC Raiders, PUBG and many
+  more), shows each FPS-heavy setting (shadows, effects, post processing,
+  ambient occlusion, V-Sync) next to its fastest value, and sets the ones you
+  tick. It only ever turns settings down or off: it never turns on DLSS,
+  FSR, XeSS or other upscaling, frame generation, Reflex, Anti-Lag or
+  sharpening, and never touches resolution, textures, view distance or field
+  of view. Only keys the file already has are changed, a running game is
+  refused (it would overwrite the change), and **Put back** restores exactly
+  the values it replaced. These are the same settings the game's own menu
+  writes, so they're no different for anti-cheat.
+- **FPS check**: measure a game's real frame rate and compare runs, to see
+  whether a tweak, Boost or a new driver helped. It reads the frames the game
+  hands to DirectX 9 to 12 through Windows' own event tracing (the source
+  PresentMon and CapFrameX use), without injecting anything into the game.
+  It shows average FPS, 1% and 0.1% lows, stutters and frame-time charts,
+  notes when Boost or V-Sync was on, and says "no clear difference" when the
+  change is within normal run-to-run variation. Vulkan and OpenGL games
+  aren't measured yet.
 - **Game profiles**: apply tweaks, process priority and GPU settings while a
   game runs, then undo them when it exits.
 - **Boost**: closes background apps and pauses services a game doesn't
@@ -354,6 +438,10 @@ To publish a release, see [docs/RELEASING.md](docs/RELEASING.md).
 | `crates/boost` | Boost: find, close and restore background apps and services |
 | `crates/msi` | Per-device MSI mode and interrupt priority |
 | `crates/network` | Adapters, ping, bufferbloat, DNS benchmark and switching, game QoS |
+| `crates/frames` | FPS check: frame times from Windows event tracing, stats and comparison |
+| `crates/startup` | Startup apps: list, turn on or off like Task Manager, restore |
+| `crates/setup` | New PC setup: driver sources (and NVIDIA's newest driver), winget apps, refresh rate |
+| `crates/games` | Game settings: games' own settings files, the Highest FPS preset, per-value restore |
 | `src-tauri` | The Tauri app (tray, window, commands) |
 | `src` | The Svelte UI |
 | `docs/SPEC.md` | Architecture and design rules |

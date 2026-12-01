@@ -1,5 +1,58 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- **FPS check**: measure a game's real frame rate on your PC and compare
+  runs, to see whether optimizing, Boost or a driver update actually helped.
+  Find what's drawing frames, pick how long to measure (with a countdown to
+  switch to the game), then see average FPS, 1% and 0.1% lows, stutters and
+  frame-time charts side by side. A comparison only says better or worse
+  when the difference is bigger than normal run-to-run variation, and notes
+  when V-Sync or Boost was on. It reads Windows' own DirectX 9 to 12 frame
+  events (like PresentMon) and injects nothing into the game. Vulkan and
+  OpenGL games aren't measured yet.
+- **Startup apps**: see everything that starts when you sign in, with its
+  publisher, and turn entries off or on the way Task Manager does. Sound,
+  mouse and keyboard software, VPN and driver helpers come with a note and
+  a confirmation; Windows, security and anti-cheat entries stay on; entries
+  whose program was uninstalled are flagged. **Put back how it was** (and
+  the uninstaller) restores the exact original state.
+- **Game settings**: sets the FPS-heavy settings in games' own settings
+  files (shadows, effects, post processing, ambient occlusion, V-Sync) for
+  Counter-Strike 2, Rust, Escape from Tarkov, Apex Legends, Rainbow Six Siege
+  and every Unreal Engine game found (Fortnite, Marvel Rivals, ARC Raiders,
+  PUBG and more). Shows now and after for each setting; only turns settings
+  down or off, never on (no DLSS, FSR, XeSS, frame generation, Reflex,
+  Anti-Lag or sharpening); never touches
+  resolution, textures, view distance or field of view; only edits keys the
+  file already has; refuses while the game is running. **Put back** (and the
+  uninstaller) restores exactly the values it replaced.
+- **PC health** on the Overview page: drive health, wear and temperature,
+  free space, a pending restart, uptime and the graphics driver's age, as
+  plain findings with links to Cleanup and Startup apps.
+- New tweaks: turn off Nagle's algorithm and delayed ACKs, network adapter
+  interrupt moderation, flow control and Large Send Offload (all labelled
+  disputed, none recommended), and turn off hardware acceleration in Chrome,
+  Edge and Brave through their official policies.
+- **New PC setup**, for a fresh Windows install: Windows Update and its
+  optional updates; every graphics, network, audio and Bluetooth device with
+  its driver, flagged when it's still on Windows' stand-in driver and linked
+  to the maker that writes the right one (NVIDIA, AMD, Intel, or the
+  motherboard / laptop maker with the model to search for). Opening the page
+  looks up the newest drivers: NVIDIA's driver service for NVIDIA cards,
+  AMD's pages for Radeon graphics and the board's AMD chipset (flagged as
+  missing when AMD's chipset software isn't installed), and Windows Update's
+  drivers matched to the exact hardware; makers Leantune can't ask are named
+  as such, never shown as up to date;
+  common gaming apps installed in one go with winget; screens switched to
+  their highest refresh rate with a 15-second keep-or-revert check; and the
+  way on to Optimize my PC. The Simple view offers it when Windows was
+  installed in the last 30 days.
+- Simple view shortcuts: *Just installed Windows?*, *More FPS in my games*,
+  *Did it help? Check my FPS* and *Start Windows faster*.
+
 ## 0.5.0 (2026-12-01)
 
 ### Features

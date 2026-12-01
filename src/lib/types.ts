@@ -40,7 +40,7 @@ export interface SourceRef {
 export type RegType = "dword" | "qword" | "string" | "expand_string" | "multi_string" | "binary";
 export type ServiceStart = "boot" | "system" | "automatic" | "manual" | "disabled";
 export type DeviceClass = "display" | "net" | "usb" | "audio" | "storage";
-export type DeviceKey = "device_parameters" | "driver";
+export type DeviceKey = "device_parameters" | "driver" | "tcpip_interface";
 
 export interface CommandCheck {
   args: string[];
@@ -488,6 +488,255 @@ export interface MsiOverview {
   changed: string[];
   restart_needed: boolean;
   dry_run: boolean;
+}
+
+/** crates/startup */
+export type StartupSource = "user_run" | "machine_run" | "machine_run32" | "user_folder" | "common_folder";
+
+export interface StartupFileInfo {
+  path: string;
+  exists: boolean;
+  publisher: string | null;
+  description: string | null;
+}
+
+export interface StartupItem {
+  id: string;
+  name: string;
+  source: StartupSource;
+  command: string;
+  enabled: boolean;
+  info: StartupFileInfo | null;
+  /** Why it's better left on. */
+  keep: Protect | null;
+  /** Part of Windows, security or anti-cheat: can't be turned off here. */
+  locked: boolean;
+}
+
+/** src-tauri/src/startup_rt.rs */
+export interface StartupOverview {
+  items: StartupItem[];
+  changed: string[];
+  dry_run: boolean;
+}
+
+/** crates/setup, src-tauri/src/setup_rt.rs */
+export interface SetupStatus {
+  windows_installed: number | null;
+  fresh: boolean;
+  dry_run: boolean;
+}
+
+export interface SetupDevice {
+  class: string;
+  name: string;
+  manufacturer: string;
+  driver_version: string;
+  driver_date: string | null;
+  hardware_id: string;
+  /** The maker's own version (AMD's RadeonSoftwareVersion), if recorded. */
+  vendor_version?: string | null;
+}
+
+export interface WuDriver {
+  title: string;
+  hardware_id: string;
+  model: string;
+  manufacturer: string;
+  provider: string;
+  class: string;
+  date: string | null;
+}
+
+export interface DriverSource {
+  name: string;
+  url: string;
+  how: string;
+}
+
+export interface LatestDriver {
+  name: string;
+  version: string;
+  date: string | null;
+  download_url: string;
+  details_url: string | null;
+}
+
+export interface DriverItem {
+  device: SetupDevice;
+  version: string;
+  source: DriverSource;
+  latest: LatestDriver | null;
+  update_available: boolean | null;
+  generic: boolean;
+  /** A driver Windows Update offers for exactly this device. */
+  windows_update: WuDriver | null;
+  /** Who was asked for the newest version, once checked. */
+  checked_with: string | null;
+  /** Why the newest version couldn't be compared here. */
+  check_note: string | null;
+}
+
+export interface DriversReport {
+  items: DriverItem[];
+  board: string;
+  bios_version: string;
+  bios_date: string | null;
+  laptop: boolean;
+  /** Drivers Windows Update offers for hardware not listed above. */
+  other_updates: WuDriver[];
+  checked: boolean;
+  errors: string[];
+}
+
+export interface SetupApp {
+  id: string;
+  name: string;
+  group: string;
+  note: string | null;
+  installed: boolean;
+}
+
+export interface AppsReport {
+  winget: boolean;
+  apps: SetupApp[];
+}
+
+export interface DisplayInfo {
+  device: string;
+  name: string;
+  width: number;
+  height: number;
+  hz: number;
+  max_hz: number;
+}
+
+/** crates/games */
+export interface GameSettingState {
+  key: string;
+  label: string;
+  current: string;
+  target: string;
+  at_target: boolean;
+}
+
+export interface GameEntry {
+  id: string;
+  game_id: string;
+  name: string;
+  path: string;
+  note: string | null;
+  settings: GameSettingState[];
+  running: boolean;
+  changed: boolean;
+  changed_keys: string[];
+}
+
+/** src-tauri/src/games_rt.rs */
+export interface GamesOverview {
+  games: GameEntry[];
+  dry_run: boolean;
+}
+
+/** src-tauri/src/health.rs */
+export type HealthLevel = "ok" | "info" | "warn" | "danger";
+
+export interface HealthFinding {
+  level: HealthLevel;
+  title: string;
+  detail: string;
+  page: string | null;
+}
+
+export interface HealthDisk {
+  name: string;
+  media: string;
+  health: string;
+  size: number;
+  temperature: number | null;
+  wear: number | null;
+  read_errors: number | null;
+  power_on_hours: number | null;
+}
+
+export interface HealthVolume {
+  letter: string;
+  label: string;
+  size: number;
+  free: number;
+}
+
+export interface HealthGpu {
+  name: string;
+  driver: string;
+  date: string | null;
+}
+
+export interface HealthReport {
+  disks: HealthDisk[];
+  volumes: HealthVolume[];
+  gpus: HealthGpu[];
+  uptime_s: number;
+  restart_pending: boolean;
+  startup_apps_on: number;
+  findings: HealthFinding[];
+  checked_at: number;
+}
+
+/** crates/frames */
+export type FrameApi = "dxgi" | "d3d9";
+
+export interface Drawing {
+  pid: number;
+  name: string;
+  fps: number;
+  api: FrameApi;
+}
+
+export interface FrameStats {
+  frames: number;
+  seconds: number;
+  avg_fps: number;
+  /** 99% of frames came faster than this. */
+  low1_fps: number;
+  /** 99.9% of frames came faster than this. */
+  low01_fps: number;
+  median_ms: number;
+  p99_ms: number;
+  max_ms: number;
+  stutters: number;
+  vsync: boolean;
+  /** Frame times in ms, at most 600 points. */
+  sample_ms: number[];
+}
+
+export type FpsEnded = "finished" | "cancelled" | "exited";
+
+export interface RunContext {
+  boost_active: boolean;
+  tweaks_applied: number;
+  level: SimpleLevel | null;
+  timer_held: boolean;
+}
+
+/** src-tauri/src/frames_rt.rs */
+export interface FpsRun {
+  id: string;
+  label: string;
+  process: string;
+  /** Unix seconds. */
+  at: number;
+  ended: FpsEnded;
+  stats: FrameStats;
+  context: RunContext;
+}
+
+export interface FpsComparison {
+  avg_pct: number;
+  low1_pct: number;
+  low01_pct: number;
+  stutters_delta: number;
+  verdict: "better" | "worse" | "mixed" | "same";
 }
 
 export interface MemoryStats {
