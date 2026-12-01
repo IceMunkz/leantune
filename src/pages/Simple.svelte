@@ -19,6 +19,12 @@
   // "Already optimized": nothing safe left to apply and maintenance is on.
   let optimized = $derived(autopilotOn && pending.length === 0);
   let changedByLeantune = $derived(app.history.length);
+  // A clean win only if everything actually took effect — no failed tweaks, no
+  // cleanup errors, and maintenance really turned on. Non-fatal warnings (e.g.
+  // a restore point already made today) don't demote it; they show on their own.
+  let fullSuccess = $derived(
+    simple.phase === "done" && simple.maintenanceOn && !simple.cleanupError && simple.failed.length === 0,
+  );
 
   async function undoEverything() {
     if (
@@ -116,13 +122,13 @@
 
     {:else if simple.phase === "done" || simple.phase === "error"}
       <div class="card hero center">
-        {#if simple.phase === "done"}
+        {#if fullSuccess}
           <div class="big-icon ok"><Icon name="check" size={34} /></div>
           <h1>Your PC is optimized</h1>
         {:else}
           <div class="big-icon warn"><Icon name="alert" size={30} /></div>
           <h1>Mostly done</h1>
-          <p class="muted">Something stopped partway through, but what did apply is saved and can be undone.</p>
+          <p class="muted">Some of it didn't go through, but everything that did is saved and can be undone.</p>
         {/if}
 
         <ul class="result">
@@ -130,13 +136,27 @@
             <Icon name="check" size={15} />
             <span>{plural(simple.applied, "safe improvement")} applied{simple.applied === 0 ? " (everything was already set)" : ""}</span>
           </li>
-          <li>
-            <Icon name="cleanup" size={15} />
-            <span>{simple.freedBytes > 0 ? `${formatBytes(simple.freedBytes)} of junk files cleared` : "Junk files checked — nothing to clear"}</span>
+          <li class:bad={simple.cleanupError}>
+            <Icon name={simple.cleanupError ? "alert" : "cleanup"} size={15} />
+            <span>
+              {#if simple.cleanupError}
+                {simple.cleanupError}
+              {:else if simple.freedBytes > 0}
+                {formatBytes(simple.freedBytes)} of junk files cleared
+              {:else}
+                Junk files checked — nothing to clear
+              {/if}
+            </span>
           </li>
-          <li>
-            <Icon name="refresh" size={15} />
-            <span>Automatic maintenance is on — Leantune will keep it this way</span>
+          <li class:off={!simple.maintenanceOn}>
+            <Icon name={simple.maintenanceOn ? "refresh" : "info"} size={15} />
+            <span>
+              {#if simple.maintenanceOn}
+                Automatic maintenance is on — Leantune will keep it this way
+              {:else}
+                Automatic maintenance isn't on — you can turn it on any time from Settings
+              {/if}
+            </span>
           </li>
         </ul>
 
@@ -150,6 +170,14 @@
               {plural(simple.failed.length, "setting")} couldn't be applied{admin ? "" : " — Leantune needs to run as administrator"}.
               {#if !admin}Close Leantune and reopen it as administrator, then try again.{/if}
             </span>
+          </div>
+        {/if}
+        {#if simple.warnings.length}
+          <div class="callout info small">
+            <Icon name="info" />
+            <ul class="warnlist">
+              {#each simple.warnings as w (w)}<li>{w}</li>{/each}
+            </ul>
           </div>
         {/if}
         {#if simple.error}
@@ -362,6 +390,25 @@
     margin-top: 2px;
     color: var(--ok);
     flex: none;
+  }
+  .result li.bad {
+    color: var(--text);
+  }
+  .result li.bad :global(svg) {
+    color: var(--warn);
+  }
+  .result li.off {
+    color: var(--muted);
+  }
+  .result li.off :global(svg) {
+    color: var(--muted);
+  }
+  .warnlist {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
   }
   .hero .callout.small {
     width: 100%;

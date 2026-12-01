@@ -151,6 +151,13 @@ export function recommendedPending(): Tweak[] {
 // things out on laptops that Autopilot does.
 const BATTERY_SENSITIVE = new Set(["network.disable_nic_power_saving"]);
 
+// The only folders the one-click flow clears. Mirrors
+// `leantune_cleanup::AUTOPILOT_TARGETS`: shader caches, the thumbnail cache,
+// crash dumps, the Windows Update cache and the Recycle Bin are left to the
+// explicit Cleanup page (clearing shader caches only makes games stutter while
+// they rebuild).
+const SIMPLE_CLEANUP_IDS = new Set(["user_temp", "windows_temp", "delivery_optimization_cache", "error_reports"]);
+
 /**
  * The set the one-click button applies: the recommended preset, but only the
  * fully reversible tweaks, and — on a laptop/tablet — without the power-hungry
@@ -158,7 +165,11 @@ const BATTERY_SENSITIVE = new Set(["network.disable_nic_power_saving"]);
  * services, removes apps or lowers security: those are never `recommended`.
  */
 export function simpleSafeIds(): string[] {
-  const onBattery = app.autopilot?.battery_device ?? false;
+  // Treat unknown battery status conservatively: Autopilot's status can still
+  // be null (not loaded, or the query failed), and a laptop must not get the
+  // power-hungry tweaks just because we couldn't confirm it has a battery. Only
+  // a machine we positively know is mains-powered gets them.
+  const onBattery = app.autopilot?.battery_device ?? true;
   return recommendedPending()
     .filter((t) => isReversible(t))
     .filter((t) => !(onBattery && (t.category === "power" || BATTERY_SENSITIVE.has(t.id))))
@@ -173,9 +184,26 @@ export const simple = $state({
   applied: 0,
   failed: [] as Failure[],
   freedBytes: 0,
+  /** Set when junk cleanup reported errors, so the result doesn't claim success. */
+  cleanupError: null as string | null,
+  /** Whether automatic maintenance (Autopilot) is actually on after the run. */
+  maintenanceOn: false,
+  /** Non-fatal notes to show, e.g. "No restore point was created". */
+  warnings: [] as string[],
   rebootRequired: false,
   error: null as string | null,
 });
+
+function resetSimple() {
+  simple.applied = 0;
+  simple.failed = [];
+  simple.freedBytes = 0;
+  simple.cleanupError = null;
+  simple.maintenanceOn = false;
+  simple.warnings = [];
+  simple.rebootRequired = false;
+  simple.error = null;
+}
 
 /**
  * One click: back up and apply the safe recommended tweaks (with a restore
@@ -186,11 +214,7 @@ export const simple = $state({
 export async function runSimpleOptimize() {
   simple.phase = "running";
   simple.step = "Backing up and applying safe improvements…";
-  simple.applied = 0;
-  simple.failed = [];
-  simple.freedBytes = 0;
-  simple.rebootRequired = false;
-  simple.error = null;
+  resetSimple();
   try {
     const ids = simpleSafeIds();
     if (ids.length) {
@@ -198,18 +222,38 @@ export async function runSimpleOptimize() {
       simple.applied = r.succeeded.length;
       simple.failed = r.failed;
       simple.rebootRequired = simple.rebootRequired || r.reboot_required;
+      // apply_tweaks keeps going if the restore point can't be made and reports
+      // it as a warning rather than a failure; don't hide that from the user.
+      if (r.warnings.length) simple.warnings = [...simple.warnings, ...r.warnings];
     }
 
     simple.step = "Clearing out junk files…";
     const targets = await api.cleanupScan();
-    const cleanIds = targets.filter((t) => t.risk === "safe" && !t.permanent).map((t) => t.id);
+    const cleanIds = targets.filter((t) => SIMPLE_CLEANUP_IDS.has(t.id) && t.bytes > 0).map((t) => t.id);
     if (cleanIds.length) {
       const c = await api.cleanupRun(cleanIds);
       simple.freedBytes = c.freed_bytes;
+      // cleanup_run reports failures in its result rather than throwing (e.g. a
+      // protected-root refusal). Surface them instead of silently finishing.
+      if (c.errors.length) {
+        simple.cleanupError = `${plural(c.errors.length, "junk folder")} couldn't be cleared.`;
+        simple.warnings = [...simple.warnings, ...c.errors];
+      }
     }
 
     simple.step = "Turning on automatic maintenance…";
-    await saveSettings({ autopilot: true, background_enabled: true, start_with_windows: true });
+    const ok = await saveSettings({ autopilot: true, background_enabled: true, start_with_windows: true });
+    if (!ok) {
+      // saveSettings shows its own error toast and leaves app.settings stale on
+      // failure; re-read what actually took effect so the result is honest.
+      try {
+        app.settings = await api.getSettings();
+      } catch {
+        /* keep last known settings */
+      }
+      simple.warnings = [...simple.warnings, "Couldn't turn on automatic maintenance. Your other improvements are still applied."];
+    }
+    simple.maintenanceOn = app.settings?.autopilot ?? false;
 
     await refreshTweakState();
     app.autopilot = await api.autopilotStatus().catch(() => app.autopilot);
@@ -217,18 +261,42 @@ export async function runSimpleOptimize() {
   } catch (e) {
     simple.error = (e as Error).message;
     simple.phase = "error";
+    // Reflect only what actually took effect before the failure.
+    simple.maintenanceOn = app.settings?.autopilot ?? false;
     await refreshTweakState().catch(() => {});
   }
 }
 
-/** Undo everything Leantune changed and stop automatic maintenance. */
+/**
+ * Undo everything Leantune changed and stop automatic maintenance, in an order
+ * that can't race with Autopilot. autopilot_undo turns Autopilot off, removes
+ * the startup task, waits for any pass that is mid-run to finish (so it can't
+ * re-apply tweaks after we revert), then reverts the tweaks it manages;
+ * revert_all then clears anything else Leantune journaled.
+ */
 export async function simpleUndoAll() {
   try {
-    await saveSettings({ autopilot: false });
+    const a = await api.autopilotUndo(true);
     const r = await api.revertAll();
-    reportToast(r, "undo");
+    reportToast(
+      {
+        succeeded: [...a.succeeded, ...r.succeeded],
+        skipped: [...a.skipped, ...r.skipped],
+        failed: [...a.failed, ...r.failed],
+        reboot_required: a.reboot_required || r.reboot_required,
+        restore_point_created: a.restore_point_created || r.restore_point_created,
+        warnings: [...a.warnings, ...r.warnings],
+      },
+      "undo",
+    );
     await refreshTweakState();
+    app.settings = await api.getSettings().catch(() => app.settings);
     app.autopilot = await api.autopilotStatus().catch(() => app.autopilot);
+    // The machine is no longer optimized: clear the result so the screen stops
+    // saying "Your PC is optimized" and claiming maintenance is on.
+    simple.phase = "idle";
+    simple.step = "";
+    resetSimple();
   } catch (e) {
     toast("error", "Couldn't undo everything", [(e as Error).message]);
   }
