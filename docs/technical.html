@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Leantune works: the technical details</title>
+<meta name="description" content="How Leantune plans, backs up, applies and undoes Windows tweaks, what its evidence and risk labels mean, exactly when it goes online, and how to check a release was built from the public source.">
+<link rel="canonical" href="https://icemunkz.github.io/leantune/technical.html">
+<meta name="theme-color" content="#07080c">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Leantune">
+<meta property="og:title" content="How Leantune works">
+<meta property="og:description" content="The plan, back up, apply and undo engine, evidence and risk labels, the undo model, what goes online, and build provenance.">
+<meta property="og:url" content="https://icemunkz.github.io/leantune/technical.html">
+<meta property="og:image" content="https://icemunkz.github.io/leantune/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Leantune: smoother Windows, smoother games. Free and open source.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How Leantune works">
+<meta name="twitter:description" content="The plan, back up, apply and undo engine, evidence and risk labels, the undo model, what goes online, and build provenance.">
+<meta name="twitter:image" content="https://icemunkz.github.io/leantune/images/og.png">
+<link rel="icon" href="images/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/site.css">
+<script>document.documentElement.classList.add("js")</script>
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" stroke-width="1.7"/><path d="M7.8 12.4l2.8 2.8 5.6-6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-1.9c-3.12.68-3.78-1.5-3.78-1.5-.5-1.3-1.24-1.65-1.24-1.65-1.02-.7.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 1.71 2.62 1.22 3.26.93.1-.72.39-1.22.71-1.5-2.49-.28-5.11-1.25-5.11-5.55 0-1.22.44-2.23 1.15-3.01-.11-.29-.5-1.43.11-2.98 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.23 2.69.11 2.98.72.78 1.15 1.79 1.15 3.01 0 4.31-2.62 5.26-5.12 5.54.4.35.76 1.03.76 2.08v3.08c0 .3.2.65.78.54A11.2 11.2 0 0 0 12 .8z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-windows" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.3l7.4-1v7.2H3zM11.4 4.1L21 2.8v8.7h-9.6zM3 12.5h7.4v7.2L3 18.7zM11.4 12.5H21v8.7l-9.6-1.3z"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13.5H12L11 22l8.5-11.5H12z"/></symbol>
+    <symbol id="i-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c3.2 2.6 4.8 6.1 4.5 10.5L12 21l-4.5-8c-.3-4.4 1.3-7.9 4.5-10.5z"/><circle cx="12" cy="10" r="2"/><path d="M7.6 14.5L4.5 17l2 1.2M16.4 14.5l3.1 2.5-2 1.2"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l3.5-4 3 2.5L19 7"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2.5-6 4 12 2.5-6H22"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.1" fill="currentColor"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></symbol>
+    <symbol id="i-memory" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7V4M11 7V4M15 7V4M19 7V4M7 17v3M11 17v3M15 17v3M19 17v3"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 8.5c0 5-8.5 11-8.5 11s-8.5-6-8.5-11A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 8.5 2.5z"/><path d="M3.5 12h4l1.5-2.5 2.5 5 1.5-2.5h7.5"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 13.5v7M13.5 17h7"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M6.5 13l3-3.5 2.5 2 3.5-4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M8 3v5h7V3M8 21v-6h8v6"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></symbol>
+    <symbol id="i-rollback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 22 12a14 14 0 0 1-3 3.9M6.6 6.6A14 14 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5M5 12h11"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10.5" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></symbol>
+    <symbol id="i-flow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.3 7l7.5 4M8.3 17l7.5-4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/></symbol>
+  </defs>
+</svg>
+
+<nav class="nav" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Leantune home"><img src="images/logo.svg" width="28" height="28" alt="">Leantune</a>
+    <ul class="nav-links" id="menu">
+      <li><a href="./#features">Features</a></li>
+      <li><a href="./#safety">Safety</a></li>
+      <li><a href="./#faq">FAQ</a></li>
+      <li><a href="./#code-signing">Code signing</a></li>
+      <li><a href="technical.html" aria-current="page">For the technical</a></li>
+    </ul>
+    <div class="nav-end">
+      <a class="icon-link" href="https://github.com/IceMunkz/leantune" aria-label="Leantune on GitHub"><svg aria-hidden="true"><use href="#i-github"/></svg></a>
+      <a class="btn btn-primary btn-sm" href="https://github.com/IceMunkz/leantune/releases/latest"><svg aria-hidden="true"><use href="#i-download"/></svg>Download</a>
+      <button class="menu-btn" type="button" aria-controls="menu" aria-expanded="false" aria-label="Menu"><svg class="open-i" aria-hidden="true"><use href="#i-menu"/></svg><svg class="close" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+
+<header class="t-hero">
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="aurora a1" aria-hidden="true"></div>
+  <div class="aurora a2" aria-hidden="true"></div>
+  <div class="wrap">
+    <p class="crumbs reveal"><a href="./">Leantune</a><svg aria-hidden="true"><use href="#i-chev"/></svg><span>For the technical</span></p>
+    <h1 class="reveal" style="--d:.05s">Under the hood, <span class="grad">nothing hidden.</span></h1>
+    <p class="lead reveal" style="--d:.1s">How Leantune plans, backs up, applies and undoes every change, what its labels mean, exactly when it goes online, and how to check that a release was built from the public code.</p>
+  </div>
+</header>
+
+<div class="wrap doc">
+  <aside class="toc" aria-label="On this page">
+    <p>On this page</p>
+    <ol>
+      <li><a href="#how-it-works">How it works</a></li>
+      <li><a href="#labels">Evidence and risk</a></li>
+      <li><a href="#undo">The undo model</a></li>
+      <li><a href="#online">What goes online</a></li>
+      <li><a href="#features">Feature notes</a></li>
+      <li><a href="#provenance">Build provenance</a></li>
+      <li><a href="#made">How it's made</a></li>
+      <li><a href="#stack">Architecture</a></li>
+      <li><a href="#build">Build it yourself</a></li>
+      <li><a href="#docs">Docs and credits</a></li>
+    </ol>
+  </aside>
+
+  <div class="prose">
+
+    <section id="how-it-works" aria-labelledby="h-how">
+      <span class="eyebrow">How it works</span>
+      <h2 id="h-how">Every tweak is data, every change is journaled</h2>
+      <p>A tweak isn't code that pokes at Windows. It's an entry in a plain TOML catalog listing the registry values, services, power settings or commands it changes, with its risk level, evidence level and sources. One engine runs every tweak through the same five steps.</p>
+      <ol class="pipe">
+        <li><b>Catalog</b><span>Plain TOML data you can read</span></li>
+        <li><b>Plan</b><span>Reads the current value, shows before and after</span></li>
+        <li><b>Back up</b><span>Journal written to disk first</span></li>
+        <li><b>Apply</b><span>Rolls back if a step fails</span></li>
+        <li><b>History</b><span>Undo one or all</span></li>
+      </ol>
+      <ol class="list">
+        <li><b>Plan.</b> Before anything changes, Leantune reads the current value of everything a tweak touches and shows you the current and new value.</li>
+        <li><b>Back up.</b> The prior state of every action, including "this value didn't exist", is written to a journal in <code>%ProgramData%\Leantune</code> and flushed to disk before the change.</li>
+        <li><b>Apply.</b> If one action of a tweak fails, Leantune undoes the actions it already made. If even that undo fails, the backup is kept so you can retry it from History.</li>
+        <li><b>Undo.</b> History puts back exactly what the journal recorded, for one tweak or all of them, then removes the journal entry.</li>
+      </ol>
+      <p>Commands are limited to an allowlist of programs and PowerShell cmdlets, checked at runtime.</p>
+
+      <h3>Autopilot</h3>
+      <p>Autopilot is on by default and runs the same engine on its own. At startup (if due) and every 6 hours it applies the recommended tweaks again, or only the safe-risk ones on the <i>Safer</i> level, which puts back any a Windows update reset. <i>Maximum</i>'s extras are applied once by the Simple view and not kept up. On PCs with a battery it leaves out power tweaks. Once a week it clears user temp, Windows temp, the Delivery Optimization cache and error reports; never shader caches, crash dumps, the Windows Update cache or the Recycle Bin.</p>
+      <p>It never applies security-lowering, advanced or irreversible tweaks, never removes Store apps and never overclocks. If you undo one of its tweaks yourself, Autopilot leaves that one alone from then on. <b>Undo Autopilot's changes</b> turns it off first, then reverts every Autopilot tweak in reverse order.</p>
+    </section>
+
+    <section id="labels" aria-labelledby="h-labels">
+      <span class="eyebrow">Evidence and risk</span>
+      <h2 id="h-labels">Two labels on every tweak</h2>
+      <p>Every catalog entry, including manual steps such as BIOS settings, carries an evidence level (how well it's proven to work) and a risk level (what can go wrong), plus credited sources. The counts below are for the 392 entries in the 0.6.0 catalog.</p>
+
+      <h3>Evidence</h3>
+      <div class="dist" role="img" aria-label="Evidence levels: 60 measured, 209 plausible, 51 disputed, 72 placebo">
+        <i style="width:15.3%;--bc:var(--green)"></i><i style="width:53.3%;--bc:var(--accent)"></i><i style="width:13%;--bc:var(--amber)"></i><i style="width:18.4%;--bc:#8a93a1"></i>
+      </div>
+      <div class="table-wrap">
+        <table class="t-labels">
+          <thead><tr><th scope="col">Level</th><th scope="col">Meaning</th><th scope="col" class="num">Entries</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge b-measured">Measured</span></td><td>Benchmarked, or documented by Microsoft or hardware makers.</td><td class="num">60</td></tr>
+            <tr><td><span class="badge b-plausible">Plausible</span></td><td>A sound mechanism, but little hard data.</td><td class="num">209</td></tr>
+            <tr><td><span class="badge b-disputed">Disputed</span></td><td>Guides disagree or results are mixed.</td><td class="num">51</td></tr>
+            <tr><td><span class="badge b-placebo">Placebo</span></td><td>No measurable effect on modern Windows. Kept so you can see why, and hidden by default.</td><td class="num">72</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Risk</h3>
+      <div class="dist" role="img" aria-label="Risk levels: 183 safe, 145 moderate, 30 advanced, 34 lower security">
+        <i style="width:46.7%;--bc:var(--green)"></i><i style="width:37%;--bc:var(--accent)"></i><i style="width:7.7%;--bc:var(--amber)"></i><i style="width:8.6%;--bc:var(--red)"></i>
+      </div>
+      <div class="table-wrap">
+        <table class="t-labels">
+          <thead><tr><th scope="col">Level</th><th scope="col">Meaning</th><th scope="col" class="num">Entries</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge b-safe">Safe</span></td><td>No realistic downside.</td><td class="num">183</td></tr>
+            <tr><td><span class="badge b-moderate">Moderate</span></td><td>Can cause minor side effects, such as a feature that stops working.</td><td class="num">145</td></tr>
+            <tr><td><span class="badge b-advanced">Advanced</span></td><td>Can cause instability, more power and heat, or broken features.</td><td class="num">30</td></tr>
+            <tr><td><span class="badge b-security">Lowers security</span></td><td>CPU mitigations, Defender, UAC, Windows Update. Included because the guides include them, never recommended, and the app asks you to confirm before applying one.</td><td class="num">34</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>The rules a test enforces</h3>
+      <div class="note">A test that runs on every push checks the catalog. Only <b>Safe</b> or <b>Moderate</b> tweaks with <b>measured</b> or <b>plausible</b> evidence can be marked recommended, and security-lowering tweaks never can. The extra tweaks the <i>Maximum</i> level adds follow the same rules and must also be reversible. No recommended or Maximum tweak may turn on upscaling, frame generation, sharpening or vendor latency features; those stay manual steps.</div>
+      <p>The Simple view's levels map onto this: <b>Safer</b> applies only the safe-risk recommended tweaks, <b>Balanced</b> the recommended set, and <b>Maximum</b> adds 19 performance tweaks marked <code>max_preset</code> in the catalog, such as USB and PCIe power saving off. No level disables Xbox or game services, removes apps or lowers security.</p>
+    </section>
+
+    <section id="undo" aria-labelledby="h-undo">
+      <span class="eyebrow">The undo model</span>
+      <h2 id="h-undo">What puts each thing back</h2>
+      <p>History and <b>Undo everything</b> cover tweaks only. Tools that aren't tweaks keep their own backup file and their own restore button. The uninstaller offers to put all of them back.</p>
+      <div class="table-wrap">
+        <table class="t-stack">
+          <thead><tr><th scope="col">What changed</th><th scope="col">How you put it back in the app</th><th scope="col">Uninstaller</th></tr></thead>
+          <tbody>
+            <tr><td>Tweaks (Optimize, Autopilot, the Tweaks page)</td><td>History, one at a time, or <b>Undo everything</b>. <b>Undo Autopilot's changes</b> for Autopilot's.</td><td data-label="Uninstaller: ">Restores</td></tr>
+            <tr><td>DNS servers</td><td><b>Restore</b> on the Network page</td><td data-label="Uninstaller: ">Restores</td></tr>
+            <tr><td>Interrupts (MSI mode, priority)</td><td><b>Restore</b> on the Interrupts page</td><td data-label="Uninstaller: ">Restores</td></tr>
+            <tr><td>Network filters</td><td><b>Turn back on</b>, per filter</td><td data-label="Uninstaller: ">Restores</td></tr>
+            <tr><td>Game traffic priority (DSCP 46 QoS)</td><td>Turn it off on the Network page</td><td data-label="Uninstaller: ">Removes the policies</td></tr>
+            <tr><td>Startup apps</td><td><b>Put back how it was</b></td><td data-label="Uninstaller: ">Restores</td></tr>
+            <tr><td>Game settings</td><td><b>Put back</b>, per game</td><td data-label="Uninstaller: ">Restores</td></tr>
+            <tr><td>Game Boost</td><td><b>End Boost</b>, or close the game that started it. If Leantune is killed mid-Boost, the next start puts things back.</td><td data-label="Uninstaller: ">Not needed</td></tr>
+            <tr><td>Game profiles</td><td>Undone when the game exits</td><td data-label="Uninstaller: ">Not needed</td></tr>
+            <tr><td>Cleanup</td><td>Deleted files can't come back. The page shows what it will delete first.</td><td data-label="Uninstaller: ">No</td></tr>
+            <tr><td>Removed Store apps</td><td>Reinstall them from the Store. Only removed if you pick them yourself.</td><td data-label="Uninstaller: ">No</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The uninstaller always removes the startup task. Backups stay in <code>%ProgramData%\Leantune</code>, so a later reinstall can still undo them.</p>
+    </section>
+
+    <section id="online" aria-labelledby="h-online">
+      <span class="eyebrow">What goes online</span>
+      <h2 id="h-online">Only when you ask</h2>
+      <p>No account, no ads, no telemetry and no update check. Leantune connects to the internet in these cases only:</p>
+      <div class="table-wrap">
+        <table class="t-stack">
+          <thead><tr><th scope="col">When</th><th scope="col">What it contacts</th></tr></thead>
+          <tbody>
+            <tr><td>You run a test on the Network page</td><td>Pings to your router, DNS server and the internet; the bufferbloat test downloads and uploads for about 20 seconds; the DNS test sends lookups to the servers it compares.</td></tr>
+            <tr><td>You open the New PC setup page</td><td>Looks up the newest drivers: NVIDIA's driver service (sent only your graphics card's PCI device ID), AMD's public driver pages, and a Windows Update search.</td></tr>
+            <tr><td>You install apps from New PC setup</td><td>winget, Windows' own app installer, downloads the apps you ticked from each publisher's official installer.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Leantune never installs drivers itself. Where a maker doesn't let other apps read its newest version, the page says so instead of calling the driver up to date.</p>
+    </section>
+
+    <section id="features" aria-labelledby="h-feat">
+      <span class="eyebrow">Feature notes</span>
+      <h2 id="h-feat">The details behind the buttons</h2>
+      <h3>FPS check</h3>
+      <p>Reads the frames a game presents through DirectX 9 to 12 with a real-time Windows event tracing session (the same source frame-time tools use), without injecting anything into the game. 1% and 0.1% lows come from the 99th and 99.9th percentile frame times. A comparison is called better or worse only past 3% on the average or 6% on the 1% low; anything smaller is "no clear difference". Vulkan and OpenGL games aren't measured yet.</p>
+      <h3>Game settings</h3>
+      <p>Edits one value in place in the game's own settings file and keeps every other byte; keys the file doesn't have are never added. A test checks the preset only ever sets values to 0, False or Off, never lowers textures, resolution, view distance, field of view, anti-aliasing or visibility, and never names an upscaling, frame generation, sharpening or vendor latency setting. Applying is refused while the game runs. These are the same settings the game's own menu writes.</p>
+      <h3>Stutter check</h3>
+      <p>A read-only scan of about 3 seconds. It catches Receive Side Scaling that's off or blocked by a third-party network filter driver, measures per-core driver (DPC) load live, and flags slow cable links and devices on line-based interrupts. Where there's a safe fix, it's a one-click tweak you can undo.</p>
+      <h3>Startup apps</h3>
+      <p>Covers the Run keys and both Startup folders. On and off use the same <code>StartupApproved</code> values Task Manager writes, so Task Manager and Settings agree; the entry itself is never edited or deleted.</p>
+      <h3>Game Boost</h3>
+      <p>Never touches game launchers, voice chat, overlays, anti-cheat, drivers, peripheral software, command-line tools or admin apps. The background apps it keeps (cloud sync, updaters) go into Windows' efficiency mode at below-normal priority while it's on.</p>
+      <h3>GPU tuning (experimental)</h3>
+      <p>Live telemetry, plus core and memory offsets and a power limit within safety caps. NVIDIA first, AMD best effort. Overclocking stays locked until you turn on <i>Experimental features</i> in Settings; turning it off resets every GPU to stock. If a session crashes, the overclock is reset on the next start.</p>
+    </section>
+
+    <section id="provenance" aria-labelledby="h-prov">
+      <span class="eyebrow">Open source and build provenance</span>
+      <h2 id="h-prov">Check the installer yourself</h2>
+      <p>All of Leantune's code is public under the MIT license. Releases after 0.5.0 are built by GitHub Actions, not on anyone's PC. Pushing a version tag starts the <a href="https://github.com/IceMunkz/leantune/blob/main/.github/workflows/release.yml">Release workflow</a>, which checks that the tag matches the version and that the changelog has a section for it, runs every test, builds the installer, checks it still asks for administrator rights, writes the release notes with the installer's SHA-256, records a build provenance attestation and creates a draft release for the maintainer to publish.</p>
+      <p>Compare your download's fingerprint with the SHA-256 in the release notes:</p>
+      <pre><code>Get-FileHash "$HOME\Downloads\Leantune_&lt;version&gt;_x64-setup.exe"</code></pre>
+      <p>With the <a href="https://cli.github.com/">GitHub CLI</a>, confirm that GitHub built it from this repository:</p>
+      <pre><code>gh attestation verify Leantune_&lt;version&gt;_x64-setup.exe --repo IceMunkz/leantune</code></pre>
+      <div class="note warn"><b>Not code-signed yet.</b> Windows SmartScreen may show "Windows protected your PC" the first time. If you downloaded it from the official Releases page and the fingerprint matches, choose <b>More info</b>, then <b>Run anyway</b>. We're applying to SignPath Foundation for free open-source code signing; see the <a href="./#code-signing">code signing policy</a>.</div>
+    </section>
+
+    <section id="made" aria-labelledby="h-made">
+      <span class="eyebrow">How it's made</span>
+      <h2 id="h-made">A person and an AI, checked the same way</h2>
+      <p>Leantune is built by one person working together with <a href="https://www.anthropic.com/claude">Claude</a>, Anthropic's AI model. The maintainer decides what goes in, sets the safety rules (such as what Leantune must never touch) and runs Leantune on their own PC. The checks don't care who wrote a line:</p>
+      <ul>
+        <li>A test checks the catalog rules above, so a tweak that breaks them fails CI.</li>
+        <li>The tests run against a fake Windows (an in-memory registry, services and so on), so they never change a real PC. They cover applying and undoing every kind of change, restoring values that didn't exist, and rolling back a tweak that fails halfway.</li>
+        <li><a href="https://github.com/IceMunkz/leantune/actions/workflows/ci.yml">CI</a> runs the tests, Clippy with warnings as errors, and the UI type-check on every push and pull request.</li>
+      </ul>
+      <p>It's free software with no warranty. If something doesn't work the way it says, <a href="https://github.com/IceMunkz/leantune/issues">open an issue</a>.</p>
+    </section>
+
+    <section id="stack" aria-labelledby="h-stack">
+      <span class="eyebrow">Architecture</span>
+      <h2 id="h-stack">Small, native, event-driven</h2>
+      <p>A Rust workspace with a Tauri v2 shell and a Svelte 5 + TypeScript UI, rendered by the WebView2 that ships with Windows. The window's web engine is destroyed, not hidden, when you close it. In background mode (the tray and the game-profile watcher, with no window) it measured 4.2 MB of private memory and no CPU time over 20 seconds idle.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Path</th><th scope="col">What</th></tr></thead>
+          <tbody>
+            <tr><td><code>crates/core</code></td><td>Tweak model and engine: plan, back up, apply, revert</td></tr>
+            <tr><td><code>crates/catalog</code></td><td>The tweak catalog (TOML) and its validation</td></tr>
+            <tr><td><code>crates/cleanup</code></td><td>Cleanup targets</td></tr>
+            <tr><td><code>crates/profiles</code></td><td>Game profiles and the process watcher</td></tr>
+            <tr><td><code>crates/boost</code></td><td>Boost: find, close and restore background apps and services</td></tr>
+            <tr><td><code>crates/games</code></td><td>Game settings: settings-file formats, the preset, per-value restore</td></tr>
+            <tr><td><code>crates/frames</code></td><td>FPS check: frame times from Windows event tracing, stats, comparison</td></tr>
+            <tr><td><code>crates/network</code></td><td>Adapters, ping, bufferbloat, DNS, game QoS, stutter checks</td></tr>
+            <tr><td><code>crates/msi</code></td><td>Per-device MSI mode and interrupt priority</td></tr>
+            <tr><td><code>crates/startup</code></td><td>Startup apps: list, turn on or off like Task Manager, restore</td></tr>
+            <tr><td><code>crates/setup</code></td><td>New PC setup: driver sources, winget apps, refresh rate</td></tr>
+            <tr><td><code>crates/memory</code></td><td>Standby list cleaner and timer resolution</td></tr>
+            <tr><td><code>crates/gpu</code></td><td>GPU detection, telemetry, guarded overclocking</td></tr>
+            <tr><td><code>src-tauri</code></td><td>The Tauri app: tray, window, commands, Autopilot</td></tr>
+            <tr><td><code>src</code></td><td>The Svelte UI</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="build" aria-labelledby="h-build">
+      <span class="eyebrow">Build it yourself</span>
+      <h2 id="h-build">From source in two commands</h2>
+      <p>Requirements: Rust (stable, MSVC), Visual Studio 2022 C++ Build Tools, Node 22+ and pnpm.</p>
+      <pre><code>pnpm install
+pnpm tauri build</code></pre>
+      <p>The installer is written to <code>target/release/bundle/nsis/</code>. <code>pnpm dev</code> runs the UI in a normal browser with mock data, touching nothing on your PC. Run the tests with:</p>
+      <pre><code>cargo test --workspace</code></pre>
+      <p>The README and the technical notes cover a dry-run build of the real backend that reports what it would do without changing anything.</p>
+    </section>
+
+    <section id="docs" aria-labelledby="h-docs">
+      <span class="eyebrow">Docs and credits</span>
+      <h2 id="h-docs">Read the source of truth</h2>
+      <div class="doc-links">
+        <a href="https://github.com/IceMunkz/leantune#readme"><b>README<svg aria-hidden="true"><use href="#i-arrow"/></svg></b><span>Start here, safety, questions and install</span></a>
+        <a href="https://github.com/IceMunkz/leantune/blob/main/docs/TECHNICAL.md"><b>Technical notes<svg aria-hidden="true"><use href="#i-arrow"/></svg></b><span><code>docs/TECHNICAL.md</code>: how it works in depth</span></a>
+        <a href="https://github.com/IceMunkz/leantune/blob/main/docs/SPEC.md"><b>Design spec<svg aria-hidden="true"><use href="#i-arrow"/></svg></b><span><code>docs/SPEC.md</code>: architecture and design rules</span></a>
+        <a href="https://github.com/IceMunkz/leantune/blob/main/docs/RELEASING.md"><b>Releasing<svg aria-hidden="true"><use href="#i-arrow"/></svg></b><span><code>docs/RELEASING.md</code>: how a release is built</span></a>
+        <a href="https://github.com/IceMunkz/leantune/blob/main/CHANGELOG.md"><b>Changelog<svg aria-hidden="true"><use href="#i-arrow"/></svg></b><span>What changed in every version</span></a>
+        <a href="https://github.com/IceMunkz/leantune/tree/main/crates/catalog/catalog"><b>Tweak catalog<svg aria-hidden="true"><use href="#i-arrow"/></svg></b><span><code>crates/catalog/catalog</code>: every tweak as data</span></a>
+      </div>
+      <h3>Credits</h3>
+      <p>The tweak catalog builds on the free public guides by Calypto, FR33THY and amitxv, plus Microsoft's documentation. The descriptions in the catalog are Leantune's own; each tweak links to its sources. Leantune is not affiliated with any commercial tuning app.</p>
+    </section>
+
+  </div>
+</div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="./"><img src="images/logo.svg" width="28" height="28" alt="">Leantune</a>
+        <p>Free, open-source Windows tuning for games. Not affiliated with any commercial tuning app.</p>
+      </div>
+      <nav aria-labelledby="f1"><h2 id="f1">Product</h2><ul>
+        <li><a href="https://github.com/IceMunkz/leantune/releases/latest">Download</a></li>
+        <li><a href="./#features">Features</a></li>
+        <li><a href="./#safety">Safety</a></li>
+        <li><a href="./#faq">FAQ</a></li>
+      </ul></nav>
+      <nav aria-labelledby="f2"><h2 id="f2">Technical</h2><ul>
+        <li><a href="#how-it-works">How it works</a></li>
+        <li><a href="#provenance">Build provenance</a></li>
+        <li><a href="./#code-signing">Code signing policy</a></li>
+        <li><a href="https://github.com/IceMunkz/leantune/blob/main/CHANGELOG.md">Changelog</a></li>
+      </ul></nav>
+      <nav aria-labelledby="f3"><h2 id="f3">Project</h2><ul>
+        <li><a href="https://github.com/IceMunkz/leantune">Source code</a></li>
+        <li><a href="https://github.com/IceMunkz/leantune/releases">All releases</a></li>
+        <li><a href="https://github.com/IceMunkz/leantune/issues">Report a problem</a></li>
+        <li><a href="https://github.com/IceMunkz/leantune/blob/main/LICENSE">MIT license</a></li>
+      </ul></nav>
+    </div>
+    <div class="foot-bottom">
+      <span>Leantune · free and open source · MIT license</span>
+      <span>Free software, provided without warranty.</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
