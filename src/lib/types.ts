@@ -86,6 +86,8 @@ export interface Tweak {
   risk: Risk;
   evidence: Evidence;
   recommended: boolean;
+  /** Part of the Simple view's "Maximum" level (on top of recommended). */
+  max_preset?: boolean;
   requires_reboot: boolean;
   sources: SourceRef[];
   notes: string | null;
@@ -226,6 +228,9 @@ export interface SystemInfo {
   app_version: string;
 }
 
+/** Simple view level: "safer" = safe-risk only, "balanced" = recommended, "max" = recommended plus max_preset. */
+export type SimpleLevel = "safer" | "balanced" | "max";
+
 export interface AppSettings {
   background_enabled: boolean;
   start_with_windows: boolean;
@@ -234,6 +239,10 @@ export interface AppSettings {
   autopilot: boolean;
   /** Keep the window above other windows. */
   always_on_top: boolean;
+  /** Experimental features (GPU overclocking). Off by default. */
+  experimental: boolean;
+  /** How far the Simple view's one click goes. */
+  simple_level: SimpleLevel;
   memory: MemorySettings;
   boost: BoostSettings;
   network: NetworkSettings;
@@ -326,6 +335,12 @@ export interface BoostSettings {
   /** By service base name (lower-case): true = pause, false = keep. */
   services: Record<string, boolean>;
   purge_standby: boolean;
+  /** Switch to Ultimate/High performance while Boost is on (not on battery PCs). */
+  power_plan: boolean;
+  /** Hold a 0.5 ms timer resolution while Boost is on. */
+  timer: boolean;
+  /** Efficiency mode (EcoQoS, below-normal priority) for background apps Boost keeps. */
+  efficiency_mode: boolean;
 }
 
 export type Protect =
@@ -359,6 +374,13 @@ export interface BoostSession {
   stopped_services: string[];
   freed_bytes: number;
   problems: string[];
+  /** Power plan Boost switched to, e.g. "Ultimate Performance". */
+  power_plan: string | null;
+  power_plan_guid: string | null;
+  power_plan_before: string | null;
+  throttled: { pid: number; name: string; created: number; priority_class: number }[];
+  /** Boost is holding the 0.5 ms timer resolution. */
+  timer: boolean;
 }
 
 /** src-tauri/src/boost_rt.rs */

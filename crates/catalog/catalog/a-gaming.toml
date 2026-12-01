@@ -49,6 +49,7 @@ category = "gaming"
 description = "Turns off 'record what happened' background capture and audio capture, which keep the video encoder busy while you play."
 risk = "safe"
 evidence = "plausible"
+max_preset = true
 notes = "Background recording is off by default on most installs, so this often changes nothing. Turns off instant-replay clips from Game Bar."
 sources = [
   { guide = "fr33thy", ref = "WinSux reg.reg (GAMING other settings)" },
@@ -75,6 +76,7 @@ category = "gaming"
 description = "Stops GameBarPresenceWriter.exe, a helper that starts with games to report what you're playing to Xbox services."
 risk = "safe"
 evidence = "plausible"
+max_preset = true
 min_build = 10240
 notes = "amitxv found Game Mode and Game Bar still work without it. The registry key is owned by TrustedInstaller on many builds, so applying can fail with access denied; FR33THY runs this step as TrustedInstaller."
 sources = [
@@ -116,6 +118,7 @@ category = "gaming"
 description = "Turns on the Windows 11 setting that upgrades older DirectX 10/11 games in windowed or borderless mode to the flip presentation model, which lowers latency and allows VRR. It also turns off the separate 'Variable refresh rate' override for games that don't support VRR themselves."
 risk = "moderate"
 evidence = "measured"
+max_preset = true
 min_build = 22000
 notes = "This setting shares one registry string with other per-user graphics options such as Auto HDR, so applying it replaces those with Windows defaults until you undo. A few older games misbehave with the upgrade. FR33THY's MPO-off option sets the opposite (SwapEffectUpgradeEnable=0)."
 sources = [

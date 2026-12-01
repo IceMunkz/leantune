@@ -78,6 +78,13 @@
             <p class="callout warn small"><Icon name="alert" /> <span>Starting with Windows only matters if background mode is on.</span></p>
           {/if}
           <Toggle
+            checked={s.experimental}
+            disabled={saving === "experimental"}
+            label="Experimental features"
+            description="Unlocks GPU overclocking on the GPU page and in game profiles. Still being tested, and it can make games crash. Turning this off resets every GPU to stock."
+            onchange={(v) => set("experimental", v)}
+          />
+          <Toggle
             checked={s.always_on_top}
             disabled={saving === "always_on_top"}
             label="Keep the window on top"

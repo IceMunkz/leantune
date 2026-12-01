@@ -119,6 +119,7 @@ category = "power"
 description = "Stops Windows from putting idle USB devices into a low-power state. This avoids the short wake-up delay and the dropouts some mice, keyboards, audio interfaces and controllers have after being idle."
 risk = "safe"
 evidence = "plausible"
+max_preset = true
 notes = "Only changes the setting for when plugged in (AC). Uses slightly more power. FR33THY also sets the hub selective suspend timeout to 0; with selective suspend off that setting has no effect, so it is left alone."
 sources = [
   { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (usb selective suspend setting disabled)" },
@@ -138,6 +139,7 @@ category = "power"
 description = "Keeps USB 3 links fully awake instead of letting them drop into low-power link states (U1/U2) between transfers."
 risk = "safe"
 evidence = "plausible"
+max_preset = true
 notes = "Plugged-in (AC) setting only. The setting is hidden in the Power Options UI by default. Small extra power use."
 sources = [
   { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (usb 3 link power management off)" },
@@ -156,6 +158,7 @@ category = "power"
 description = "Turns off ASPM for PCIe devices (GPU, NVMe, network cards) in the active plan, so links don't drop into power-saving states that take time to leave."
 risk = "moderate"
 evidence = "plausible"
+max_preset = true
 notes = "Plugged-in (AC) setting only. Raises idle power and temperature a little. If ASPM is forced in the BIOS, the BIOS setting wins; see bios.disable_power_saving_features."
 sources = [
   { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (pci express link state power management off)" },
@@ -322,6 +325,7 @@ category = "power"
 description = "Sets 'Turn off hard disk after' to never, so spinning drives don't spin down and then stall the next program that reads from them."
 risk = "safe"
 evidence = "plausible"
+max_preset = true
 notes = "Only matters for HDDs; SSDs and NVMe drives manage their own power states and aren't affected. Plugged-in (AC) setting only."
 sources = [
   { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (turn off hard disk after 0)" },
@@ -436,6 +440,7 @@ category = "power"
 description = "Sets the Intel integrated graphics power option in the active plan to maximum performance."
 risk = "safe"
 evidence = "plausible"
+max_preset = true
 notes = "Only exists on systems with an Intel iGPU driver installed; elsewhere applying it fails harmlessly. Mostly relevant to laptops."
 sources = [
   { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (intel graphics power plan maximum performance)" },
@@ -454,6 +459,7 @@ category = "power"
 description = "Sets the AMD power slider overlay in the active plan to its best-performance position."
 risk = "safe"
 evidence = "plausible"
+max_preset = true
 notes = "Only exists on some AMD systems with the AMD chipset/power driver installed, mainly laptops; elsewhere applying it fails harmlessly."
 sources = [
   { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (amd power slider overlay best performance)" },
@@ -490,6 +496,7 @@ category = "power"
 description = "Sets the switchable dynamic graphics option in the active plan to maximize performance, so hybrid-graphics laptops prefer the faster GPU."
 risk = "safe"
 evidence = "plausible"
+max_preset = true
 notes = "Only exists on hybrid-graphics laptops with the right drivers; elsewhere applying it fails harmlessly. Raises battery drain."
 sources = [
   { guide = "fr33thy", ref = "Ultimate: 6 Windows/29 Power Plan.ps1 (switchable dynamic graphics maximize performance)" },

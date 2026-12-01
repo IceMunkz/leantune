@@ -13,6 +13,9 @@ fn main() {
         };
         println!("{:>8.1} MB  {:<36} {:>3} procs  {}", a.private_bytes as f64 / 1048576.0, a.name, a.pids.len(), state);
     }
+    let closing: HashSet<String> = apps.iter().filter(|a| a.default_selected()).map(|a| a.key.clone()).collect();
+    let eco: Vec<&str> = leantune_boost::throttle_candidates(&apps, &closing).iter().map(|a| a.name.as_str()).collect();
+    println!("== efficiency mode while boosting ({}) == {}", eco.len(), eco.join(", "));
     let svcs = leantune_boost::scan_services();
     println!("== services ({}) ==", svcs.len());
     for s in &svcs {

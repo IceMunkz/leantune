@@ -27,6 +27,10 @@
     boost: "M13 2L4.5 13.5H11L10 22l8.5-11.5H12z",
     network: "M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01",
     msi: "M4 12h4l2-6 4 12 2-6h4",
+    power: "M12 3v8M7.1 6.2a7 7 0 1 0 9.8 0",
+    clock: "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 7.5V12l3 2",
+    leaf: "M5 19c0-8 5-13 14-14c0 9-5 14-13 14M5 19l7-7",
+    flask: "M9.5 3h5M10 3v6l-5.2 9a1.5 1.5 0 0 0 1.3 2.2h11.8a1.5 1.5 0 0 0 1.3-2.2L14 9V3M7.5 14.5h9",
   } as const;
   export type IconName = keyof typeof PATHS;
 </script>

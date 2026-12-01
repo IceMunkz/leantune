@@ -118,6 +118,7 @@ category = "cpu"
 description = "Brings back the pre-2004 behaviour where one program raising the system timer resolution affects all programs. This lets a separate tool (or another app) give a game finer sleep timing."
 risk = "moderate"
 evidence = "plausible"
+max_preset = true
 min_build = 20348
 requires_reboot = true
 notes = "Only works on Windows 11 and Server 2022 or later. On its own it changes nothing: some process must request a higher resolution, e.g. a timer resolution tool (see cpu.timer_resolution_tool). Background processes then wake more often too, which raises CPU overhead and power use slightly. amitxv suggests preferring the default per-process behaviour or RTSS for frame limiting, and testing both."
