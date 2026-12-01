@@ -344,6 +344,46 @@ pub async fn startup_restore(app: AppHandle) -> Result<Vec<String>, String> {
     blocking(app, |_, _| crate::startup_rt::restore_all()).await
 }
 
+// ---- new PC setup ----------------------------------------------------------
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn setup_status(app: AppHandle) -> Result<crate::setup_rt::SetupStatus, String> {
+    blocking(app, |_, _| Ok(crate::setup_rt::status())).await
+}
+
+/// Drivers and where they come from; `online` also asks NVIDIA for the newest.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn setup_drivers(app: AppHandle, online: bool) -> Result<crate::setup_rt::DriversReport, String> {
+    blocking(app, move |_, _| crate::setup_rt::drivers(online)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn setup_apps(app: AppHandle) -> Result<crate::setup_rt::AppsReport, String> {
+    blocking(app, |_, _| crate::setup_rt::apps()).await
+}
+
+/// Install one app from the list with winget (can take minutes).
+#[tauri::command(rename_all = "snake_case")]
+pub async fn setup_install(app: AppHandle, id: String) -> Result<(), String> {
+    blocking(app, move |_, _| crate::setup_rt::install(&id)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn setup_displays(app: AppHandle) -> Result<Vec<leantune_setup::Display>, String> {
+    blocking(app, |_, _| Ok(crate::setup_rt::displays())).await
+}
+
+/// Returns the refresh rate the screen had before.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn setup_set_refresh(app: AppHandle, device: String, hz: u32) -> Result<u32, String> {
+    blocking(app, move |_, _| crate::setup_rt::set_refresh(&device, hz)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn setup_open(app: AppHandle, page: String) -> Result<(), String> {
+    blocking(app, move |_, _| crate::setup_rt::open_settings(&page)).await
+}
+
 // ---- PC health -------------------------------------------------------------
 
 /// Drive health and space, pending restart, uptime, driver age (about 2 s).

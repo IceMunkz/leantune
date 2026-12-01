@@ -72,6 +72,7 @@ extern "system" {
     fn WinHttpWriteData(req: *mut c_void, buf: *const c_void, len: u32, written: *mut u32) -> i32;
     fn WinHttpSetTimeouts(h: *mut c_void, resolve: i32, connect: i32, send: i32, receive: i32) -> i32;
     fn WinHttpCloseHandle(h: *mut c_void) -> i32;
+    fn WinHttpQueryHeaders(req: *mut c_void, level: u32, name: *const u16, buf: *mut c_void, len: *mut u32, index: *mut u32) -> i32;
 }
 
 /// DNS_INTERFACE_SETTINGS (version 1).
@@ -536,6 +537,55 @@ fn upload_until(deadline: Instant, bytes: &AtomicU64) {
             }
             WinHttpReceiveResponse(r.0, std::ptr::null_mut());
         }
+    }
+}
+
+/// `GET https://<host><path>` and return the body (at most `max_bytes`).
+/// Fails on a non-200 status. Uses the system proxy settings.
+pub fn https_get(host: &str, path: &str, max_bytes: usize) -> anyhow::Result<Vec<u8>> {
+    const QUERY_STATUS_CODE: u32 = 19;
+    const QUERY_FLAG_NUMBER: u32 = 0x2000_0000;
+    let agent = wide("Leantune");
+    let h = wide(host);
+    // SAFETY: valid NUL-terminated strings; every handle is owned by H.
+    unsafe {
+        let s = H(WinHttpOpen(agent.as_ptr(), ACCESS_AUTOMATIC_PROXY, std::ptr::null(), std::ptr::null(), 0));
+        if s.0.is_null() {
+            bail!("couldn't start an internet connection");
+        }
+        WinHttpSetTimeouts(s.0, 10_000, 10_000, 15_000, 15_000);
+        let c = H(WinHttpConnect(s.0, h.as_ptr(), 443, 0));
+        if c.0.is_null() {
+            bail!("couldn't connect to {host}");
+        }
+        let r = request(&c, "GET", path).context("couldn't create the request")?;
+        if WinHttpSendRequest(r.0, std::ptr::null(), 0, std::ptr::null(), 0, 0, 0) == 0
+            || WinHttpReceiveResponse(r.0, std::ptr::null_mut()) == 0
+        {
+            bail!("couldn't reach {host} (are you online?)");
+        }
+        let mut status = 0u32;
+        let mut len = 4u32;
+        WinHttpQueryHeaders(r.0, QUERY_STATUS_CODE | QUERY_FLAG_NUMBER, std::ptr::null(), (&mut status as *mut u32).cast(), &mut len, std::ptr::null_mut());
+        if status != 200 {
+            bail!("{host} answered with HTTP {status}");
+        }
+        let mut body = Vec::new();
+        let mut buf = vec![0u8; 16 * 1024];
+        loop {
+            let mut n = 0u32;
+            if WinHttpReadData(r.0, buf.as_mut_ptr().cast(), buf.len() as u32, &mut n) == 0 {
+                bail!("the download from {host} broke off");
+            }
+            if n == 0 {
+                break;
+            }
+            body.extend_from_slice(&buf[..n as usize]);
+            if body.len() > max_bytes {
+                bail!("{host} sent more data than expected");
+            }
+        }
+        Ok(body)
     }
 }
 

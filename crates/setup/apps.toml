@@ -1,0 +1,158 @@
+# Common apps for a new gaming PC, installed with winget (Windows' own
+# package manager) from each publisher's official installer. Ids are winget
+# package ids; a test checks they're well formed, and every one was checked
+# with `winget show --id <id> -e` when added.
+#
+# Left out on purpose: apps whose installer refuses to run as administrator
+# (Spotify), and graphics drivers (they come from the Drivers step, straight
+# from NVIDIA, AMD or Intel).
+
+[[app]]
+id = "Valve.Steam"
+name = "Steam"
+group = "launchers"
+
+[[app]]
+id = "EpicGames.EpicGamesLauncher"
+name = "Epic Games Launcher"
+group = "launchers"
+
+[[app]]
+id = "Blizzard.BattleNet"
+name = "Battle.net"
+group = "launchers"
+
+[[app]]
+id = "ElectronicArts.EADesktop"
+name = "EA app"
+group = "launchers"
+
+[[app]]
+id = "Ubisoft.Connect"
+name = "Ubisoft Connect"
+group = "launchers"
+
+[[app]]
+id = "GOG.Galaxy"
+name = "GOG GALAXY"
+group = "launchers"
+
+[[app]]
+id = "Playnite.Playnite"
+name = "Playnite"
+group = "launchers"
+note = "One library for games from every launcher."
+
+[[app]]
+id = "Discord.Discord"
+name = "Discord"
+group = "chat"
+
+[[app]]
+id = "Google.Chrome"
+name = "Google Chrome"
+group = "browsers"
+
+[[app]]
+id = "Mozilla.Firefox"
+name = "Mozilla Firefox"
+group = "browsers"
+
+[[app]]
+id = "Brave.Brave"
+name = "Brave"
+group = "browsers"
+
+[[app]]
+id = "OBSProject.OBSStudio"
+name = "OBS Studio"
+group = "streaming"
+note = "Record or stream your games."
+
+[[app]]
+id = "Parsec.Parsec"
+name = "Parsec"
+group = "streaming"
+note = "Play on this PC from another device."
+
+[[app]]
+id = "Guru3D.Afterburner"
+name = "MSI Afterburner"
+group = "monitoring"
+note = "FPS and temperature overlay, fan curves. Works with any brand of card."
+
+[[app]]
+id = "REALiX.HWiNFO"
+name = "HWiNFO"
+group = "monitoring"
+note = "Every sensor in the PC: temperatures, clocks, voltages."
+
+[[app]]
+id = "CXWorld.CapFrameX"
+name = "CapFrameX"
+group = "monitoring"
+note = "Detailed frame-time benchmarks."
+
+[[app]]
+id = "Logitech.GHUB"
+name = "Logitech G HUB"
+group = "peripherals"
+
+[[app]]
+id = "Corsair.iCUE.5"
+name = "Corsair iCUE"
+group = "peripherals"
+
+[[app]]
+id = "SteelSeries.GG"
+name = "SteelSeries GG"
+group = "peripherals"
+
+[[app]]
+id = "RazerInc.RazerInstaller.Synapse4"
+name = "Razer Synapse 4"
+group = "peripherals"
+
+[[app]]
+id = "Microsoft.VCRedist.2015+.x64"
+name = "Visual C++ Redistributable (x64)"
+group = "runtimes"
+note = "Many games need it; usually installed with them, but having it avoids 'missing DLL' errors."
+
+[[app]]
+id = "Microsoft.DotNet.DesktopRuntime.8"
+name = ".NET 8 Desktop Runtime"
+group = "runtimes"
+note = "Needed by many tools and mod managers."
+
+[[app]]
+id = "Microsoft.DirectX"
+name = "DirectX End-User Runtime"
+group = "runtimes"
+note = "Older DirectX 9 to 11 files some older games still look for."
+
+[[app]]
+id = "7zip.7zip"
+name = "7-Zip"
+group = "utilities"
+
+[[app]]
+id = "VideoLAN.VLC"
+name = "VLC media player"
+group = "utilities"
+
+[[app]]
+id = "ShareX.ShareX"
+name = "ShareX"
+group = "utilities"
+note = "Screenshots and short clips."
+
+[[app]]
+id = "Microsoft.PowerToys"
+name = "PowerToys"
+group = "utilities"
+
+[[app]]
+id = "Notepad++.Notepad++"
+name = "Notepad++"
+group = "utilities"

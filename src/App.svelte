@@ -19,12 +19,14 @@
   import Settings from "./pages/Settings.svelte";
   import Fps from "./pages/Fps.svelte";
   import Games from "./pages/Games.svelte";
+  import Setup from "./pages/Setup.svelte";
   import Simple from "./pages/Simple.svelte";
   import Startup from "./pages/Startup.svelte";
   import Tweaks from "./pages/Tweaks.svelte";
 
   const NAV: { page: Page; label: string; icon: IconName }[] = [
     { page: "overview", label: "Overview", icon: "overview" },
+    { page: "setup", label: "New PC setup", icon: "sparkle" },
     { page: "tweaks", label: "Tweaks", icon: "tweaks" },
     { page: "manual", label: "Manual steps", icon: "manual" },
     { page: "cleanup", label: "Cleanup", icon: "cleanup" },
@@ -163,6 +165,8 @@
       <Cleanup />
     {:else if nav.page === "startup"}
       <Startup />
+    {:else if nav.page === "setup"}
+      <Setup />
     {:else if nav.page === "games"}
       <Games />
     {:else if nav.page === "fps"}

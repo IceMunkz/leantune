@@ -48,6 +48,7 @@ freely; change or remove existing ones only together with every caller.
 | `crates/msi` | per-device MSI (`MSISupported`) and `DevicePriority`, current mode from allocated IRQs, apply/restore |
 | `crates/frames` | FPS check: DXGI / D3D9 present events from a real-time ETW session, frame-time stats, run comparison |
 | `crates/startup` | Startup apps: `Run` keys and Startup folders, on/off through `Explorer\StartupApproved`, restore |
+| `crates/setup` | New PC setup: device inventory (CIM), driver sources by vendor, NVIDIA's driver lookup, `apps.toml` winget catalog, display modes |
 | `crates/games` | Game settings: `games.toml` definitions, settings-file formats (ini, Valve KeyValues, convars, JSON), Highest FPS preset, per-value restore |
 | `crates/network` | adapters, ICMP ping stats, bufferbloat (WinHTTP load), DNS benchmark, per-interface DNS, NetQos policies |
 | `src-tauri` | Tauri v2 app: tray, lifecycle, commands, Autopilot |
@@ -333,6 +334,13 @@ All JSON field names are snake_case; argument names too. Types are in
 | `net_dns_apply` | `provider: string` | `string[]` (adapter names changed; original saved first) |
 | `net_dns_restore` | — | `string[]` |
 | `net_flush_dns` | — | `null` |
+| `setup_status` | — | `SetupStatus` (Windows install date, fresh if < 30 days) |
+| `setup_drivers` | `online: boolean` | `DriversReport` (devices, source per driver; `online` asks NVIDIA for the newest) |
+| `setup_apps` | — | `AppsReport` (winget present, each listed app and whether it's installed) |
+| `setup_install` | `id: string` | `null` (one app from `apps.toml`, through winget) |
+| `setup_displays` | — | `Display[]` (current and highest refresh rate at the current resolution) |
+| `setup_set_refresh` | `device: string, hz: number` | `number` (the rate before, for the page's 15 s revert) |
+| `setup_open` | `page: string` | `null` (allowlisted `ms-settings:` pages only) |
 | `health_check` | — | `HealthReport` (drives, volumes, GPUs, uptime, pending restart, findings) |
 | `games_list` | — | `GamesOverview` (games found, each preset setting's current value) |
 | `games_apply` | `id: string, keys: string[]` | `GamesOverview` (refused while the game runs; originals saved first) |
@@ -472,6 +480,34 @@ Events (shell → ui): `profile-activated` `{ profile_id, name }`,
   A session left by a killed process is stopped on the next start. Runs are
   kept in `fps-runs.json` (50 newest). Vulkan and OpenGL games that don't
   present through DXGI aren't seen.
+
+## New PC setup (`crates/setup`, `setup_rt.rs`)
+
+- Inventory: `Win32_PnPSignedDriver` for DISPLAY, NET, MEDIA and BLUETOOTH
+  devices on PCI / USB / HDAUDIO (onboard HD audio only; HDMI audio,
+  USB headsets and virtual devices are left out), plus board, system, CPU
+  and BIOS from CIM. A device on Windows' generic driver (Microsoft Basic
+  Display Adapter, High Definition Audio Device, Microsoft / "(Standard"
+  manufacturer) is flagged missing.
+- Sources (`sources()`, unit-tested): NVIDIA / AMD / Intel for graphics by
+  PCI vendor (Intel graphics on laptops from the PC maker), Intel's Driver &
+  Support Assistant for Intel network / Bluetooth, else the motherboard
+  maker, or the PC maker on laptops; chipset from AMD for AMD CPUs. Every
+  link is an official `https://` page; an unknown maker gets Microsoft's
+  "update drivers manually" page.
+- NVIDIA: `GET https://gfwsl.geforce.com/.../getDispDrvrByDevid/{"dIDa":["<dev>_10DE",...]}`
+  (the PCI device id only). The reply's download and details links are
+  accepted only on `nvidia.com` hosts. NVIDIA's version is the last five
+  digits of the Windows driver version (`32.0.16.2114` = `621.14`).
+- Apps: `apps.toml` (winget ids, checked with `winget show` when added; no
+  drivers, nothing that refuses to install elevated). Installed = ids in
+  `winget export`. Install = `winget install --id <id> --exact --source
+  winget --silent --accept-package-agreements --accept-source-agreements`;
+  ids are validated and must be in the list.
+- Display: `EnumDisplaySettingsW` modes at the current resolution and depth;
+  switching tests the mode with `CDS_TEST` first, and the page switches
+  back after 15 s unless you keep it.
+- Online only on request: the NVIDIA check and winget installs.
 
 ## Game settings and PC health
 

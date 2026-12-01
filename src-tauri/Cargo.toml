@@ -31,6 +31,7 @@ leantune-msi.workspace = true
 leantune-frames.workspace = true
 leantune-startup.workspace = true
 leantune-games.workspace = true
+leantune-setup.workspace = true
 
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"

@@ -26,6 +26,11 @@ import type {
   MemoryStatus,
   MsiDevice,
   MsiOverview,
+  AppsReport,
+  DisplayInfo,
+  DriverItem,
+  DriversReport,
+  SetupStatus,
   Drawing,
   GamesOverview,
   HealthReport,
@@ -1587,6 +1592,45 @@ const startupOriginal = new Map<string, boolean>();
 const startupOverview = (): StartupOverview => ({ items: structuredClone(startupItems), changed: [...startupOriginal.keys()], dry_run: false });
 
 
+
+// ---------- new PC setup ----------
+
+const mockApps = [
+  ["Valve.Steam", "Steam", "launchers", null, true],
+  ["EpicGames.EpicGamesLauncher", "Epic Games Launcher", "launchers", null, false],
+  ["Blizzard.BattleNet", "Battle.net", "launchers", null, false],
+  ["ElectronicArts.EADesktop", "EA app", "launchers", null, false],
+  ["Discord.Discord", "Discord", "chat", null, false],
+  ["Google.Chrome", "Google Chrome", "browsers", null, true],
+  ["Mozilla.Firefox", "Mozilla Firefox", "browsers", null, false],
+  ["OBSProject.OBSStudio", "OBS Studio", "streaming", "Record or stream your games.", false],
+  ["Guru3D.Afterburner", "MSI Afterburner", "monitoring", "FPS and temperature overlay, fan curves. Works with any brand of card.", false],
+  ["REALiX.HWiNFO", "HWiNFO", "monitoring", "Every sensor in the PC: temperatures, clocks, voltages.", false],
+  ["Logitech.GHUB", "Logitech G HUB", "peripherals", null, false],
+  ["Microsoft.VCRedist.2015+.x64", "Visual C++ Redistributable (x64)", "runtimes", "Many games need it.", true],
+  ["7zip.7zip", "7-Zip", "utilities", null, false],
+].map(([id, name, group, note, installed]) => ({ id, name, group, note, installed })) as AppsReport["apps"];
+
+const mockDisplays: DisplayInfo[] = [
+  { device: "\\\\.\\DISPLAY1", name: "Generic PnP Monitor", width: 2560, height: 1440, hz: 60, max_hz: 240 },
+  { device: "\\\\.\\DISPLAY2", name: "Generic PnP Monitor", width: 1920, height: 1080, hz: 165, max_hz: 165 },
+];
+
+function mockDrivers(online: boolean): DriversReport {
+  const msi = { name: "MSI", url: "https://www.msi.com/support/download", how: 'Search for "B850 GAMING PLUS WIFI (MS-7E56)" there and download the network (LAN / Wi-Fi) driver.' };
+  const items: DriverItem[] = [
+    { device: { class: "display", name: "Microsoft Basic Display Adapter", manufacturer: "(Standard display types)", driver_version: "10.0.26100.1", driver_date: "2006-06-21", hardware_id: "PCI\\VEN_1002&DEV_13C0" }, version: "10.0.26100.1", source: { name: "AMD", url: "https://www.amd.com/en/support/download/drivers.html", how: "Use AMD's auto-detect tool, or pick your Radeon card, and install AMD Software: Adrenalin Edition." }, latest: null, update_available: null, generic: true },
+    { device: { class: "media", name: "High Definition Audio Device", manufacturer: "Microsoft", driver_version: "10.0.26100.9818", driver_date: "2026-10-25", hardware_id: "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0897" }, version: "10.0.26100.9818", source: { ...msi, how: msi.how.replace("the network (LAN / Wi-Fi) driver", "the audio driver") }, latest: null, update_available: null, generic: true },
+    { device: { class: "display", name: "NVIDIA GeForce RTX 3080", manufacturer: "NVIDIA", driver_version: "32.0.16.2114", driver_date: "2026-10-27", hardware_id: "PCI\\VEN_10DE&DEV_2206" }, version: "621.14", source: { name: "NVIDIA", url: "https://www.nvidia.com/en-us/drivers/", how: "Get the Game Ready driver for your card, or the NVIDIA app, which keeps it updated." },
+      latest: online ? { name: "GeForce Game Ready Driver", version: "621.47", date: "2026-12-01", download_url: "https://us.download.nvidia.com/Windows/621.47/621.47-desktop-win10-win11-64bit-international-dch-whql.exe", details_url: "https://www.nvidia.com/en-us/drivers/details/288950/" } : null,
+      update_available: online ? true : null, generic: false },
+    { device: { class: "net", name: "Realtek PCIe 5GbE Family Controller", manufacturer: "Realtek", driver_version: "10.79.50.1003", driver_date: "2025-10-03", hardware_id: "PCI\\VEN_10EC&DEV_8126" }, version: "10.79.50.1003", source: msi, latest: null, update_available: null, generic: false },
+    { device: { class: "bluetooth", name: "Qualcomm FastConnect 7800 Dual Bluetooth Adapter", manufacturer: "Qualcomm", driver_version: "3.0.0.909", driver_date: "2023-07-04", hardware_id: "USB\\VID_0489" }, version: "3.0.0.909", source: { ...msi, how: msi.how.replace("the network (LAN / Wi-Fi) driver", "the Bluetooth driver") }, latest: null, update_available: null, generic: false },
+    { device: { class: "chipset", name: "Chipset", manufacturer: "", driver_version: "", driver_date: null, hardware_id: "" }, version: "", source: { name: "AMD", url: "https://www.amd.com/en/support/download/drivers.html", how: "Pick Chipsets, then your motherboard's chipset (e.g. AM5 / X870), and install the AMD Chipset Software." }, latest: null, update_available: null, generic: false },
+  ];
+  return { items, board: "Micro-Star International Co., Ltd. B850 GAMING PLUS WIFI (MS-7E56)", bios_version: "1.AA3", bios_date: "2026-09-03", laptop: false, online_error: null };
+}
+
 // ---------- game settings ----------
 
 type MockGame = { id: string; game_id: string; name: string; path: string; note: string | null; processes: string[]; settings: { key: string; label: string; current: string; target: string }[] };
@@ -2046,6 +2090,40 @@ export async function mockInvoke(cmd: string, args: Record<string, unknown>): Pr
         timer: { coarsest: 156250, finest: 5000, current: settings.memory.timer_enabled ? settings.memory.timer_100ns : 10000 },
       } satisfies SleepCheck;
     }
+
+    case "setup_status":
+      return { windows_installed: Math.floor(Date.now() / 1000) - 3 * 86400, fresh: true, dry_run: false } satisfies SetupStatus;
+
+    case "setup_drivers":
+      await delay(args.online ? 1800 : 900);
+      return mockDrivers(!!args.online);
+
+    case "setup_apps":
+      await delay(700);
+      return { winget: true, apps: structuredClone(mockApps) } satisfies AppsReport;
+
+    case "setup_install": {
+      await delay(1500);
+      const a = mockApps.find((x) => x.id === args.id);
+      if (!a) throw "that app isn't on Leantune's list";
+      if (a.id === "Blizzard.BattleNet") throw "the installer failed (code 0x8A150006)";
+      a.installed = true;
+      return null;
+    }
+
+    case "setup_displays":
+      return structuredClone(mockDisplays);
+
+    case "setup_set_refresh": {
+      const d = mockDisplays.find((x) => x.device === args.device);
+      if (!d) throw "that screen isn't attached any more";
+      const before = d.hz;
+      d.hz = args.hz as number;
+      return before;
+    }
+
+    case "setup_open":
+      return null;
 
     case "health_check":
       await delay(1500);

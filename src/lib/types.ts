@@ -520,6 +520,76 @@ export interface StartupOverview {
   dry_run: boolean;
 }
 
+/** crates/setup, src-tauri/src/setup_rt.rs */
+export interface SetupStatus {
+  windows_installed: number | null;
+  fresh: boolean;
+  dry_run: boolean;
+}
+
+export interface SetupDevice {
+  class: string;
+  name: string;
+  manufacturer: string;
+  driver_version: string;
+  driver_date: string | null;
+  hardware_id: string;
+}
+
+export interface DriverSource {
+  name: string;
+  url: string;
+  how: string;
+}
+
+export interface LatestDriver {
+  name: string;
+  version: string;
+  date: string | null;
+  download_url: string;
+  details_url: string | null;
+}
+
+export interface DriverItem {
+  device: SetupDevice;
+  version: string;
+  source: DriverSource;
+  latest: LatestDriver | null;
+  update_available: boolean | null;
+  generic: boolean;
+}
+
+export interface DriversReport {
+  items: DriverItem[];
+  board: string;
+  bios_version: string;
+  bios_date: string | null;
+  laptop: boolean;
+  online_error: string | null;
+}
+
+export interface SetupApp {
+  id: string;
+  name: string;
+  group: string;
+  note: string | null;
+  installed: boolean;
+}
+
+export interface AppsReport {
+  winget: boolean;
+  apps: SetupApp[];
+}
+
+export interface DisplayInfo {
+  device: string;
+  name: string;
+  width: number;
+  height: number;
+  hz: number;
+  max_hz: number;
+}
+
 /** crates/games */
 export interface GameSettingState {
   key: string;
