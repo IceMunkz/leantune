@@ -39,6 +39,9 @@ fn main() {
     if std::env::args().skip(1).any(|a| a == cli::UNDO_ALL_FLAG) {
         std::process::exit(cli::undo_all());
     }
+    if std::env::args().skip(1).any(|a| a == cli::REGISTER_STARTUP_FLAG) {
+        std::process::exit(cli::register_startup());
+    }
     if std::env::args().skip(1).any(|a| cli::PURGE_FLAGS.contains(&a.as_str())) {
         std::process::exit(cli::purge_standby());
     }

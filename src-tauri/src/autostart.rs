@@ -42,6 +42,45 @@ pub fn is_registered() -> bool {
     run(&["/Query", "/TN", TASK_NAME]).is_ok_and(|o| o.status.success())
 }
 
+/// The exe the registered task starts, if there is one.
+pub fn registered_exe() -> Option<String> {
+    let out = run(&["/Query", "/TN", TASK_NAME, "/XML"]).ok().filter(|o| o.status.success())?;
+    command_from_xml(&decode(&out.stdout))
+}
+
+/// True if the task exists and starts this exe (not an older copy elsewhere,
+/// e.g. after installing to a new folder).
+pub fn points_here() -> bool {
+    let (Some(task), Ok(me)) = (registered_exe(), std::env::current_exe()) else {
+        return false;
+    };
+    task.trim_matches('"').eq_ignore_ascii_case(&me.to_string_lossy())
+}
+
+/// schtasks writes the XML as UTF-16 LE when redirected; fall back to UTF-8.
+fn decode(bytes: &[u8]) -> String {
+    let body = bytes.strip_prefix(&[0xFF, 0xFE]).unwrap_or(bytes);
+    if body.len() >= 2 && body.iter().skip(1).step_by(2).take(64).all(|&b| b == 0) {
+        let units: Vec<u16> = body.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect();
+        String::from_utf16_lossy(&units)
+    } else {
+        String::from_utf8_lossy(bytes).into_owned()
+    }
+}
+
+fn command_from_xml(xml: &str) -> Option<String> {
+    let start = xml.find("<Command>")? + "<Command>".len();
+    let end = start + xml[start..].find("</Command>")?;
+    let raw = xml[start..end].trim();
+    Some(
+        raw.replace("&quot;", "\"")
+            .replace("&apos;", "'")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&amp;", "&"),
+    )
+}
+
 /// Create (or replace) the task when `enabled`, delete it otherwise.
 pub fn set_enabled(enabled: bool) -> anyhow::Result<()> {
     if enabled {
@@ -156,6 +195,18 @@ fn task_xml(exe: &str, user: Option<&str>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_the_command_back() {
+        let x = task_xml(r"C:\Program Files\Leantune\leantune & co.exe", None);
+        assert_eq!(command_from_xml(&x).as_deref(), Some(r"C:\Program Files\Leantune\leantune & co.exe"));
+        let utf16: Vec<u8> = [0xFF, 0xFE]
+            .into_iter()
+            .chain(x.encode_utf16().flat_map(|u| u.to_le_bytes()))
+            .collect();
+        assert_eq!(decode(&utf16), x);
+        assert_eq!(decode(x.as_bytes()), x);
+    }
 
     #[test]
     fn xml_contains_exe_and_flags() {
