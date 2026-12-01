@@ -428,22 +428,35 @@ sources = [
 
 [[tweak]]
 id = "network.rss_base_cpu"
-name = "Move network interrupts off CPU 0 (RSS base CPU)"
+name = "Spread network work across cores, off CPU 0 (RSS)"
 category = "network"
-description = "With Receive Side Scaling, the network driver processes its interrupts and DPCs on a block of consecutive CPUs starting at the 'RSS base CPU'. Moving that block away from busy CPU 0 can reduce contention with other drivers."
-risk = "advanced"
-evidence = "disputed"
+description = "Receive Side Scaling (RSS) lets the network card hand received packets to several CPU cores instead of one. This turns RSS on and starts it at CPU 2, so network work stays off CPU 0 and its Hyper-Threading sibling, where many other drivers (often including the USB controller your mouse is on) do their work. Without it, a big download can swamp one core and make mouse input stutter."
+risk = "moderate"
+evidence = "plausible"
 recommended = false
-manual_steps = """
-1. Check that your NIC supports MSI-X and RSS (Device Manager > adapter > Advanced tab shows 'Receive Side Scaling' and 'Maximum Number of RSS Queues').
-2. Decide which CPUs to use. The driver uses (number of RSS queues) consecutive CPUs starting at the base CPU; with SMT/Hyper-Threading only every other logical CPU is used (e.g. base 2 with 4 queues = CPUs 2/4/6/8).
-3. Set the base CPU: in the adapter's Advanced tab if it has 'RSS Base Processor Number', or create a DWORD 'RssBaseCpu' under HKLM\\SYSTEM\\CurrentControlSet\\Services\\Ndis\\Parameters with the CPU number.
-4. If you also set an interrupt affinity policy for the NIC, use 'spread messages across all processors' for MSI-X devices.
-5. Reboot, then verify with an xperf DPC/ISR trace that the NIC's work lands on the intended CPUs. Benchmark before and after; amitxv and Calypto both stress that results vary per system."""
+requires_reboot = true
+notes = "Writes the standard *RSS and *RssBaseProcNumber adapter settings, the same ones Set-NetAdapterRss and the adapter's Advanced tab change; drivers without RSS (most Wi-Fi) ignore them. Takes effect when the adapter restarts (a restart of Windows, or disabling and re-enabling the adapter). Meant for PCs with 4 or more logical CPUs; the Health check only suggests it there. If RSS is enabled but shows no CPUs, a third-party network filter (for example ExitLag's) is usually blocking it: the Health check finds that and can turn the filter off."
 sources = [
+  { guide = "microsoft", ref = "Introduction to Receive Side Scaling; Standardized INF keywords for RSS (*RSS, *RssBaseProcNumber)" },
   { guide = "calypto", ref = "Interrupt affinity (Network controller, RssBaseCpu)" },
   { guide = "amitxv", ref = "Configure Windows > Kernel-Mode Scheduling > Network Interface Card" },
 ]
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "*RSS"
+type = "string"
+value = "1"
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "*RssBaseProcNumber"
+type = "string"
+value = "2"
 
 [[tweak]]
 id = "network.configure_dns"

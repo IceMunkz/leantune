@@ -554,6 +554,35 @@ pub async fn net_flush_dns(app: AppHandle) -> Result<(), String> {
     blocking(app, |_, _| leantune_network::flush_dns().map_err(err_string)).await
 }
 
+#[tauri::command(rename_all = "snake_case")]
+pub async fn net_filters(app: AppHandle) -> Result<crate::network_rt::FiltersOverview, String> {
+    blocking(app, |_, _| Ok(crate::network_rt::filters())).await
+}
+
+/// Turn off third-party filter bindings on one adapter (backed up first).
+#[tauri::command(rename_all = "snake_case")]
+pub async fn net_filter_off(app: AppHandle, adapter: String, component_ids: Vec<String>) -> Result<Vec<String>, String> {
+    blocking(app, move |_, _| crate::network_rt::unbind(&adapter, &component_ids)).await
+}
+
+/// Turn filters Leantune turned off back on (both None = all of them).
+#[tauri::command(rename_all = "snake_case")]
+pub async fn net_filter_on(
+    app: AppHandle,
+    adapter: Option<String>,
+    component_id: Option<String>,
+) -> Result<Vec<String>, String> {
+    blocking(app, move |_, _| crate::network_rt::rebind(adapter.as_deref(), component_id.as_deref())).await
+}
+
+// ---- health check ----------------------------------------------------------
+
+/// Read-only scan for stutter and performance problems (about 3 s).
+#[tauri::command(rename_all = "snake_case")]
+pub async fn health_scan(app: AppHandle) -> Result<crate::health_rt::HealthReport, String> {
+    blocking(app, |_, st| Ok(crate::health_rt::scan(st))).await
+}
+
 // ---- settings --------------------------------------------------------------
 
 #[tauri::command(rename_all = "snake_case")]
