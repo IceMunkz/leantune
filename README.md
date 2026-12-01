@@ -28,8 +28,9 @@ safe things for you, or open the full app and choose every change yourself.
 
 1. **Download** `Leantune_<version>_x64-setup.exe` from the
    [latest release](https://github.com/IceMunkz/leantune/releases/latest).
-2. **Open it.** Windows asks if it may make changes: choose **Yes**. It only
-   asks once. After that, Leantune starts with Windows by itself.
+2. **Open it.** Windows asks if it may make changes: choose **Yes**. After
+   that, Leantune starts with Windows by itself, without asking. (Windows
+   still asks when you open it yourself, because it changes system settings.)
 3. **Click Optimize my PC.** Not sure which level to pick? Leave it on
    **Balanced**.
 
