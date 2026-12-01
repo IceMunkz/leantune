@@ -46,6 +46,42 @@ check.
 6. **Check the draft** on the [Releases](https://github.com/IceMunkz/leantune/releases)
    page, then click **Publish release**.
 
+## After publishing: antivirus false positives
+
+The installer isn't code signed yet, so some antivirus engines flag it with
+generic "machine learning" or "heuristic" labels. Each new version has a new
+file hash, so each one needs its own reports. Most vendors clear it within a
+few days.
+
+1. **Check it on VirusTotal by its hash.** The release notes give the
+   SHA-256; open `https://www.virustotal.com/gui/file/<sha256>`. Only if it
+   has no result yet, upload the installer there.
+
+2. **Make the kit** with the engines that flag it, and their detection names
+   if you have them:
+
+   ```powershell
+   .\scripts\false-positive-kit.ps1 -Version 0.6.0 -Vendors 'Sophos=Generic ML PUA (PUA)','Ikarus','G DATA'
+   ```
+
+   It reads the installer's name, size and hash from the release and writes
+   `false-positives/0.6.0.md`: for each vendor, the subject, the message, the
+   address or web form, and a link that opens the email in your mail app.
+   It never sends or uploads anything. The folder is gitignored, so you can
+   keep your own notes in the kit. Vendor addresses (from
+   [VirusTotal's list](https://docs.virustotal.com/docs/false-positive-contacts))
+   are at the top of the script; edit them there.
+
+3. **Send the emails and fill in the web forms** with the kit's text,
+   attaching the installer to the forms. G DATA's form has a captcha you need
+   to tick yourself. Fill in any `[detection name]` the kit left open.
+
+4. **Re-check after a few days.** Click **Reanalyze** on VirusTotal and see
+   the count drop. Send a reminder to any vendor that still flags it.
+
+Code signing (applied for with SignPath, pending) is the lasting fix: signed
+installers build a reputation that carries over from one version to the next.
+
 ## Practice run
 
 On GitHub, open **Actions → Release → Run workflow**. It runs every step

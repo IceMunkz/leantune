@@ -8,3 +8,5 @@
 *.log
 # Local tool settings (Claude Code launch configs etc.)
 /.claude/
+# Per-release antivirus false-positive kits (scripts/false-positive-kit.ps1)
+/false-positives/
