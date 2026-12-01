@@ -1,0 +1,15 @@
+name: An idea
+description: Something you'd like Leantune to do, or do better.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: How would it help you?
+      description: For example the game you play or the problem you're trying to fix.

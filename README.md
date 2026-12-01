@@ -4,7 +4,7 @@
 
 # Leantune
 
-**A free, open-source Windows 10/11 optimizer that stays out of your way.**
+**Makes Windows run smoother, especially in games. Free, simple, and it backs up your settings before changing anything.**
 
 [![Latest release](https://img.shields.io/github/v/release/IceMunkz/leantune?label=release&color=5b9ef0)](https://github.com/IceMunkz/leantune/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/IceMunkz/leantune/total?color=5b9ef0)](https://github.com/IceMunkz/leantune/releases)
@@ -14,11 +14,94 @@
 
 ### [Download for Windows](https://github.com/IceMunkz/leantune/releases/latest)
 
-[Features](#features) · [How it works](#how-it-works) · [How it's made](#how-its-made) · [Install](#install) · [Building](#building)
+[Start here](#new-here-start-here) · [Is it safe?](#is-it-safe) · [Questions](#questions) · [Features](#features) · [How it works](#how-it-works) · [How it's made](#how-its-made)
 
 <img src="docs/images/simple-view.png" width="600" alt="Leantune's Simple view: one Optimize my PC button, with a list of what it does and what it never touches">
 
 </div>
+
+## New here? Start here
+
+Leantune tidies up Windows settings so your PC feels quicker and games run
+smoother. You don't need to know anything about computers to use it.
+
+1. **Download** the installer from the
+   [latest release](https://github.com/IceMunkz/leantune/releases/latest) and
+   open it.
+2. Click **Optimize my PC**. Not sure which level to pick? Leave it on
+   **Balanced**.
+3. **That's it.** Leantune keeps your PC tuned from now on, quietly in the
+   background.
+
+Want a little extra right before you play? Click **Boost now**. Click
+**End Boost** when you're done and everything goes back to normal.
+
+## Is it safe?
+
+Leantune is built to be careful with your PC:
+
+- **It backs up before it changes anything.** Leantune writes down how each
+  setting was, so it can always put it back: one at a time in **History**, or
+  all at once with **Undo everything**.
+- **It leaves the important things alone.** **Optimize my PC** never turns off
+  Xbox, game sign-in or multiplayer, never removes your apps or files, and
+  never lowers your PC's security.
+- **It tells you what it did.** Every change is listed in **History**, and
+  you can undo any of them.
+- **It doesn't spy on you.** No account, no ads, no tracking. It only goes
+  online when you run a test on the Network page.
+- **Nothing is hidden.** All the code is public, and every tweak is labelled
+  with how risky it is and how well it's proven to work.
+- **It's easy to remove.** Windows Settings → Apps → Leantune → Uninstall. It
+  offers to undo everything it changed first.
+
+## Questions
+
+**Windows said "Windows protected your PC". Did I download something bad?**
+No. Windows shows that blue box for apps that haven't paid for a
+code-signing certificate, and most small free apps haven't. Click
+**More info**, then **Run anyway**. Want to double-check your download? Every
+release lists the installer's SHA-256 fingerprint.
+
+**Will it mess up my games, the Xbox app or Game Pass?**
+No. **Optimize my PC** never touches Xbox or game services, sign-in or
+multiplayer, whichever level you pick.
+
+**Which level should I pick?**
+**Balanced** is right for almost everyone. **Safer** only makes changes with
+no realistic downside. **Maximum** adds a few more performance tweaks that
+use a bit more power and heat and turn off a few Windows extras. You can
+switch any time.
+
+**Something seems off after optimizing. What do I do?**
+Open Leantune and click **Undo everything**. Your settings go back to how
+they were. (The junk files it cleared don't come back, but Windows doesn't
+need them.) Then [tell us what happened](https://github.com/IceMunkz/leantune/issues/new/choose)
+so we can fix it.
+
+**Will it slow my PC down or drain my battery?**
+No. In the background it uses about 4 MB of memory and checks your settings
+every few hours. On laptops it leaves out the changes that would cost
+battery life.
+
+**Do I need to keep it open?**
+No. Close the window and it carries on from the tray, the little icons next
+to the clock.
+
+**How do I update?**
+Download the newest installer from
+[Releases](https://github.com/IceMunkz/leantune/releases/latest) and run it.
+It upgrades Leantune and keeps your settings and backups. Leantune doesn't
+update itself or check online for updates.
+
+**Is it really free?**
+Yes. It's free and open source (MIT license), with no paid version, no ads
+and no account.
+
+**Who makes it?**
+One person, working together with an AI (Claude).
+[How it's made](#how-its-made) explains what that means and how every change
+is checked.
 
 ## Why Leantune
 
@@ -184,13 +267,13 @@ doesn't work the way it says, [open an issue](https://github.com/IceMunkz/leantu
 
 ## Install
 
-Download `Leantune_<version>_x64-setup.exe` from the
-[Releases](https://github.com/IceMunkz/leantune/releases/latest) page and run
-it. Windows asks for administrator approval once. After that Leantune starts
-with Windows by itself, so you won't see another prompt.
-
-The installer isn't code-signed yet, so SmartScreen may show "Windows
-protected your PC". Choose **More info** → **Run anyway**.
+1. Download `Leantune_<version>_x64-setup.exe` from the
+   [latest release](https://github.com/IceMunkz/leantune/releases/latest).
+2. Open it. When Windows asks whether to allow changes, choose **Yes**. That's
+   the only time it asks: after that Leantune starts with Windows by itself.
+3. If a blue box says "Windows protected your PC", choose **More info**, then
+   **Run anyway**. The installer isn't code-signed yet; see
+   [Questions](#questions).
 
 To uninstall, use Windows Settings → Apps. The uninstaller asks whether to
 undo every change Leantune made, and always removes its startup task. Its
@@ -236,6 +319,8 @@ Tests:
 ```powershell
 cargo test --workspace
 ```
+
+To publish a release, see [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Project layout
 
