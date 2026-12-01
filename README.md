@@ -454,6 +454,31 @@ the source links for the original guides.
 
 Leantune is not affiliated with any commercial tuning app.
 
+## Code signing policy
+
+**Signing status:** Leantune's installer is **not code-signed yet**, so Windows
+shows a "Windows protected your PC" warning the first time you run it. We're
+applying to [SignPath Foundation](https://signpath.org) for free code signing
+for open-source projects. Until that's in place, check your download against the
+SHA-256 in the release notes (see [Questions](#questions)) before running it.
+
+**Team roles:** Leantune is maintained by its listed GitHub maintainer, who acts
+as author, reviewer and approver of every release and signing request.
+
+**Privacy:** this program will not transfer any information to other networked
+systems unless specifically requested by the user or the person installing or
+operating it. (Leantune only goes online when you ask it to: a test on the Network
+page, or the New PC setup page, which looks up drivers and installs the
+apps you tick.)
+
+**Build integrity:** releases after 0.5.0 are built from this public source by
+GitHub Actions with build provenance attested, so each binary can be traced back to the
+commit it was built from.
+
+Once code signing is active, this section will read: *Free code signing provided
+by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org).*
+
 ## License
 
 MIT
