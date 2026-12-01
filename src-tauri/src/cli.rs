@@ -7,7 +7,8 @@
 //! `leantune-app --purge-standby` (or `-purge`): empty the standby list once
 //! and exit, e.g. from a script or a shortcut.
 //!
-//! `leantune-app --undo-all`: restore DNS, remove game QoS policies, revert
+//! `leantune-app --undo-all`: restore DNS and MSI settings, remove game QoS
+//! policies, revert
 //! every change in the backup journal (newest first) and remove the Start with Windows task. With
 //! `LEANTUNE_DRY_RUN=1` it only lists what it would undo.
 
@@ -75,10 +76,12 @@ pub fn undo_all() -> i32 {
     if crate::autopilot::dry_run() {
         log::info!("undo-all (dry run): would undo {} change(s): {}", ids.len(), ids.join(", "));
         crate::network_rt::undo_all();
+        crate::msi_rt::undo_all();
         return 0;
     }
 
     crate::network_rt::undo_all();
+    crate::msi_rt::undo_all();
     let report = engine.revert_all();
     log::info!("undo-all: undid {}, failed {}", report.succeeded.len(), report.failed.len());
     for f in &report.failed {

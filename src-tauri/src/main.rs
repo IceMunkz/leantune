@@ -16,6 +16,7 @@ mod commands;
 mod lifecycle;
 mod logger;
 mod memory_rt;
+mod msi_rt;
 mod network_rt;
 mod open_url;
 mod profiles_rt;
@@ -121,6 +122,10 @@ fn main() {
             commands::net_dns_apply,
             commands::net_dns_restore,
             commands::net_flush_dns,
+            commands::memory_clean_now,
+            commands::msi_list,
+            commands::msi_set,
+            commands::msi_restore,
         ])
         .build(tauri::generate_context!())
         .expect("failed to start Leantune");

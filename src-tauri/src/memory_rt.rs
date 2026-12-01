@@ -10,7 +10,7 @@ use std::sync::atomic::Ordering;
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-use leantune_memory::{MemoryStats, TimerResolution};
+use leantune_memory::{CleanAreas, CleanReport, MemoryStats, TimerResolution};
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
@@ -38,6 +38,10 @@ struct Inner {
     timer_target: Option<u32>,
     /// What we actually hold right now.
     timer_held: Option<u32>,
+    cleans: u64,
+    last_clean: Option<u64>,
+    last_clean_at: Option<Instant>,
+    last_clean_report: Option<CleanReport>,
 }
 
 #[derive(Default)]
@@ -63,6 +67,10 @@ pub struct MemoryStatus {
     pub paused_for: Option<String>,
     pub last_error: Option<String>,
     pub dry_run: bool,
+    /// Memory cleaner runs since Leantune started.
+    pub cleans: u64,
+    pub last_clean: Option<u64>,
+    pub last_clean_report: Option<CleanReport>,
 }
 
 /// `memory_purge_now` result.
@@ -97,7 +105,75 @@ pub fn status(st: &AppState) -> MemoryStatus {
         paused_for: i.paused_for.clone(),
         last_error: i.last_error.clone(),
         dry_run: dry_run(),
+        cleans: i.cleans,
+        last_clean: i.last_clean,
+        last_clean_report: i.last_clean_report.clone(),
     }
+}
+
+/// Run the memory cleaner with `areas` and record it.
+fn clean_with(rt: &MemoryRt, areas: &CleanAreas, why: &str) -> CleanReport {
+    let report = if dry_run() {
+        log::info!("memory (dry run): would clean {areas:?} ({why})");
+        CleanReport { done: vec!["dry run: nothing changed".into()], ..Default::default() }
+    } else {
+        let r = leantune_memory::clean(areas);
+        log::info!(
+            "memory: cleaned ({why}), {} MB more available{}",
+            r.freed_bytes / leantune_memory::MB,
+            if r.failed.is_empty() { String::new() } else { format!("; failed: {}", r.failed.join(", ")) }
+        );
+        r
+    };
+    let mut i = lock(&rt.inner);
+    i.cleans += 1;
+    i.last_clean = Some(now_unix());
+    i.last_clean_at = Some(Instant::now());
+    i.last_clean_report = Some(report.clone());
+    report
+}
+
+/// "Clean now" (page or tray): the configured areas, right away.
+pub fn clean_now(st: &AppState) -> Result<CleanReport, String> {
+    let areas = st.settings().memory.clean_areas;
+    if !areas.any() {
+        return Err("no memory areas are selected".into());
+    }
+    Ok(clean_with(&st.memory, &areas, "by hand"))
+}
+
+/// Never auto-clean more often than this, even if RAM use stays high.
+const MIN_AUTO_CLEAN_GAP: Duration = Duration::from_secs(120);
+
+/// Auto clean by usage threshold or interval; update the tray tooltip.
+fn auto_tick(app: &AppHandle, rt: &MemoryRt, cfg: &MemorySettings) {
+    let Ok(stats) = leantune_memory::stats() else { return };
+    let usage = leantune_memory::usage_pct(&stats);
+    if cfg.tray_usage {
+        if let Some(tray) = app.tray_by_id("main") {
+            let _ = tray.set_tooltip(Some(format!(
+                "Leantune · RAM {usage}% used ({} free of {})",
+                gb(stats.available_bytes),
+                gb(stats.total_bytes)
+            )));
+        }
+    }
+    if !cfg.clean_areas.any() {
+        return;
+    }
+    let since = lock(&rt.inner).last_clean_at.map(|t| t.elapsed());
+    let gap_ok = since.is_none_or(|e| e >= MIN_AUTO_CLEAN_GAP);
+    if cfg.auto_clean_pct > 0 && usage >= cfg.auto_clean_pct && gap_ok {
+        clean_with(rt, &cfg.clean_areas, &format!("RAM use {usage}%"));
+    } else if cfg.auto_clean_minutes > 0
+        && since.is_none_or(|e| e >= Duration::from_secs(u64::from(cfg.auto_clean_minutes) * 60))
+    {
+        clean_with(rt, &cfg.clean_areas, "on schedule");
+    }
+}
+
+fn gb(bytes: u64) -> String {
+    format!("{:.1} GB", bytes as f64 / (1024.0 * 1024.0 * 1024.0))
 }
 
 /// Wake the thread so it picks up changed settings (or shutdown).
@@ -233,6 +309,7 @@ fn run(app: &AppHandle) {
     let st = app.state::<AppState>();
     let rt = &st.memory;
     let mut last_dry_log = None;
+    let mut tooltip_set = false;
     loop {
         if st.shut_down.load(Ordering::SeqCst) {
             leantune_memory::release_timer_resolution();
@@ -245,11 +322,23 @@ fn run(app: &AppHandle) {
         } else {
             lock(&rt.inner).paused_for = None;
         }
+        let auto = cfg.auto_clean_pct > 0 || cfg.auto_clean_minutes > 0 || cfg.tray_usage;
+        if auto {
+            auto_tick(app, rt, &cfg);
+        }
+        if cfg.tray_usage != tooltip_set {
+            if !cfg.tray_usage {
+                if let Some(tray) = app.tray_by_id("main") {
+                    let _ = tray.set_tooltip(Some("Leantune"));
+                }
+            }
+            tooltip_set = cfg.tray_usage;
+        }
 
         let guard = lock(&rt.inner);
         let seen = guard.generation;
-        if cfg.standby_cleaner {
-            let poll = Duration::from_millis(cfg.poll_ms);
+        if cfg.standby_cleaner || auto {
+            let poll = if cfg.standby_cleaner { Duration::from_millis(cfg.poll_ms) } else { Duration::from_secs(2) };
             drop(rt.wake.wait_timeout_while(guard, poll, |i| i.generation == seen));
         } else {
             drop(rt.wake.wait_while(guard, |i| i.generation == seen));

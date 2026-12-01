@@ -52,6 +52,93 @@ pub struct SleepMeasurement {
     pub max_ms: f64,
 }
 
+/// What a memory clean-up touches (the areas Mem Reduct, EasyMem and Wise
+/// Memory Optimizer offer).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CleanAreas {
+    /// Trim every process's working set (its pages move to standby/modified).
+    pub working_sets: bool,
+    /// Trim the system file cache's working set.
+    pub system_cache: bool,
+    /// Write changed pages to disk and free them.
+    pub modified_list: bool,
+    /// Drop only the lowest-priority cached pages.
+    pub standby_low: bool,
+    /// Drop all cached pages (overrides `standby_low`).
+    pub standby_all: bool,
+    /// Merge identical memory pages (Windows 10+).
+    pub combine_pages: bool,
+    /// Write pending registry changes and drop its cache (Windows 8.1+).
+    pub registry_cache: bool,
+}
+
+impl CleanAreas {
+    /// Quick and gentle: what apps aren't using right now.
+    pub const LIGHT: CleanAreas = CleanAreas {
+        working_sets: true,
+        system_cache: false,
+        modified_list: false,
+        standby_low: true,
+        standby_all: false,
+        combine_pages: false,
+        registry_cache: false,
+    };
+    /// The usual memory-cleaner run.
+    pub const NORMAL: CleanAreas = CleanAreas {
+        working_sets: true,
+        system_cache: true,
+        modified_list: true,
+        standby_low: true,
+        standby_all: false,
+        combine_pages: false,
+        registry_cache: true,
+    };
+    /// Everything, including all cached files.
+    pub const DEEP: CleanAreas = CleanAreas {
+        working_sets: true,
+        system_cache: true,
+        modified_list: true,
+        standby_low: true,
+        standby_all: true,
+        combine_pages: true,
+        registry_cache: true,
+    };
+
+    pub fn any(&self) -> bool {
+        self.working_sets
+            || self.system_cache
+            || self.modified_list
+            || self.standby_low
+            || self.standby_all
+            || self.combine_pages
+            || self.registry_cache
+    }
+}
+
+impl Default for CleanAreas {
+    fn default() -> Self {
+        CleanAreas::NORMAL
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CleanReport {
+    /// How much more memory was available afterwards.
+    pub freed_bytes: u64,
+    pub done: Vec<String>,
+    pub failed: Vec<String>,
+}
+
+/// Percentage of RAM in use (0-100).
+pub fn usage_pct(stats: &MemoryStats) -> u8 {
+    if stats.total_bytes == 0 {
+        return 0;
+    }
+    let used = stats.total_bytes.saturating_sub(stats.available_bytes);
+    ((used as f64 / stats.total_bytes as f64) * 100.0).round().clamp(0.0, 100.0) as u8
+}
+
 /// The cleaner's rule: purge only when the standby list has grown to at least
 /// `standby_min_mb` AND free memory has dropped below `free_below_mb`. Both
 /// must hold, so a PC with plenty of free memory is never touched. Unknown
@@ -92,7 +179,7 @@ pub fn normalize_exe(name: &str) -> String {
 
 #[cfg(windows)]
 pub use win::{
-    measure_sleep, purge_standby, release_timer_resolution, request_timer_resolution, stats,
+    clean, measure_sleep, purge_standby, release_timer_resolution, request_timer_resolution, stats,
     timer_resolution,
 };
 
@@ -117,6 +204,9 @@ mod unsupported {
     pub fn release_timer_resolution() {}
     pub fn measure_sleep(_samples: u32) -> Option<SleepMeasurement> {
         None
+    }
+    pub fn clean(_areas: &CleanAreas) -> CleanReport {
+        CleanReport { failed: vec!["only supported on Windows".into()], ..Default::default() }
     }
 }
 #[cfg(not(windows))]
@@ -166,6 +256,19 @@ mod tests {
         assert!((m.mean_ms - 1.5).abs() < 1e-9);
         assert_eq!(m.min_ms, 1.0);
         assert_eq!(m.max_ms, 2.0);
+    }
+
+    #[test]
+    fn usage_and_presets() {
+        let s = MemoryStats { total_bytes: 1000, free_bytes: None, standby_bytes: None, modified_bytes: None, available_bytes: 250 };
+        assert_eq!(usage_pct(&s), 75);
+        assert_eq!(usage_pct(&MemoryStats { total_bytes: 0, ..s }), 0);
+        let (light, deep) = (CleanAreas::LIGHT, CleanAreas::DEEP);
+        assert!(light.any() && !light.standby_all);
+        assert!(deep.standby_all && deep.combine_pages);
+        assert_eq!(CleanAreas::default(), CleanAreas::NORMAL);
+        let none = CleanAreas { working_sets: false, standby_low: false, ..CleanAreas::LIGHT };
+        assert!(!none.any());
     }
 
     #[test]

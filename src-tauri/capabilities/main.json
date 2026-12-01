@@ -45,6 +45,10 @@
     "allow-net-dns-benchmark",
     "allow-net-dns-apply",
     "allow-net-dns-restore",
-    "allow-net-flush-dns"
+    "allow-net-flush-dns",
+    "allow-memory-clean-now",
+    "allow-msi-list",
+    "allow-msi-set",
+    "allow-msi-restore"
   ]
 }

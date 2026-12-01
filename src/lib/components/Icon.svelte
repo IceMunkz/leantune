@@ -26,6 +26,7 @@
     memory: "M4 8h16v9H4zM8 8v9M12 8v9M16 8v9M6 17v3M10 17v3M14 17v3M18 17v3M6 5v3M18 5v3",
     boost: "M13 2L4.5 13.5H11L10 22l8.5-11.5H12z",
     network: "M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01",
+    msi: "M4 12h4l2-6 4 12 2-6h4",
   } as const;
   export type IconName = keyof typeof PATHS;
 </script>

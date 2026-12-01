@@ -299,6 +299,34 @@ pub async fn memory_measure_sleep(app: AppHandle) -> Result<SleepCheck, String> 
     .await
 }
 
+/// Run the memory cleaner now with the configured areas.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn memory_clean_now(app: AppHandle) -> Result<leantune_memory::CleanReport, String> {
+    blocking(app, |_, st| crate::memory_rt::clean_now(st)).await
+}
+
+// ---- MSI mode --------------------------------------------------------------
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn msi_list(app: AppHandle) -> Result<crate::msi_rt::MsiOverview, String> {
+    blocking(app, |_, _| Ok(crate::msi_rt::overview())).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn msi_set(
+    app: AppHandle,
+    instance_id: String,
+    msi: Option<bool>,
+    priority: Option<leantune_msi::Priority>,
+) -> Result<crate::msi_rt::MsiOverview, String> {
+    blocking(app, move |_, _| crate::msi_rt::set(&instance_id, msi, priority)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn msi_restore(app: AppHandle) -> Result<Vec<String>, String> {
+    blocking(app, |_, _| crate::msi_rt::restore_all()).await
+}
+
 // ---- boost -----------------------------------------------------------------
 
 #[tauri::command(rename_all = "snake_case")]

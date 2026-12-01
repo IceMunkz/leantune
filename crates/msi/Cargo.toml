@@ -1,0 +1,11 @@
+[package]
+name = "leantune-msi"
+description = "MSI mode per device: list PCI devices with their interrupt mode, switch MSI on or off, set interrupt priority, restore."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+leantune-core.workspace = true
+serde.workspace = true
+anyhow.workspace = true

@@ -57,8 +57,9 @@ pub fn show_main_window_later(app: &AppHandle) {
 
 pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open Leantune", true, None::<&str>)?;
+    let clean = MenuItem::with_id(app, "clean", "Clean memory now", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &clean, &quit])?;
 
     let mut builder = TrayIconBuilder::with_id("main")
         .tooltip("Leantune")
@@ -66,6 +67,15 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => show_main_window_later(app),
+            "clean" => {
+                let app = app.clone();
+                std::thread::spawn(move || {
+                    let st = app.state::<AppState>();
+                    if let Err(e) = crate::memory_rt::clean_now(&st) {
+                        log::warn!("tray clean: {e}");
+                    }
+                });
+            }
             "quit" => quit_app(app),
             _ => {}
         })
