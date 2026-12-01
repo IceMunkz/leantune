@@ -43,7 +43,7 @@
     <p class="muted small">Checks your drives' health and free space, whether a restart is waiting, how long Windows has been running and how old the graphics driver is. Takes a couple of seconds; nothing is changed.</p>
   {:else}
     <ul class="findings">
-      {#each report.findings as f (f.title)}
+      {#each report.findings as f, i (i)}
         {@const page = asPage(f.page)}
         <li class="finding {f.level}">
           <Icon name={ICON[f.level]} size={15} />
@@ -56,16 +56,16 @@
       {/each}
     </ul>
     <div class="facts small">
-      {#each report.disks as d (d.name)}
+      {#each report.disks as d, i (i)}
         {@const extra = [d.temperature !== null ? `${d.temperature} °C` : "", d.wear !== null ? `${d.wear}% worn` : ""].filter(Boolean)}
         <div>
           <span class="faint">{d.media || "Drive"}</span> {d.name} · <span class:bad={d.health !== "Healthy"}>{d.health || "unknown"}</span>{extra.length ? ` · ${extra.join(" · ")}` : ""}
         </div>
       {/each}
-      {#each report.volumes as v (v.letter)}
+      {#each report.volumes as v, i (i)}
         <div><span class="faint">Drive {v.letter}:</span> {formatBytes(v.free)} free of {formatBytes(v.size)}</div>
       {/each}
-      {#each report.gpus as g (g.name)}
+      {#each report.gpus as g, i (i)}
         <div><span class="faint">Graphics driver</span> {g.name} · {g.driver}{g.date ? ` (${g.date})` : ""}</div>
       {/each}
       <div><span class="faint">Running for</span> {days(report.uptime_s) ? `${days(report.uptime_s)} days` : "less than a day"}</div>

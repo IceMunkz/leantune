@@ -7,6 +7,7 @@
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 
 use leantune_frames::{Comparison, Drawing, Ended, FrameStats};
@@ -21,6 +22,15 @@ pub const MAX_SECONDS: u64 = 300;
 const MAX_DELAY: u64 = 60;
 
 static CANCEL: AtomicBool = AtomicBool::new(false);
+/// Held for a whole measurement (countdown included), so a second one can't
+/// start or clear the first one's cancel request.
+static MEASURING: Mutex<()> = Mutex::new(());
+/// Held for each load, change and save of `fps-runs.json`.
+static STORE: Mutex<()> = Mutex::new(());
+
+fn store_lock() -> MutexGuard<'static, ()> {
+    crate::state::lock(&STORE)
+}
 
 /// What was going on during a run, so two runs can be told apart.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -49,6 +59,11 @@ fn path() -> PathBuf {
 }
 
 pub fn runs() -> Vec<FpsRun> {
+    let _g = store_lock();
+    load()
+}
+
+fn load() -> Vec<FpsRun> {
     std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
 }
 
@@ -85,6 +100,7 @@ fn context(st: &AppState) -> RunContext {
 /// Wait `delay` s (time to switch to the game), then measure `pid` for
 /// `seconds`. Saves and returns the run. `fps_cancel` stops either part.
 pub fn measure(st: &AppState, pid: u32, process: String, seconds: u64, delay: u64, label: String) -> Result<FpsRun, String> {
+    let _measuring = MEASURING.try_lock().map_err(|_| "another FPS measurement is already running".to_string())?;
     CANCEL.store(false, Ordering::SeqCst);
     let seconds = seconds.clamp(MIN_SECONDS, MAX_SECONDS);
     for _ in 0..delay.min(MAX_DELAY) * 10 {
@@ -115,10 +131,13 @@ pub fn measure(st: &AppState, pid: u32, process: String, seconds: u64, delay: u6
         l => l.chars().take(60).collect(),
     };
     let run = FpsRun { id: format!("run-{at:x}-{pid:x}"), label, process, at, ended, stats, context: ctx };
-    let mut all = runs();
-    all.insert(0, run.clone());
-    all.truncate(MAX_RUNS);
-    save(&all)?;
+    {
+        let _g = store_lock();
+        let mut all = load();
+        all.insert(0, run.clone());
+        all.truncate(MAX_RUNS);
+        save(&all)?;
+    }
     log::info!("fps: {} {:.1} avg, {:.1} 1% low over {:.0} s", run.process, run.stats.avg_fps, run.stats.low1_fps, run.stats.seconds);
     Ok(run)
 }
@@ -127,15 +146,22 @@ pub fn cancel() {
     CANCEL.store(true, Ordering::SeqCst);
 }
 
+/// A measurement is running (or counting down).
+pub fn busy() -> bool {
+    MEASURING.try_lock().is_err()
+}
+
 pub fn delete(id: &str) -> Result<Vec<FpsRun>, String> {
-    let mut all = runs();
+    let _g = store_lock();
+    let mut all = load();
     all.retain(|r| r.id != id);
     save(&all)?;
     Ok(all)
 }
 
 pub fn rename(id: &str, label: &str) -> Result<Vec<FpsRun>, String> {
-    let mut all = runs();
+    let _g = store_lock();
+    let mut all = load();
     let r = all.iter_mut().find(|r| r.id == id).ok_or("that run isn't there any more")?;
     let l = label.trim();
     if !l.is_empty() {

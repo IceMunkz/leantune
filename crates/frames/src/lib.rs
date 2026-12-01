@@ -206,6 +206,9 @@ pub struct Comparison {
 pub enum Verdict {
     Better,
     Worse,
+    /// One of average FPS and 1% lows got clearly better and the other
+    /// clearly worse.
+    Mixed,
     /// Within normal run-to-run variation.
     Same,
 }
@@ -227,13 +230,11 @@ pub fn compare(a: &FrameStats, b: &FrameStats) -> Comparison {
     let low1_pct = pct(a.low1_fps, b.low1_fps);
     // 1% lows move more between runs than the average does, so they get a
     // wider noise band.
-    let score = |avg: f64, low: f64| -> i32 {
-        let s = |v: f64, band: f64| if v > band { 1 } else if v < -band { -1 } else { 0 };
-        s(avg, NOISE_PCT) + s(low, NOISE_PCT * 2.0)
-    };
-    let verdict = match score(avg_pct, low1_pct) {
-        s if s > 0 => Verdict::Better,
-        s if s < 0 => Verdict::Worse,
+    let s = |v: f64, band: f64| if v > band { 1 } else if v < -band { -1 } else { 0 };
+    let verdict = match (s(avg_pct, NOISE_PCT), s(low1_pct, NOISE_PCT * 2.0)) {
+        (1, -1) | (-1, 1) => Verdict::Mixed,
+        (a, l) if a + l > 0 => Verdict::Better,
+        (a, l) if a + l < 0 => Verdict::Worse,
         _ => Verdict::Same,
     };
     Comparison {
@@ -346,10 +347,13 @@ mod tests {
     }
 
     #[test]
-    fn mixed_result_is_same() {
-        // Average up 5%, 1% lows down 10%: not a clear win.
+    fn mixed_result() {
+        // Average up 5%, 1% lows down 10%: a trade-off, not a win or noise.
         let a = FrameStats { frames: 1, seconds: 1.0, avg_fps: 100.0, low1_fps: 70.0, low01_fps: 50.0, median_ms: 10.0, p99_ms: 14.0, max_ms: 20.0, stutters: 0, vsync: false, sample_ms: vec![] };
         let b = FrameStats { avg_fps: 105.0, low1_fps: 63.0, ..a.clone() };
-        assert_eq!(compare(&a, &b).verdict, Verdict::Same);
+        assert_eq!(compare(&a, &b).verdict, Verdict::Mixed);
+        // Within noise on both: same.
+        let c = FrameStats { avg_fps: 102.0, low1_fps: 68.0, ..a.clone() };
+        assert_eq!(compare(&a, &c).verdict, Verdict::Same);
     }
 }

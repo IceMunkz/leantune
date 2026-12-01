@@ -645,7 +645,7 @@ export interface FpsComparison {
   low1_pct: number;
   low01_pct: number;
   stutters_delta: number;
-  verdict: "better" | "worse" | "same";
+  verdict: "better" | "worse" | "mixed" | "same";
 }
 
 export interface MemoryStats {

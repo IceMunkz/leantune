@@ -168,7 +168,7 @@
         <li>These are the same settings as the game's own menu, so they're as safe with anti-cheat as changing them in the game. Nothing in the game's files is touched.</li>
         <li>Only settings the file already has are changed. A setting a game update renamed is skipped, never added.</li>
         <li>The game looks a little plainer: softer shadows, fewer effects. Untick anything you want to keep, or change it back in the game.</li>
-        <li><strong>Put back</strong> (and uninstalling Leantune) writes back exactly the values Leantune replaced; anything you changed in the game since stays.</li>
+        <li><strong>Put back</strong> (and uninstalling Leantune) writes back the values Leantune replaced. A setting you've changed in the game since, even one Leantune had changed, is left as you set it.</li>
         <li>Want proof? Measure with <button class="linklike" onclick={() => go("fps")}>FPS check</button> before and after.</li>
       </ul>
     </section>

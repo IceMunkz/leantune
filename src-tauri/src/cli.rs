@@ -77,15 +77,15 @@ pub fn undo_all() -> i32 {
         log::info!("undo-all (dry run): would undo {} change(s): {}", ids.len(), ids.join(", "));
         crate::network_rt::undo_all();
         crate::msi_rt::undo_all();
-        crate::startup_rt::undo_all();
-        crate::games_rt::undo_all();
+        let _ = crate::startup_rt::undo_all();
+        let _ = crate::games_rt::undo_all();
         return 0;
     }
 
     crate::network_rt::undo_all();
     crate::msi_rt::undo_all();
-    crate::startup_rt::undo_all();
-    crate::games_rt::undo_all();
+    let startup_ok = crate::startup_rt::undo_all();
+    let games_ok = crate::games_rt::undo_all();
     let report = engine.revert_all();
     log::info!("undo-all: undid {}, failed {}", report.succeeded.len(), report.failed.len());
     for f in &report.failed {
@@ -94,7 +94,10 @@ pub fn undo_all() -> i32 {
     if let Err(e) = crate::autostart::set_enabled(false) {
         log::warn!("undo-all: could not remove the Start with Windows task: {e:#}");
     }
-    if report.failed.is_empty() {
+    if !startup_ok || !games_ok {
+        log::warn!("undo-all: some startup app or game settings couldn't be put back (see above)");
+    }
+    if report.failed.is_empty() && startup_ok && games_ok {
         0
     } else {
         1
