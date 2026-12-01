@@ -46,6 +46,9 @@ freely; change or remove existing ones only together with every caller.
 | `crates/memory` | standby list stats and purge, system timer resolution, `Sleep(1)` measurement |
 | `crates/boost` | Boost: group processes into apps, protection rules, close/relaunch apps, stop/start services |
 | `crates/msi` | per-device MSI (`MSISupported`) and `DevicePriority`, current mode from allocated IRQs, apply/restore |
+| `crates/frames` | FPS check: DXGI / D3D9 present events from a real-time ETW session, frame-time stats, run comparison |
+| `crates/startup` | Startup apps: `Run` keys and Startup folders, on/off through `Explorer\StartupApproved`, restore |
+| `crates/games` | Game settings: `games.toml` definitions, settings-file formats (ini, Valve KeyValues, convars, JSON), Highest FPS preset, per-value restore |
 | `crates/network` | adapters, ICMP ping stats, bufferbloat (WinHTTP load), DNS benchmark, per-interface DNS, NetQos policies |
 | `src-tauri` | Tauri v2 app: tray, lifecycle, commands, Autopilot |
 | `src`, `index.html`, `vite.config.ts`, `package.json` | Svelte 5 + Vite + TS frontend |
@@ -78,7 +81,8 @@ on Windows 11).
 ## Data directory
 
 `leantune_core::data_dir()` = `%ProgramData%\Leantune`. Files: `journal.json`
-(tweak backups), `profiles.json`, `settings.json`, `gpu-guard.json`. The app
+(tweak backups), `profiles.json`, `settings.json`, `gpu-guard.json`,
+`startup-backup.json`, `fps-runs.json`, `games-backup.json`. The app
 runs elevated, so writing there is fine. Write JSON atomically (write a temp
 file, then rename).
 
@@ -329,6 +333,20 @@ All JSON field names are snake_case; argument names too. Types are in
 | `net_dns_apply` | `provider: string` | `string[]` (adapter names changed; original saved first) |
 | `net_dns_restore` | — | `string[]` |
 | `net_flush_dns` | — | `null` |
+| `health_check` | — | `HealthReport` (drives, volumes, GPUs, uptime, pending restart, findings) |
+| `games_list` | — | `GamesOverview` (games found, each preset setting's current value) |
+| `games_apply` | `id: string, keys: string[]` | `GamesOverview` (refused while the game runs; originals saved first) |
+| `games_restore` | `id: string` | `GamesOverview` |
+| `startup_list` | — | `StartupOverview` (entries, ids Leantune changed) |
+| `startup_set` | `id: string, enabled: boolean` | `StartupOverview` (original state saved first; locked entries refused) |
+| `startup_restore` | — | `string[]` |
+| `fps_apps` | — | `Drawing[]` (programs presenting frames, from a 2 s trace) |
+| `fps_measure` | `pid: number, process: string, seconds: number, delay: number, label: string` | `FpsRun` (waits `delay` s, measures, saves) |
+| `fps_cancel` | — | `null` (stops a running `fps_measure`) |
+| `fps_runs` | — | `FpsRun[]` (newest first, at most 50) |
+| `fps_delete` | `id: string` | `FpsRun[]` |
+| `fps_rename` | `id: string, label: string` | `FpsRun[]` |
+| `fps_compare` | `a: string, b: string` | `FpsComparison` (b relative to a, with a verdict) |
 
 Defined in the shell crate:
 
@@ -430,6 +448,58 @@ Events (shell → ui): `profile-activated` `{ profile_id, name }`,
   `DevicePriority` under `Device Parameters\Interrupt Management`; storage
   is refused. Originals (and keys Leantune created) go to
   `msi-backup.json`; restore and `--undo-all` put them back.
+
+## Startup apps and FPS check
+
+- Startup apps (`crates/startup`, `startup_rt.rs`): entries from
+  `HKCU`/`HKLM` `...\CurrentVersion\Run`, the 32-bit `WOW6432Node` `Run`
+  key and both Startup folders (shortcuts resolved with `IShellLinkW`).
+  On/off is the 12-byte value under `Explorer\StartupApproved\{Run, Run32,
+  StartupFolder}` that Task Manager writes (02 = on, 03 + FILETIME = off);
+  the entry itself is never edited or deleted. Entries whose program is part
+  of Windows, security software or anti-cheat (Boost's protection rules) are
+  locked on; audio, peripheral, GPU, hardware and network helpers ask first.
+  The original state value (or "none") goes to `startup-backup.json`;
+  restore and `--undo-all` put it back exactly.
+- FPS check (`crates/frames`, `frames_rt.rs`): a real-time ETW session
+  ("Leantune FPS check", QPC timestamps) with Microsoft-Windows-DXGI
+  (`Present_Start` 42, `PresentMultiplaneOverlay_Start` 55) and
+  Microsoft-Windows-D3D9 (`Present_Start` 1). Read-only, needs admin. Frame
+  time = time between presents on the process's busiest swap chain. 1% /
+  0.1% low = 1000 / 99th / 99.9th percentile frame time; a stutter is a frame
+  over twice the median and at least 4 ms longer. A comparison is "better" or
+  "worse" only past 3% on the average or 6% on the 1% low (run-to-run noise).
+  A session left by a killed process is stopped on the next start. Runs are
+  kept in `fps-runs.json` (50 newest). Vulkan and OpenGL games that don't
+  present through DXGI aren't seen.
+
+## Game settings and PC health
+
+- Game settings (`crates/games`, `games_rt.rs`): each game in `games.toml`
+  names its settings file (`%VAR%`, `*` folder segments, `{steam}` = every
+  Steam library from `libraryfolders.vdf`), format and preset values; every
+  `%LOCALAPPDATA%\<project>\Saved\Config\Windows*\GameUserSettings.ini`
+  gets the shared Unreal `sg.*` preset (listed only if it has at least one
+  `[ScalabilityGroups]` key). Edits change one value in place and keep every
+  other byte; keys the file doesn't have are never added. A test checks the
+  preset never lowers texture, resolution, view distance, FOV, anti-aliasing
+  or visibility settings, only ever sets 0 / False / "Off", and never names
+  an upscaling, frame-generation, sharpening or vendor latency setting
+  (DLSS, DLAA, FSR, XeSS, Reflex, Anti-Lag). The catalog has the same rule:
+  no recommended or Maximum-level tweak may turn those on, and the upscaling
+  and Reflex / Anti-Lag entries stay manual steps. Applying is refused while one of the game's
+  processes runs and for read-only files. The replaced values go to
+  `games-backup.json`; "Put back" and `--undo-all` write them back.
+- PC health (`health.rs`): one PowerShell query (`Get-PhysicalDisk`,
+  `Get-StorageReliabilityCounter`, `Get-Volume`, `Win32_VideoController`)
+  plus the two reboot-pending registry keys and `GetTickCount64`. Findings
+  (`findings()`, unit-tested): drive health not Healthy, wear >= 80%,
+  temperature >= 70 °C, read errors, low free space (absolute and
+  percentage), pending restart, 7+ days up, GPU driver a year old, more
+  than 12 startup apps on.
+- `device_registry` actions can also target `key = "tcpip_interface"`: the
+  adapter's `Tcpip\Parameters\Interfaces\{NetCfgInstanceId}` key (used by
+  the Nagle tweak).
 
 ## Network (`src-tauri/src/network_rt.rs`, `crates/network`)
 

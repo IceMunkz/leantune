@@ -17,7 +17,10 @@
   import Overview from "./pages/Overview.svelte";
   import Profiles from "./pages/Profiles.svelte";
   import Settings from "./pages/Settings.svelte";
+  import Fps from "./pages/Fps.svelte";
+  import Games from "./pages/Games.svelte";
   import Simple from "./pages/Simple.svelte";
+  import Startup from "./pages/Startup.svelte";
   import Tweaks from "./pages/Tweaks.svelte";
 
   const NAV: { page: Page; label: string; icon: IconName }[] = [
@@ -25,8 +28,11 @@
     { page: "tweaks", label: "Tweaks", icon: "tweaks" },
     { page: "manual", label: "Manual steps", icon: "manual" },
     { page: "cleanup", label: "Cleanup", icon: "cleanup" },
+    { page: "startup", label: "Startup apps", icon: "startup" },
     { page: "memory", label: "Memory & timer", icon: "memory" },
     { page: "boost", label: "Boost", icon: "boost" },
+    { page: "games", label: "Game settings", icon: "sliders" },
+    { page: "fps", label: "FPS check", icon: "fps" },
     { page: "network", label: "Network", icon: "network" },
     { page: "msi", label: "Interrupts (MSI)", icon: "msi" },
     { page: "profiles", label: "Game profiles", icon: "profiles" },
@@ -155,6 +161,12 @@
       <Manual />
     {:else if nav.page === "cleanup"}
       <Cleanup />
+    {:else if nav.page === "startup"}
+      <Startup />
+    {:else if nav.page === "games"}
+      <Games />
+    {:else if nav.page === "fps"}
+      <Fps />
     {:else if nav.page === "msi"}
       <Msi />
     {:else if nav.page === "network"}

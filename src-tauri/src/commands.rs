@@ -327,6 +327,96 @@ pub async fn msi_restore(app: AppHandle) -> Result<Vec<String>, String> {
     blocking(app, |_, _| crate::msi_rt::restore_all()).await
 }
 
+// ---- startup apps --------------------------------------------------------
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn startup_list(app: AppHandle) -> Result<crate::startup_rt::StartupOverview, String> {
+    blocking(app, |_, _| Ok(crate::startup_rt::overview())).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn startup_set(app: AppHandle, id: String, enabled: bool) -> Result<crate::startup_rt::StartupOverview, String> {
+    blocking(app, move |_, _| crate::startup_rt::set(&id, enabled)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn startup_restore(app: AppHandle) -> Result<Vec<String>, String> {
+    blocking(app, |_, _| crate::startup_rt::restore_all()).await
+}
+
+// ---- PC health -------------------------------------------------------------
+
+/// Drive health and space, pending restart, uptime, driver age (about 2 s).
+#[tauri::command(rename_all = "snake_case")]
+pub async fn health_check(app: AppHandle) -> Result<crate::health::HealthReport, String> {
+    blocking(app, |_, _| crate::health::check()).await
+}
+
+// ---- game settings -------------------------------------------------------
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn games_list(app: AppHandle) -> Result<crate::games_rt::GamesOverview, String> {
+    blocking(app, |_, _| crate::games_rt::overview()).await
+}
+
+/// Set the picked settings (by key) of one game to their "Highest FPS" values.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn games_apply(app: AppHandle, id: String, keys: Vec<String>) -> Result<crate::games_rt::GamesOverview, String> {
+    blocking(app, move |_, _| crate::games_rt::apply(&id, keys)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn games_restore(app: AppHandle, id: String) -> Result<crate::games_rt::GamesOverview, String> {
+    blocking(app, move |_, _| crate::games_rt::restore(&id)).await
+}
+
+// ---- FPS check -------------------------------------------------------------
+
+/// Programs drawing frames right now (takes about 2 s).
+#[tauri::command(rename_all = "snake_case")]
+pub async fn fps_apps(app: AppHandle) -> Result<Vec<leantune_frames::Drawing>, String> {
+    blocking(app, |_, _| crate::frames_rt::apps()).await
+}
+
+/// Wait `delay` s, then measure `pid` for `seconds`. Returns the saved run.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn fps_measure(
+    app: AppHandle,
+    pid: u32,
+    process: String,
+    seconds: u64,
+    delay: u64,
+    label: String,
+) -> Result<crate::frames_rt::FpsRun, String> {
+    blocking(app, move |_, st| crate::frames_rt::measure(st, pid, process, seconds, delay, label)).await
+}
+
+/// Not through `blocking`: it must not wait behind anything.
+#[tauri::command(rename_all = "snake_case")]
+pub fn fps_cancel() {
+    crate::frames_rt::cancel();
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn fps_runs(app: AppHandle) -> Result<Vec<crate::frames_rt::FpsRun>, String> {
+    blocking(app, |_, _| Ok(crate::frames_rt::runs())).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn fps_delete(app: AppHandle, id: String) -> Result<Vec<crate::frames_rt::FpsRun>, String> {
+    blocking(app, move |_, _| crate::frames_rt::delete(&id)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn fps_rename(app: AppHandle, id: String, label: String) -> Result<Vec<crate::frames_rt::FpsRun>, String> {
+    blocking(app, move |_, _| crate::frames_rt::rename(&id, &label)).await
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn fps_compare(app: AppHandle, a: String, b: String) -> Result<leantune_frames::Comparison, String> {
+    blocking(app, move |_, _| crate::frames_rt::compare(&a, &b)).await
+}
+
 // ---- boost -----------------------------------------------------------------
 
 #[tauri::command(rename_all = "snake_case")]

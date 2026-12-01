@@ -12,6 +12,12 @@ import type {
   Catalog,
   CleanReport,
   DnsResult,
+  Drawing,
+  GamesOverview,
+  HealthReport,
+  FpsComparison,
+  FpsRun,
+  StartupOverview,
   NetOverview,
   PingStats,
   CleanupReport,
@@ -96,6 +102,25 @@ export const api = {
   msiSet: (instance_id: string, msi: boolean | null, priority: MsiPriority | null) =>
     call<MsiOverview>("msi_set", { instance_id, msi, priority }),
   msiRestore: () => call<string[]>("msi_restore"),
+
+  healthCheck: () => call<HealthReport>("health_check"),
+
+  gamesList: () => call<GamesOverview>("games_list"),
+  gamesApply: (id: string, keys: string[]) => call<GamesOverview>("games_apply", { id, keys }),
+  gamesRestore: (id: string) => call<GamesOverview>("games_restore", { id }),
+
+  startupList: () => call<StartupOverview>("startup_list"),
+  startupSet: (id: string, enabled: boolean) => call<StartupOverview>("startup_set", { id, enabled }),
+  startupRestore: () => call<string[]>("startup_restore"),
+
+  fpsApps: () => call<Drawing[]>("fps_apps"),
+  fpsMeasure: (pid: number, process: string, seconds: number, delay: number, label: string) =>
+    call<FpsRun>("fps_measure", { pid, process, seconds, delay, label }),
+  fpsCancel: () => call<null>("fps_cancel"),
+  fpsRuns: () => call<FpsRun[]>("fps_runs"),
+  fpsDelete: (id: string) => call<FpsRun[]>("fps_delete", { id }),
+  fpsRename: (id: string, label: string) => call<FpsRun[]>("fps_rename", { id, label }),
+  fpsCompare: (a: string, b: string) => call<FpsComparison>("fps_compare", { a, b }),
 
   boostScan: () => call<BoostScan>("boost_scan"),
   boostStatus: () => call<BoostStatus>("boost_status"),
