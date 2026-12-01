@@ -118,6 +118,10 @@ pub enum DeviceKey {
     /// `HKLM\SYSTEM\CurrentControlSet\Control\Class\<class guid>\<NNNN>`
     /// (driver settings, e.g. NIC advanced properties like `*InterruptModeration`).
     Driver,
+    /// `HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\<id>`,
+    /// where `<id>` is the adapter's `NetCfgInstanceId` (network adapters
+    /// only; per-adapter TCP/IP settings such as `TcpAckFrequency`).
+    TcpipInterface,
 }
 
 /// Optional way to detect whether a `command` action is currently applied:

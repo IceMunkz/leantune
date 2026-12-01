@@ -10,6 +10,9 @@ members = [
     "crates/boost",
     "crates/network",
     "crates/msi",
+    "crates/frames",
+    "crates/startup",
+    "crates/games",
     "src-tauri",
 ]
 
@@ -29,6 +32,9 @@ leantune-memory = { path = "crates/memory" }
 leantune-boost = { path = "crates/boost" }
 leantune-network = { path = "crates/network" }
 leantune-msi = { path = "crates/msi" }
+leantune-frames = { path = "crates/frames" }
+leantune-startup = { path = "crates/startup" }
+leantune-games = { path = "crates/games" }
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

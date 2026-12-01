@@ -261,6 +261,32 @@ mod tests {
         }
     }
 
+    /// Optimize my PC, Autopilot and the Maximum level never turn on
+    /// upscaling, frame generation, sharpening or vendor latency features:
+    /// those change how games look and behave, so they stay your choice
+    /// (the catalog only describes them as manual steps).
+    #[test]
+    fn presets_never_force_upscaling_or_vendor_features() {
+        const BANNED: &[&str] = &[
+            "dlss", "dlaa", "fsr", "xess", "upscal", "superres", "supersampl", "framegen", "frame gen", "reflex",
+            "antilag", "anti-lag", "anti_lag", "sharpen", "imagescal", "image scal",
+        ];
+        let c = builtin().unwrap();
+        for t in c.tweaks.iter().filter(|t| t.recommended || t.max_preset) {
+            for a in &t.actions {
+                let text = format!("{a:?}").to_lowercase();
+                for b in BANNED {
+                    assert!(!text.contains(b), "{} turns on {b}: {text}", t.id);
+                }
+            }
+        }
+        // The upscaling and latency-mode advice stays advice.
+        for id in ["gaming.try_upscaling", "gaming.use_reflex_or_anti_lag"] {
+            let t = c.tweak(id).unwrap();
+            assert!(t.is_manual() && !t.recommended && !t.max_preset, "{id} must stay a manual step");
+        }
+    }
+
     #[test]
     fn autopilot_never_picks_security_or_irreversible_tweaks() {
         let c = builtin().unwrap();

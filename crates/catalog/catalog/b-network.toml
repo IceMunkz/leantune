@@ -497,3 +497,107 @@ Leantune's Network page has a built-in bufferbloat test (Test bufferbloat); or u
 sources = [
   { guide = "fr33thy", ref = "Ultimate: 7 Hardware/7 Network Bufferbloat Test" },
 ]
+
+[[tweak]]
+id = "network.disable_nagle"
+name = "Turn off Nagle's algorithm and delayed ACKs"
+category = "network"
+description = "Makes Windows send each small TCP packet straight away instead of bundling it (Nagle's algorithm), and acknowledge every packet instead of every second one (delayed ACK), on every network adapter. Paid tuning apps sell this as a ping fix."
+risk = "safe"
+evidence = "disputed"
+recommended = false
+requires_reboot = true
+notes = "Honestly: it rarely matters for games. Almost all shooters use UDP, which Nagle doesn't touch, and games that use TCP turn Nagle off for their own connections already. Older TCP-based games (some MMOs) can feel snappier. The cost is a few more tiny packets."
+sources = [
+  { guide = "microsoft", ref = "TcpAckFrequency and TCPNoDelay (per-interface TCP/IP parameters)" },
+]
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "tcpip_interface"
+name = "TcpAckFrequency"
+type = "dword"
+value = 1
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "tcpip_interface"
+name = "TCPNoDelay"
+type = "dword"
+value = 1
+
+[[tweak]]
+id = "network.disable_interrupt_moderation"
+name = "Turn off network adapter interrupt moderation"
+category = "network"
+description = "Makes the network adapter tell the CPU about every packet as it arrives, instead of grouping several packets into one interrupt. Packets reach the game slightly sooner."
+risk = "moderate"
+evidence = "disputed"
+recommended = false
+requires_reboot = true
+notes = "Raises CPU use at high traffic (downloads, streaming), which can cost FPS on slower CPUs. The gain is well under a millisecond. Drivers that don't support the setting ignore it."
+sources = [
+  { guide = "microsoft", ref = "Standardized INF keywords for NDIS: *InterruptModeration" },
+]
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "*InterruptModeration"
+type = "string"
+value = "0"
+
+[[tweak]]
+id = "network.disable_flow_control"
+name = "Turn off network adapter flow control"
+category = "network"
+description = "Stops the adapter pausing traffic when the other end (router, switch) asks it to slow down."
+risk = "moderate"
+evidence = "disputed"
+recommended = false
+requires_reboot = true
+notes = "Can help on a link that keeps pausing; can cause dropped packets on a congested one. Leave it on unless you have a reason. Drivers that don't support the setting ignore it."
+sources = [
+  { guide = "microsoft", ref = "Standardized INF keywords for NDIS: *FlowControl" },
+]
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "*FlowControl"
+type = "string"
+value = "0"
+
+[[tweak]]
+id = "network.disable_large_send_offload"
+name = "Turn off Large Send Offload"
+category = "network"
+description = "Makes Windows split big outgoing data into packets itself instead of handing that job to the network adapter. Some adapters' offload adds small delays or has bugs."
+risk = "moderate"
+evidence = "disputed"
+recommended = false
+requires_reboot = true
+notes = "Uses a little more CPU when uploading. Only worth trying if uploads stutter or a driver is known to misbehave."
+sources = [
+  { guide = "microsoft", ref = "Standardized INF keywords for NDIS: *LsoV2IPv4, *LsoV2IPv6" },
+]
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "*LsoV2IPv4"
+type = "string"
+value = "0"
+
+[[tweak.action]]
+kind = "device_registry"
+class = "net"
+key = "driver"
+name = "*LsoV2IPv6"
+type = "string"
+value = "0"
