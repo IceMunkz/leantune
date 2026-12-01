@@ -16,6 +16,12 @@ A free, open-source Windows 10/11 optimizer that stays out of your way.
 
 ## Features
 
+- **Simple view (the default)**: one **Optimize my PC** button applies the
+  safe recommended tweaks (with a restore point), clears temp files and turns
+  on Autopilot. It never disables Xbox or game services, removes apps or
+  lowers security, and **Undo everything** puts it all back. Shortcuts lead to
+  Cleanup, Game profiles, History and Tweaks; *Advanced view* has the whole
+  app.
 - **Autopilot (on by default)**: after the first launch you don't need to do
   anything. Leantune starts with Windows in the tray (about 4 MB), keeps the
   recommended tweaks applied, puts back any that a Windows update resets, and

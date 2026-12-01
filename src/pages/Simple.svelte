@@ -1,0 +1,537 @@
+<script lang="ts">
+  import Icon, { type IconName } from "../lib/components/Icon.svelte";
+  import { formatBytes, plural } from "../lib/format";
+  import {
+    app,
+    loadAll,
+    openAdvanced,
+    runSimpleOptimize,
+    setView,
+    simple,
+    simpleSafeIds,
+    simpleUndoAll,
+  } from "../lib/state.svelte";
+
+  let sys = $derived(app.system);
+  let admin = $derived(sys?.is_admin ?? false);
+  let pending = $derived(app.ready ? simpleSafeIds() : []);
+  let autopilotOn = $derived(app.settings?.autopilot ?? false);
+  // "Already optimized": nothing safe left to apply and maintenance is on.
+  let optimized = $derived(autopilotOn && pending.length === 0);
+  let changedByLeantune = $derived(app.history.length);
+  // A clean win only if everything actually took effect — no failed tweaks, no
+  // cleanup errors, and maintenance really turned on. Non-fatal warnings (e.g.
+  // a restore point already made today) don't demote it; they show on their own.
+  let fullSuccess = $derived(
+    simple.phase === "done" && simple.maintenanceOn && !simple.cleanupError && simple.failed.length === 0,
+  );
+
+  async function undoEverything() {
+    if (
+      !confirm(
+        "Undo every change Leantune made and turn off automatic maintenance?\n\n" +
+          "Settings go back exactly as they were. Deleted junk files can't be brought back.",
+      )
+    )
+      return;
+    await simpleUndoAll();
+  }
+
+  function done() {
+    simple.phase = "idle";
+  }
+
+  // What the one-click run will and won't do, in plain language.
+  const willDo = [
+    "Apply the safe, recommended Windows settings",
+    "Clear temporary and cache files",
+    "Keep your PC tuned automatically from now on",
+  ];
+  const wontDo = [
+    "Never disables Xbox, game sign-in or multiplayer",
+    "Never removes your apps, games or files",
+    "Never lowers your PC's security",
+  ];
+
+  // Plain-language doorways into the advanced features, so a first-time user can
+  // reach them without hunting through the full app. Each opens the real page
+  // but leaves Simple as the saved default (openAdvanced), so they come back
+  // here next launch. GPU tuning and BIOS steps stay behind "Advanced view" on
+  // purpose — they're not one-click-safe for a casual user.
+  const more: { icon: IconName; title: string; text: string; open: () => void }[] = [
+    {
+      icon: "cleanup",
+      title: "Free up disk space",
+      text: "Find and clear junk files, old caches and update leftovers.",
+      open: () => openAdvanced("cleanup"),
+    },
+    {
+      icon: "profiles",
+      title: "Speed up a game",
+      text: "Give a game a boost automatically, just while you're playing.",
+      open: () => openAdvanced("profiles"),
+    },
+    {
+      icon: "history",
+      title: "See what changed",
+      text: "Review everything Leantune did, and undo anything you like.",
+      open: () => openAdvanced("history"),
+    },
+    {
+      icon: "tweaks",
+      title: "All tweaks & settings",
+      text: "Browse every tweak with plain-English safety ratings.",
+      open: () => openAdvanced("tweaks"),
+    },
+  ];
+</script>
+
+<div class="simple">
+  <div class="inner">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4" />
+        <path d="M7 16.5h10M7 12.5h7M7 8.5h4" stroke="var(--accent-text)" stroke-width="1.8" stroke-linecap="round" />
+      </svg>
+      <span class="name">Leantune</span>
+    </div>
+
+    {#if app.loadError}
+      <div class="card hero">
+        <div class="callout danger" role="alert">
+          <Icon name="alert" />
+          <div class="stack" style="gap:8px">
+            <div><strong>Leantune couldn't start.</strong> {app.loadError}</div>
+            <div><button class="btn" onclick={loadAll}>Try again</button></div>
+          </div>
+        </div>
+      </div>
+    {:else if !app.ready}
+      <div class="card hero center">
+        <span class="spinner big"></span>
+        <p class="muted">Getting ready&hellip;</p>
+      </div>
+
+    {:else if simple.phase === "running"}
+      <div class="card hero center">
+        <span class="spinner big"></span>
+        <h1>Optimizing your PC&hellip;</h1>
+        <p class="step">{simple.step}</p>
+        <p class="faint small">This usually takes under a minute. Please don't close the window.</p>
+      </div>
+
+    {:else if simple.phase === "done" || simple.phase === "error"}
+      <div class="card hero center">
+        {#if fullSuccess}
+          <div class="big-icon ok"><Icon name="check" size={34} /></div>
+          <h1>Your PC is optimized</h1>
+        {:else}
+          <div class="big-icon warn"><Icon name="alert" size={30} /></div>
+          <h1>Mostly done</h1>
+          <p class="muted">Some of it didn't go through, but everything that did is saved and can be undone.</p>
+        {/if}
+
+        <ul class="result">
+          <li>
+            <Icon name="check" size={15} />
+            <span>{plural(simple.applied, "safe improvement")} applied{simple.applied === 0 ? " (everything was already set)" : ""}</span>
+          </li>
+          <li class:bad={simple.cleanupError}>
+            <Icon name={simple.cleanupError ? "alert" : "cleanup"} size={15} />
+            <span>
+              {#if simple.cleanupError}
+                {simple.cleanupError}
+              {:else if simple.freedBytes > 0}
+                {formatBytes(simple.freedBytes)} of junk files cleared
+              {:else}
+                Junk files checked — nothing to clear
+              {/if}
+            </span>
+          </li>
+          <li class:off={!simple.maintenanceOn}>
+            <Icon name={simple.maintenanceOn ? "refresh" : "info"} size={15} />
+            <span>
+              {#if simple.maintenanceOn}
+                Automatic maintenance is on — Leantune will keep it this way
+              {:else}
+                Automatic maintenance isn't on — you can turn it on any time from Settings
+              {/if}
+            </span>
+          </li>
+        </ul>
+
+        {#if simple.rebootRequired}
+          <div class="callout info small"><Icon name="restart" /><span>A few changes finish after you restart Windows. Restart whenever it suits you.</span></div>
+        {/if}
+        {#if simple.failed.length}
+          <div class="callout warn small">
+            <Icon name="alert" />
+            <span>
+              {plural(simple.failed.length, "setting")} couldn't be applied{admin ? "" : " — Leantune needs to run as administrator"}.
+              {#if !admin}Close Leantune and reopen it as administrator, then try again.{/if}
+            </span>
+          </div>
+        {/if}
+        {#if simple.warnings.length}
+          <div class="callout info small">
+            <Icon name="info" />
+            <ul class="warnlist">
+              {#each simple.warnings as w (w)}<li>{w}</li>{/each}
+            </ul>
+          </div>
+        {/if}
+        {#if simple.error}
+          <div class="callout danger small"><Icon name="alert" /><span>{simple.error}</span></div>
+        {/if}
+
+        <div class="actions">
+          <button class="btn primary big" onclick={done}>Done</button>
+          <button class="btn" onclick={undoEverything}><Icon name="undo" size={14} /> Undo everything</button>
+        </div>
+      </div>
+
+    {:else if optimized}
+      <div class="card hero center">
+        <div class="big-icon ok"><Icon name="check" size={34} /></div>
+        <h1>Your PC is optimized</h1>
+        <p class="muted">
+          Leantune has applied the safe improvements and is keeping your PC tuned automatically.
+          There's nothing you need to do.
+        </p>
+        <div class="actions">
+          <button class="btn" onclick={runSimpleOptimize}><Icon name="refresh" size={14} /> Check again</button>
+          {#if changedByLeantune}
+            <button class="btn" onclick={undoEverything}><Icon name="undo" size={14} /> Undo everything</button>
+          {/if}
+        </div>
+      </div>
+
+    {:else}
+      <div class="card hero">
+        <h1>Optimize this PC</h1>
+        <p class="lede">
+          One click applies the safe Windows improvements, clears out junk files, and keeps your PC
+          tuned automatically. Every change is backed up first, so you can undo it all at any time.
+        </p>
+
+        {#if !admin}
+          <div class="callout warn" role="note">
+            <Icon name="alert" />
+            <div><strong>Run as administrator.</strong> Most improvements need it. Close Leantune and reopen it as administrator for the full effect — junk cleanup still works either way.</div>
+          </div>
+        {/if}
+
+        <button class="btn primary optimize" onclick={runSimpleOptimize}>
+          Optimize my PC
+        </button>
+        <p class="faint small count">
+          {pending.length ? `${plural(pending.length, "safe improvement")} ready to apply, plus junk cleanup.` : "No new improvements needed — this also clears junk and turns on automatic upkeep."}
+        </p>
+      </div>
+    {/if}
+
+    {#if app.ready && (simple.phase === "idle")}
+      <div class="card promise">
+        <div class="cols">
+          <div>
+            <h2 class="phead"><Icon name="check" size={14} /> What it does</h2>
+            <ul class="plist yes">
+              {#each willDo as item (item)}<li><Icon name="check" size={14} /><span>{item}</span></li>{/each}
+            </ul>
+          </div>
+          <div>
+            <h2 class="phead"><Icon name="shield" size={14} /> What it never touches</h2>
+            <ul class="plist no">
+              {#each wontDo as item (item)}<li><Icon name="shield" size={14} /><span>{item}</span></li>{/each}
+            </ul>
+          </div>
+        </div>
+      </div>
+    {/if}
+
+    {#if app.ready && simple.phase === "idle"}
+      <div class="card more">
+        <h2 class="mhead">Want to do more?</h2>
+        <div class="mgrid">
+          {#each more as m (m.title)}
+            <button class="mcard" onclick={m.open}>
+              <span class="mic"><Icon name={m.icon} size={18} /></span>
+              <span class="mtext">
+                <span class="mt">{m.title}</span>
+                <span class="md">{m.text}</span>
+              </span>
+              <Icon name="chevron" size={15} />
+            </button>
+          {/each}
+        </div>
+      </div>
+    {/if}
+
+    <div class="foot">
+      <button class="linklike" onclick={() => setView("advanced")}>Switch to Advanced view</button>
+      <span class="faint">the full app, with GPU tuning and BIOS steps — one click back to Simple any time</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .simple {
+    height: 100vh;
+    overflow: auto;
+    display: flex;
+    justify-content: center;
+    background: radial-gradient(1100px 600px at 50% -10%, rgba(91, 158, 240, 0.08), transparent 70%), var(--bg);
+  }
+  .inner {
+    width: 100%;
+    max-width: 640px;
+    padding: 40px 24px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .brand .name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 18px;
+  }
+  .hero {
+    padding: 28px;
+  }
+  .hero h1 {
+    font-size: 26px;
+    margin-bottom: 8px;
+  }
+  .center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+  }
+  .lede {
+    color: var(--text-2);
+    font-size: 14px;
+    margin-bottom: 18px;
+    max-width: 56ch;
+  }
+  .hero .callout {
+    margin-bottom: 18px;
+  }
+  .optimize {
+    width: 100%;
+    height: 56px;
+    font-size: 17px;
+    font-weight: 600;
+    border-radius: var(--radius);
+  }
+  .count {
+    margin-top: 10px;
+    text-align: center;
+  }
+  .big {
+    height: 40px;
+    padding: 0 20px;
+    font-size: 15px;
+  }
+  .spinner.big {
+    width: 34px;
+    height: 34px;
+    border-width: 3px;
+    margin-bottom: 8px;
+  }
+  .step {
+    color: var(--accent-text);
+    font-weight: 500;
+    min-height: 20px;
+  }
+  .big-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    margin-bottom: 4px;
+  }
+  .big-icon.ok {
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+  .big-icon.warn {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+  .result {
+    list-style: none;
+    margin: 14px 0 4px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+    width: 100%;
+    max-width: 44ch;
+  }
+  .result li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    color: var(--text-2);
+  }
+  .result li :global(svg) {
+    margin-top: 2px;
+    color: var(--ok);
+    flex: none;
+  }
+  .result li.bad {
+    color: var(--text);
+  }
+  .result li.bad :global(svg) {
+    color: var(--warn);
+  }
+  .result li.off {
+    color: var(--muted);
+  }
+  .result li.off :global(svg) {
+    color: var(--muted);
+  }
+  .warnlist {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .hero .callout.small {
+    width: 100%;
+    text-align: left;
+    margin-top: 10px;
+  }
+  .actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 18px;
+  }
+  .promise .cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .phead {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-2);
+    margin-bottom: 8px;
+  }
+  .plist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .plist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+  .plist li :global(svg) {
+    margin-top: 2px;
+    flex: none;
+  }
+  .plist.yes li :global(svg) {
+    color: var(--ok);
+  }
+  .plist.no li :global(svg) {
+    color: var(--accent-text);
+  }
+  .more {
+    padding: 18px 20px 20px;
+  }
+  .mhead {
+    font-size: 13px;
+    color: var(--text-2);
+    margin-bottom: 12px;
+  }
+  .mgrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .mcard {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .mcard:hover {
+    background: var(--surface-2);
+    border-color: var(--border-strong);
+  }
+  .mic {
+    display: flex;
+    padding: 8px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-3);
+    color: var(--accent-text);
+    flex: none;
+  }
+  .mtext {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .mt {
+    font-weight: 600;
+  }
+  .md {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .mcard > :global(svg:last-child) {
+    color: var(--faint);
+    flex: none;
+  }
+  .foot {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+    font-size: 12px;
+  }
+  @media (max-width: 560px) {
+    .promise .cols,
+    .mgrid {
+      grid-template-columns: 1fr;
+    }
+    .hero h1 {
+      font-size: 22px;
+    }
+  }
+</style>
