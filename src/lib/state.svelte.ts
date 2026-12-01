@@ -67,6 +67,17 @@ export function setView(mode: ViewMode) {
   }
 }
 
+/**
+ * Open one advanced page from the Simple view without changing the saved
+ * default. A casual user who taps "Free up disk space" gets the full Cleanup
+ * page now, but still opens in Simple next time — only the Simple view's own
+ * "Advanced view" link (setView) makes the switch stick.
+ */
+export function openAdvanced(page: Page) {
+  view.mode = "advanced";
+  go(page);
+}
+
 // ---------- data ----------
 
 export const app = $state({

@@ -1,9 +1,10 @@
 <script lang="ts">
-  import Icon from "../lib/components/Icon.svelte";
+  import Icon, { type IconName } from "../lib/components/Icon.svelte";
   import { formatBytes, plural } from "../lib/format";
   import {
     app,
     loadAll,
+    openAdvanced,
     runSimpleOptimize,
     setView,
     simple,
@@ -44,6 +45,38 @@
     "Never disables Xbox, game sign-in or multiplayer",
     "Never removes your apps, games or files",
     "Never lowers your PC's security",
+  ];
+
+  // Plain-language doorways into the advanced features, so a first-time user can
+  // reach them without hunting through the full app. Each opens the real page
+  // but leaves Simple as the saved default (openAdvanced), so they come back
+  // here next launch. GPU tuning and BIOS steps stay behind "Advanced view" on
+  // purpose — they're not one-click-safe for a casual user.
+  const more: { icon: IconName; title: string; text: string; open: () => void }[] = [
+    {
+      icon: "cleanup",
+      title: "Free up disk space",
+      text: "Find and clear junk files, old caches and update leftovers.",
+      open: () => openAdvanced("cleanup"),
+    },
+    {
+      icon: "profiles",
+      title: "Speed up a game",
+      text: "Give a game a boost automatically, just while you're playing.",
+      open: () => openAdvanced("profiles"),
+    },
+    {
+      icon: "history",
+      title: "See what changed",
+      text: "Review everything Leantune did, and undo anything you like.",
+      open: () => openAdvanced("history"),
+    },
+    {
+      icon: "tweaks",
+      title: "All tweaks & settings",
+      text: "Browse every tweak with plain-English safety ratings.",
+      open: () => openAdvanced("tweaks"),
+    },
   ];
 </script>
 
@@ -188,9 +221,27 @@
       </div>
     {/if}
 
+    {#if app.ready && simple.phase === "idle"}
+      <div class="card more">
+        <h2 class="mhead">Want to do more?</h2>
+        <div class="mgrid">
+          {#each more as m (m.title)}
+            <button class="mcard" onclick={m.open}>
+              <span class="mic"><Icon name={m.icon} size={18} /></span>
+              <span class="mtext">
+                <span class="mt">{m.title}</span>
+                <span class="md">{m.text}</span>
+              </span>
+              <Icon name="chevron" size={15} />
+            </button>
+          {/each}
+        </div>
+      </div>
+    {/if}
+
     <div class="foot">
-      <button class="linklike" onclick={() => setView("advanced")}>Advanced view</button>
-      <span class="faint">for every tweak, game profiles, GPU tuning and cleanup options</span>
+      <button class="linklike" onclick={() => setView("advanced")}>Switch to Advanced view</button>
+      <span class="faint">the full app, with GPU tuning and BIOS steps — one click back to Simple any time</span>
     </div>
   </div>
 </div>
@@ -362,6 +413,62 @@
   .plist.no li :global(svg) {
     color: var(--accent-text);
   }
+  .more {
+    padding: 18px 20px 20px;
+  }
+  .mhead {
+    font-size: 13px;
+    color: var(--text-2);
+    margin-bottom: 12px;
+  }
+  .mgrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .mcard {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .mcard:hover {
+    background: var(--surface-2);
+    border-color: var(--border-strong);
+  }
+  .mic {
+    display: flex;
+    padding: 8px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-3);
+    color: var(--accent-text);
+    flex: none;
+  }
+  .mtext {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .mt {
+    font-weight: 600;
+  }
+  .md {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .mcard > :global(svg:last-child) {
+    color: var(--faint);
+    flex: none;
+  }
   .foot {
     display: flex;
     align-items: baseline;
@@ -372,7 +479,8 @@
     font-size: 12px;
   }
   @media (max-width: 560px) {
-    .promise .cols {
+    .promise .cols,
+    .mgrid {
       grid-template-columns: 1fr;
     }
     .hero h1 {
