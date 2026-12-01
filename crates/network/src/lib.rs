@@ -274,7 +274,7 @@ pub const INTERNET_HOSTS: &[(&str, Ipv4Addr)] = &[
 ];
 
 #[cfg(windows)]
-pub use win::{adapters, bufferbloat, bufferbloat_for, dns_benchmark, flush_dns, get_dns, ping_many, qos_policies, set_dns, set_game_qos};
+pub use win::{adapters, bufferbloat, bufferbloat_for, dns_benchmark, flush_dns, get_dns, https_get, ping_many, qos_policies, set_dns, set_game_qos};
 
 #[cfg(test)]
 mod tests {

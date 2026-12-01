@@ -59,7 +59,10 @@ Leantune is built to be careful with your PC:
   are only removed if you pick them yourself in the full app, and the junk
   Leantune clears on its own is temp files and caches Windows doesn't need.
 - **It doesn't spy on you.** No account, no ads, no tracking. It only goes
-  online when you run a test on the Network page.
+  online when you ask it to: a test on the Network page, or the **New PC
+  setup** page, which looks up the newest drivers when you open it (it asks
+  NVIDIA with only your graphics card's model number, reads AMD's public
+  driver pages and searches Windows Update) and installs the apps you tick.
 - **Nothing is hidden.** All the code is public, and every tweak is labelled
   with how risky it is and how well it's proven to work.
 - **It's easy to remove.** Windows Settings → Apps → Leantune → Uninstall. It
@@ -169,6 +172,41 @@ is checked.
   change is backed up and listed in History. **Undo Autopilot's changes**
   puts everything it changed back and turns it off. If you undo one of its
   tweaks yourself, Autopilot leaves that one alone from then on.
+
+### Just installed Windows?
+
+**New PC setup** walks a fresh install through what it needs before gaming,
+in order. The Simple view offers it on its own when Windows was installed in
+the last 30 days.
+
+1. **Windows Update**: opens it, and its optional updates, which often hold
+   drivers Windows didn't install by itself.
+2. **Drivers from the right places**: lists the graphics, network, audio and
+   Bluetooth devices with the driver each has now, flags the ones still on
+   Windows' stand-in driver, and links each to the maker that writes its
+   driver: NVIDIA, AMD or Intel for graphics, Intel's assistant for Intel
+   network chips, and your motherboard or laptop maker's support page (with
+   the model to search for) for the rest and the chipset. When the page
+   opens it looks up the newest version for each one: NVIDIA's own driver
+   service for NVIDIA cards, AMD's driver pages for Radeon graphics and your
+   board's AMD chipset, and Windows Update, which offers drivers matched to
+   the exact hardware in your PC (and covers network, audio and Bluetooth).
+   Each device then says "missing", "newer driver" with the version and an
+   official link, or "up to date"; where a maker doesn't let other apps read
+   its newest version (Intel, motherboard makers), it says so instead of
+   guessing, and points to the maker's own tool or page. Leantune never
+   installs drivers itself, and never from a download site.
+3. **Your usual apps**: tick launchers (Steam, Epic, Battle.net, EA, Ubisoft,
+   GOG), Discord, browsers, OBS, monitoring tools, mouse and headset
+   software, runtimes and handy tools, and Leantune installs them one after
+   another with winget, Windows' own app installer, from each publisher's
+   official installer. Apps already installed are ticked off.
+4. **Full refresh rate**: finds screens running below the highest refresh
+   rate they offer (a new install often leaves a 144 or 240 Hz monitor at
+   60 Hz) and switches them, with a 15-second "keep or switch back" check
+   like Windows' own.
+5. **Gaming settings**: straight to **Optimize my PC**, Game settings,
+   Startup apps and FPS check, plus the Windows Settings pages worth a look.
 
 ### The full toolbox
 
@@ -402,6 +440,7 @@ To publish a release, see [docs/RELEASING.md](docs/RELEASING.md).
 | `crates/network` | Adapters, ping, bufferbloat, DNS benchmark and switching, game QoS |
 | `crates/frames` | FPS check: frame times from Windows event tracing, stats and comparison |
 | `crates/startup` | Startup apps: list, turn on or off like Task Manager, restore |
+| `crates/setup` | New PC setup: driver sources (and NVIDIA's newest driver), winget apps, refresh rate |
 | `crates/games` | Game settings: games' own settings files, the Highest FPS preset, per-value restore |
 | `src-tauri` | The Tauri app (tray, window, commands) |
 | `src` | The Svelte UI |

@@ -36,8 +36,22 @@
   interrupt moderation, flow control and Large Send Offload (all labelled
   disputed, none recommended), and turn off hardware acceleration in Chrome,
   Edge and Brave through their official policies.
-- Simple view shortcuts: *More FPS in my games*, *Did it help? Check my FPS*
-  and *Start Windows faster*.
+- **New PC setup**, for a fresh Windows install: Windows Update and its
+  optional updates; every graphics, network, audio and Bluetooth device with
+  its driver, flagged when it's still on Windows' stand-in driver and linked
+  to the maker that writes the right one (NVIDIA, AMD, Intel, or the
+  motherboard / laptop maker with the model to search for). Opening the page
+  looks up the newest drivers: NVIDIA's driver service for NVIDIA cards,
+  AMD's pages for Radeon graphics and the board's AMD chipset (flagged as
+  missing when AMD's chipset software isn't installed), and Windows Update's
+  drivers matched to the exact hardware; makers Leantune can't ask are named
+  as such, never shown as up to date;
+  common gaming apps installed in one go with winget; screens switched to
+  their highest refresh rate with a 15-second keep-or-revert check; and the
+  way on to Optimize my PC. The Simple view offers it when Windows was
+  installed in the last 30 days.
+- Simple view shortcuts: *Just installed Windows?*, *More FPS in my games*,
+  *Did it help? Check my FPS* and *Start Windows faster*.
 
 ## 0.5.0 (2026-12-01)
 

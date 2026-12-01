@@ -12,6 +12,10 @@ import type {
   Catalog,
   CleanReport,
   DnsResult,
+  AppsReport,
+  DisplayInfo,
+  DriversReport,
+  SetupStatus,
   Drawing,
   GamesOverview,
   HealthReport,
@@ -102,6 +106,14 @@ export const api = {
   msiSet: (instance_id: string, msi: boolean | null, priority: MsiPriority | null) =>
     call<MsiOverview>("msi_set", { instance_id, msi, priority }),
   msiRestore: () => call<string[]>("msi_restore"),
+
+  setupStatus: () => call<SetupStatus>("setup_status"),
+  setupDrivers: (online: boolean) => call<DriversReport>("setup_drivers", { online }),
+  setupApps: () => call<AppsReport>("setup_apps"),
+  setupInstall: (id: string) => call<null>("setup_install", { id }),
+  setupDisplays: () => call<DisplayInfo[]>("setup_displays"),
+  setupSetRefresh: (device: string, hz: number) => call<number>("setup_set_refresh", { device, hz }),
+  setupOpen: (page: string) => call<null>("setup_open", { page }),
 
   healthCheck: () => call<HealthReport>("health_check"),
 
