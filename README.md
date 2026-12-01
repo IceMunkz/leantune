@@ -14,7 +14,7 @@
 
 ### [Download for Windows](https://github.com/IceMunkz/leantune/releases/latest)
 
-[Start here](#new-here-start-here) · [Is it safe?](#is-it-safe) · [Questions](#questions) · [Features](#features) · [How it works](#how-it-works) · [How it's made](#how-its-made)
+[Website](https://icemunkz.github.io/leantune/) · [Start here](#new-here-start-here) · [Is it safe?](#is-it-safe) · [Questions](#questions) · [Features](#features) · [How it works](#how-it-works) · [How it's made](#how-its-made)
 
 <img src="docs/images/simple-view.png" width="600" alt="Leantune's Simple view: one Optimize my PC button, with a list of what it does and what it never touches">
 

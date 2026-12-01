@@ -69,3 +69,11 @@ git tag -f v0.6.0
 ```powershell
 git push origin v0.6.0
 ```
+
+## The website
+
+The features page at https://icemunkz.github.io/leantune/ is `docs/index.html`,
+served by GitHub Pages from the `main` branch's `docs/` folder (`docs/.nojekyll`
+keeps it a plain static page). It links to the latest release, so it needs no
+change for a new version. If a release adds a feature or changes a promise,
+update the page the same way as the README: check the wording against the code.
