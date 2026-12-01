@@ -7,6 +7,8 @@
 //! - [`dns_benchmark`]: how fast each public DNS resolver answers, from here.
 //! - [`get_dns`] / [`set_dns`] / [`flush_dns`]: per-adapter DNS servers.
 //! - [`set_game_qos`]: DSCP 46 QoS policies for game executables.
+//! - [`health`]: RSS / filter-driver / live DPC checks ([`rss_probe`],
+//!   [`live_sample`], [`set_binding`]).
 //!
 //! The maths and packet building are pure and tested here; the system calls
 //! are in `win.rs`.
@@ -15,6 +17,7 @@ use std::net::{IpAddr, Ipv4Addr};
 
 use serde::{Deserialize, Serialize};
 
+pub mod health;
 #[cfg(windows)]
 mod win;
 
@@ -274,7 +277,10 @@ pub const INTERNET_HOSTS: &[(&str, Ipv4Addr)] = &[
 ];
 
 #[cfg(windows)]
-pub use win::{adapters, bufferbloat, bufferbloat_for, dns_benchmark, flush_dns, get_dns, https_get, ping_many, qos_policies, set_dns, set_game_qos};
+pub use win::{
+    adapters, bufferbloat, bufferbloat_for, dns_benchmark, flush_dns, get_dns, https_get, live_sample, ping_many, qos_policies, rss_probe,
+    set_binding, set_dns, set_game_qos,
+};
 
 #[cfg(test)]
 mod tests {

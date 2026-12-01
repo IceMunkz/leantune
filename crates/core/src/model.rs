@@ -374,6 +374,57 @@ pub struct HistoryItem {
     pub reversible: bool,
 }
 
+// ---- health check ----------------------------------------------------------
+
+/// How much a health-check finding matters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Severity {
+    /// Causes stutter or lost performance right now.
+    High,
+    /// Likely costs something; worth fixing.
+    Medium,
+    /// Small gain or tidy-up.
+    Low,
+    /// Nothing wrong; a hint or a "looks good".
+    Info,
+}
+
+/// What the "Fix" button of a finding does.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Fix {
+    /// Turn off these protocol/filter bindings on one adapter. Leantune keeps
+    /// a backup and can turn them back on.
+    Unbind { adapter: String, component_ids: Vec<String> },
+    /// Apply catalog tweaks (journaled; shown in the review dialog first).
+    Tweaks { ids: Vec<String> },
+    /// Open a page of the app where the user decides.
+    Open { page: String },
+}
+
+/// One problem (or all-clear) found by the health check.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Finding {
+    /// Stable id, e.g. "rss_broken:Ethernet 2".
+    pub id: String,
+    pub severity: Severity,
+    pub title: String,
+    /// What's wrong and why it matters, in plain words.
+    pub detail: String,
+    /// Measured facts behind it, one per line.
+    #[serde(default)]
+    pub evidence: Vec<String>,
+    #[serde(default)]
+    pub fix: Option<Fix>,
+    /// Button text for `fix`.
+    #[serde(default)]
+    pub fix_label: Option<String>,
+    /// What the fix may break.
+    #[serde(default)]
+    pub caveat: Option<String>,
+}
+
 /// GPU overclock settings. Shared by the gpu crate, game profiles and the UI.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GpuSettings {

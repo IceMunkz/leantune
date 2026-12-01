@@ -52,6 +52,34 @@
   installed in the last 30 days.
 - Simple view shortcuts: *Just installed Windows?*, *More FPS in my games*,
   *Did it help? Check my FPS* and *Start Windows faster*.
+- **Stutter check** page (sidebar, and *Fix stutter and hidden problems* in
+  the Simple view): a read-only, ~3 second scan for settings and drivers
+  that cause stutter, each with a one-click, undoable fix where there's a
+  safe one. It checks:
+  - **Receive Side Scaling (RSS)** on each wired adapter: turned off,
+    enabled but not running, or running on CPU 0. A third-party filter
+    driver can leave RSS "enabled" but dead, so every packet is processed
+    on one core and the mouse stutters during downloads. ExitLag's filter
+    is a known cause; the fix turns that filter off (backed up first).
+  - **Live driver load**: 2 s of per-core DPC and interrupt time, and
+    which cores each network card queues its work on (WMI raw counters,
+    so it works on every Windows language).
+  - Wired links below 1 Gbps, graphics/network/USB controllers still on
+    line-based interrupts, and safe recommended settings not applied yet.
+- The one-click **Optimize my PC** run ends with the stutter check and says
+  how many stutter problems need your OK.
+- **Network filters** card on the Network page: third-party filters on each
+  connected adapter (ExitLag, VPNs, VirtualBox, packet capture), flagged
+  when known to break RSS, with *Turn off* and *Turn back on*. Uninstalling
+  turns back on everything Leantune turned off.
+
+### Changes
+
+- *Move network interrupts off CPU 0 (RSS base CPU)* is now an automatic,
+  undoable tweak instead of manual steps: **Spread network work across
+  cores, off CPU 0 (RSS)** turns RSS on and starts it at CPU 2 (`*RSS`,
+  `*RssBaseProcNumber`). Not part of the recommended set; the stutter check
+  suggests it on PCs with 4 or more logical CPUs.
 
 ## 0.5.0 (2026-12-01)
 

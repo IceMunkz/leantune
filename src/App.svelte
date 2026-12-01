@@ -9,6 +9,7 @@
   import Boost from "./pages/Boost.svelte";
   import Cleanup from "./pages/Cleanup.svelte";
   import Gpu from "./pages/Gpu.svelte";
+  import Health from "./pages/Health.svelte";
   import History from "./pages/History.svelte";
   import Manual from "./pages/Manual.svelte";
   import Memory from "./pages/Memory.svelte";
@@ -27,6 +28,7 @@
   const NAV: { page: Page; label: string; icon: IconName }[] = [
     { page: "overview", label: "Overview", icon: "overview" },
     { page: "setup", label: "New PC setup", icon: "sparkle" },
+    { page: "health", label: "Stutter check", icon: "health" },
     { page: "tweaks", label: "Tweaks", icon: "tweaks" },
     { page: "manual", label: "Manual steps", icon: "manual" },
     { page: "cleanup", label: "Cleanup", icon: "cleanup" },
@@ -157,6 +159,8 @@
       <div class="page loading muted" role="status"><span class="spinner"></span> Loading...</div>
     {:else if nav.page === "overview"}
       <Overview />
+    {:else if nav.page === "health"}
+      <Health />
     {:else if nav.page === "tweaks"}
       <Tweaks />
     {:else if nav.page === "manual"}

@@ -820,3 +820,62 @@ export interface ProfileActivatedEvent {
 export interface ProfileDeactivatedEvent {
   profile_id: string;
 }
+
+// ---------- health check (src-tauri/src/health_rt.rs) ----------
+
+export type Severity = "high" | "medium" | "low" | "info";
+
+export type Fix =
+  | { kind: "unbind"; adapter: string; component_ids: string[] }
+  | { kind: "tweaks"; ids: string[] }
+  | { kind: "open"; page: string };
+
+export interface Finding {
+  id: string;
+  severity: Severity;
+  title: string;
+  detail: string;
+  evidence: string[];
+  fix: Fix | null;
+  fix_label: string | null;
+  caveat: string | null;
+}
+
+export interface NetBinding {
+  component_id: string;
+  display_name: string;
+}
+
+export interface UnboundFilter {
+  adapter: string;
+  component_id: string;
+  display_name: string;
+}
+
+/** src-tauri/src/network_rt.rs */
+export interface AdapterFilters {
+  adapter: string;
+  description: string;
+  /** Third-party filters turned on now. */
+  active: NetBinding[];
+  /** Turned off by Leantune; can be turned back on. */
+  off_by_leantune: UnboundFilter[];
+  /** Component ids in `active` known to stop RSS from working. */
+  known_breakers: string[];
+}
+
+export interface FiltersOverview {
+  adapters: AdapterFilters[];
+  off_elsewhere: UnboundFilter[];
+  error: string | null;
+  dry_run: boolean;
+}
+
+export interface StutterReport {
+  /** Most severe first. */
+  findings: Finding[];
+  is_admin: boolean;
+  live_seconds: number;
+  filters: FiltersOverview;
+  errors: string[];
+}

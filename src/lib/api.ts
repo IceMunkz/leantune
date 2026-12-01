@@ -22,6 +22,8 @@ import type {
   FpsComparison,
   FpsRun,
   StartupOverview,
+  FiltersOverview,
+  StutterReport,
   NetOverview,
   PingStats,
   CleanupReport,
@@ -147,6 +149,12 @@ export const api = {
   netDnsApply: (provider: string) => call<string[]>("net_dns_apply", { provider }),
   netDnsRestore: () => call<string[]>("net_dns_restore"),
   netFlushDns: () => call<null>("net_flush_dns"),
+  netFilters: () => call<FiltersOverview>("net_filters"),
+  netFilterOff: (adapter: string, component_ids: string[]) => call<string[]>("net_filter_off", { adapter, component_ids }),
+  netFilterOn: (adapter: string | null, component_id: string | null) =>
+    call<string[]>("net_filter_on", { adapter, component_id }),
+
+  healthScan: () => call<StutterReport>("health_scan"),
 
   gpuList: () => call<GpuInfo[]>("gpu_list"),
   gpuTelemetry: (index: number) => call<GpuTelemetry>("gpu_telemetry", { index }),

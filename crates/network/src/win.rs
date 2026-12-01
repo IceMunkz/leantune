@@ -718,3 +718,79 @@ pub fn qos_policies() -> anyhow::Result<Vec<String>> {
     )?;
     Ok(out.lines().map(str::trim).filter(|l| !l.is_empty()).map(String::from).collect())
 }
+
+// ---- RSS, filters and live driver load -------------------------------------
+
+/// RSS state and enabled bindings of every connected physical adapter.
+/// Runtime RSS fields read as empty without administrator rights
+/// (`readable = false`).
+pub fn rss_probe() -> anyhow::Result<Vec<crate::health::RssProbe>> {
+    let out = powershell(
+        r#"$ErrorActionPreference = 'SilentlyContinue'
+$list = foreach ($a in @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' })) {
+  $r = Get-NetAdapterRss -Name $a.Name
+  $procs = @()
+  if ($r -and $r.IndirectionTable) { $procs = @($r.IndirectionTable | ForEach-Object { [int]$_.ProcessorNumber } | Sort-Object -Unique) }
+  $b = @(Get-NetAdapterBinding -Name $a.Name | Where-Object { $_.Enabled } | ForEach-Object { [pscustomobject]@{ component_id = [string]$_.ComponentID; display_name = [string]$_.DisplayName } })
+  [pscustomobject]@{
+    name = [string]$a.Name
+    description = [string]$a.InterfaceDescription
+    wifi = [bool]($a.NdisPhysicalMedium -eq 9 -or $a.NdisPhysicalMedium -eq 1)
+    rss_supported = [bool]$r
+    rss_enabled = [bool]($r -and $r.Enabled)
+    readable = [bool]($r -and $null -ne $r.MaxProcessors)
+    base_processor = if ($r -and $null -ne $r.BaseProcessorNumber) { [int]$r.BaseProcessorNumber } else { $null }
+    queues = if ($r -and $r.NumberOfReceiveQueues) { [int]$r.NumberOfReceiveQueues } else { $null }
+    processors = $procs
+    bindings = $b
+  }
+}
+ConvertTo-Json -InputObject @($list) -Depth 4 -Compress"#,
+    )?;
+    let text = out.trim();
+    if text.is_empty() {
+        return Ok(Vec::new());
+    }
+    serde_json::from_str(text).context("reading the RSS state")
+}
+
+/// Sample per-core DPC/interrupt time and per-core network DPCs for
+/// `duration` (WMI raw performance classes: the same on every Windows
+/// language, unlike `Get-Counter` paths).
+pub fn live_sample(duration: Duration) -> anyhow::Result<crate::health::LiveSample> {
+    let ms = duration.as_millis().clamp(500, 10_000);
+    let out = powershell(&format!(
+        r#"$ErrorActionPreference = 'Stop'
+function Get-RawSample {{
+  $c = @(Get-CimInstance Win32_PerfRawData_PerfOS_Processor | Where-Object {{ $_.Name -ne '_Total' }} | ForEach-Object {{ [pscustomobject]@{{ name = [string]$_.Name; dpc = [uint64]$_.PercentDPCTime; interrupt = [uint64]$_.PercentInterruptTime; ts = [uint64]$_.Timestamp_Sys100NS }} }})
+  $n = @(Get-CimInstance Win32_PerfRawData_Counters_PerProcessorNetworkInterfaceCardActivity -ErrorAction SilentlyContinue | ForEach-Object {{ [pscustomobject]@{{ name = [string]$_.Name; dpcs = [uint64]$_.DPCsQueuedPersec; packets = [uint64]$_.ReceivedPacketsPersec; ts = [uint64]$_.Timestamp_Sys100NS; freq = [uint64]$_.Frequency_Sys100NS }} }})
+  [pscustomobject]@{{ cpus = $c; nics = $n }}
+}}
+$a = Get-RawSample
+Start-Sleep -Milliseconds {ms}
+$b = Get-RawSample
+ConvertTo-Json -InputObject ([pscustomobject]@{{ before = $a; after = $b }}) -Depth 4 -Compress"#
+    ))?;
+    #[derive(serde::Deserialize)]
+    struct Pair {
+        before: crate::health::RawSample,
+        after: crate::health::RawSample,
+    }
+    let p: Pair = serde_json::from_str(out.trim()).context("reading the performance counters")?;
+    Ok(crate::health::live_from_raw(&p.before, &p.after))
+}
+
+/// Turn one binding (protocol or filter) on or off for one adapter.
+pub fn set_binding(adapter: &str, component_id: &str, enabled: bool) -> anyhow::Result<()> {
+    use crate::health::{ps_quote, valid_binding_arg};
+    if !valid_binding_arg(adapter) || !valid_binding_arg(component_id) {
+        bail!("invalid adapter or component name");
+    }
+    let verb = if enabled { "Enable" } else { "Disable" };
+    powershell(&format!(
+        "$ErrorActionPreference='Stop'; {verb}-NetAdapterBinding -Name {} -ComponentID {} -Confirm:$false",
+        ps_quote(adapter),
+        ps_quote(component_id)
+    ))
+    .map(|_| ())
+}

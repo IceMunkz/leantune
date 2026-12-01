@@ -2004,7 +2004,9 @@ name = "leantune-network"
 version = "0.5.0"
 dependencies = [
  "anyhow",
+ "leantune-core",
  "serde",
+ "serde_json",
  "windows 0.61.3",
 ]
 

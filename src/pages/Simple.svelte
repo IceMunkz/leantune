@@ -159,6 +159,12 @@
       open: () => openAdvanced("setup"),
     },
     {
+      icon: "health",
+      title: "Fix stutter and hidden problems",
+      text: "Check for settings and drivers that cause lag, like downloads swamping one CPU core.",
+      open: () => openAdvanced("health"),
+    },
+    {
       icon: "cleanup",
       title: "Free up disk space",
       text: "Find and clear junk files, old caches and update leftovers.",
@@ -275,6 +281,19 @@
               {/if}
             </span>
           </li>
+          {#if simple.problems !== null}
+            <li class:bad={simple.problems > 0}>
+              <Icon name={simple.problems > 0 ? "alert" : "health"} size={15} />
+              <span>
+                {#if simple.problems > 0}
+                  {plural(simple.problems, "stutter problem")} found that need{simple.problems === 1 ? "s" : ""} your OK —
+                  <button class="linklike" onclick={() => openAdvanced("health")}>review and fix</button>
+                {:else}
+                  Stutter check: no problems found
+                {/if}
+              </span>
+            </li>
+          {/if}
         </ul>
 
         {#if simple.rebootRequired}
