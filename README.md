@@ -57,48 +57,48 @@ Leantune is built to be careful with your PC:
 
 ## Questions
 
-**Windows said "Windows protected your PC". Did I download something bad?**
+**Windows said "Windows protected your PC". Did I download something bad?**\
 No. Windows shows that blue box for apps that haven't paid for a
 code-signing certificate, and most small free apps haven't. Click
 **More info**, then **Run anyway**. Want to double-check your download? Every
 release lists the installer's SHA-256 fingerprint.
 
-**Will it mess up my games, the Xbox app or Game Pass?**
+**Will it mess up my games, the Xbox app or Game Pass?**\
 No. **Optimize my PC** never touches Xbox or game services, sign-in or
 multiplayer, whichever level you pick.
 
-**Which level should I pick?**
+**Which level should I pick?**\
 **Balanced** is right for almost everyone. **Safer** only makes changes with
 no realistic downside. **Maximum** adds a few more performance tweaks that
 use a bit more power and heat and turn off a few Windows extras. You can
 switch any time.
 
-**Something seems off after optimizing. What do I do?**
+**Something seems off after optimizing. What do I do?**\
 Open Leantune and click **Undo everything**. Your settings go back to how
 they were. (The junk files it cleared don't come back, but Windows doesn't
 need them.) Then [tell us what happened](https://github.com/IceMunkz/leantune/issues/new/choose)
 so we can fix it.
 
-**Will it slow my PC down or drain my battery?**
+**Will it slow my PC down or drain my battery?**\
 No. In the background it uses about 4 MB of memory and checks your settings
 every few hours. On laptops it leaves out the changes that would cost
 battery life.
 
-**Do I need to keep it open?**
+**Do I need to keep it open?**\
 No. Close the window and it carries on from the tray, the little icons next
 to the clock.
 
-**How do I update?**
+**How do I update?**\
 Download the newest installer from
 [Releases](https://github.com/IceMunkz/leantune/releases/latest) and run it.
 It upgrades Leantune and keeps your settings and backups. Leantune doesn't
 update itself or check online for updates.
 
-**Is it really free?**
+**Is it really free?**\
 Yes. It's free and open source (MIT license), with no paid version, no ads
 and no account.
 
-**Who makes it?**
+**Who makes it?**\
 One person, working together with an AI (Claude).
 [How it's made](#how-its-made) explains what that means and how every change
 is checked.
