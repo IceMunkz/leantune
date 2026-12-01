@@ -1,10 +1,33 @@
+<div align="center">
+
+<img src="docs/images/logo.svg" width="72" height="72" alt="">
+
 # Leantune
 
-A free, open-source Windows 10/11 optimizer that stays out of your way.
+**A free, open-source Windows 10/11 optimizer that stays out of your way.**
 
+[![Latest release](https://img.shields.io/github/v/release/IceMunkz/leantune?label=release&color=5b9ef0)](https://github.com/IceMunkz/leantune/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/IceMunkz/leantune/total?color=5b9ef0)](https://github.com/IceMunkz/leantune/releases)
+[![CI](https://github.com/IceMunkz/leantune/actions/workflows/ci.yml/badge.svg)](https://github.com/IceMunkz/leantune/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/IceMunkz/leantune?color=5b9ef0)](LICENSE)
+![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-5b9ef0)
+
+### [Download for Windows](https://github.com/IceMunkz/leantune/releases/latest)
+
+[Features](#features) · [How it works](#how-it-works) · [How it's made](#how-its-made) · [Install](#install) · [Building](#building)
+
+<img src="docs/images/simple-view.png" width="600" alt="Leantune's Simple view: one Optimize my PC button, with a list of what it does and what it never touches">
+
+</div>
+
+## Why Leantune
+
+- **One click, or every knob.** The Simple view does the safe things for you
+  with one button. The Advanced view has every tweak, tool and setting, each
+  with a plain explanation.
 - **Light.** A small native app (Rust + Tauri, using the WebView2 that ships
   with Windows). When the window is closed it uses no resources at all, or a
-  few MB if you turn on background mode for game profiles.
+  few MB if you turn on background mode for Autopilot and game profiles.
 - **Honest.** Every tweak is plain data you can read in
   [`crates/catalog/catalog`](crates/catalog/catalog). Each one has a risk level,
   an evidence level (measured, plausible, disputed, placebo) and credited
@@ -15,6 +38,8 @@ A free, open-source Windows 10/11 optimizer that stays out of your way.
   reinstall from the Store.
 
 ## Features
+
+### Set it and forget it
 
 - **Simple view (the default)**: one **Optimize my PC** button applies the
   safe recommended tweaks (with a restore point), clears temp files and turns
@@ -30,10 +55,16 @@ A free, open-source Windows 10/11 optimizer that stays out of your way.
   change is backed up and listed in History. **Undo Autopilot's changes**
   puts everything it changed back and turns it off. If you undo one of its
   tweaks yourself, Autopilot leaves that one alone from then on.
+
+### The full toolbox
+
+<img src="docs/images/overview.png" alt="The Advanced view's Overview page: Autopilot status, this PC's hardware, applied tweaks and how Leantune rates tweaks">
+
 - **Tweaks** from Calypto's Latency Guide, FR33THY's Ultimate Windows
   Optimization Guide and amitxv's PC-Tuning, plus Microsoft documentation.
   Covers power, CPU, GPU, input, network, services, privacy, visual effects,
-  storage, gaming and debloat.
+  storage, gaming and debloat. Every one shows its risk and evidence, and you
+  see each change before it's made.
 - **Manual steps**: BIOS and hardware settings the app can't change, as a
   checklist.
 - **Cleanup**: temp files, shader caches, Windows Update leftovers, crash
@@ -50,24 +81,29 @@ A free, open-source Windows 10/11 optimizer that stays out of your way.
   lists, page combining, registry cache) with Light / Normal / Deep
   presets, automatic cleaning at a RAM-use % or on a schedule, RAM use in
   the tray, and *Clean memory now* in the tray menu.
-- **Interrupts (MSI mode)**: every graphics, network, USB and audio device
-  with the interrupt mode it really uses; switch MSI on or off and set
-  interrupt priority per device, with a one-click restore. Storage
-  controllers are locked.
-- **Boost**: closes background apps and pauses services a game doesn't
-  need, then brings them back (apps restart as you, with the same options).
-  Start it by hand or let a game profile run it while the game is open. You
-  pick what it closes; game launchers, voice chat, overlays, anti-cheat,
-  drivers, peripheral software, command-line tools and admin apps are never
-  touched. If Leantune is killed mid-Boost, the next start puts things back.
 - **Network**: a connection test (latency, jitter and loss to your router,
   DNS server and the internet, with plain advice on where lag starts), a
   bufferbloat test (ping while downloading and uploading, graded A+ to F),
   a DNS speed test with one-click switching to Cloudflare, Google, Quad9 or
   OpenDNS and a Restore button, optional DSCP 46 priority for your games'
   traffic, and the network tweaks.
+
+<img src="docs/images/tweaks.png" alt="The Tweaks page: tweaks grouped by category, each with a risk badge, an evidence badge and whether it is applied">
+
+### For games
+
 - **Game profiles**: apply tweaks, process priority and GPU settings while a
   game runs, then undo them when it exits.
+- **Boost**: closes background apps and pauses services a game doesn't
+  need, then brings them back (apps restart as you, with the same options).
+  Start it by hand or let a game profile run it while the game is open. You
+  pick what it closes; game launchers, voice chat, overlays, anti-cheat,
+  drivers, peripheral software, command-line tools and admin apps are never
+  touched. If Leantune is killed mid-Boost, the next start puts things back.
+- **Interrupts (MSI mode)**: every graphics, network, USB and audio device
+  with the interrupt mode it really uses; switch MSI on or off and set
+  interrupt priority per device, with a one-click restore. Storage
+  controllers are locked.
 - **GPU tuning**: live telemetry, plus core/memory offsets and power limit
   within safe limits. NVIDIA first, AMD best effort. If a session crashes, the
   overclock is reset on the next start.
@@ -76,12 +112,66 @@ Security-lowering tweaks (CPU mitigations, Defender, UAC, Windows Update) are
 included because the guides include them. They're never part of the
 recommended preset, and the app asks you to confirm before applying one.
 
+## How it works
+
+```mermaid
+flowchart LR
+    A["Tweak catalog<br/>plain TOML data"] --> B["Plan<br/>current → new value"]
+    B --> C["Back up<br/>journal on disk"]
+    C --> D["Apply<br/>rolls back on failure"]
+    D --> E["History<br/>undo any change"]
+```
+
+1. **Every tweak is data.** Each one is a TOML entry in
+   [`crates/catalog/catalog`](crates/catalog/catalog): the registry values,
+   services, power settings or commands it changes, plus its risk level,
+   evidence level and sources. The catalog is checked when the app is built.
+   Only Safe or Moderate tweaks with measured or plausible evidence can be
+   marked recommended, and security-lowering tweaks never can.
+2. **Plan.** Before anything changes, Leantune reads the current value of
+   everything a tweak touches and shows you the before and after.
+3. **Back up.** The current state, including "this value didn't exist", is
+   written to a journal in `%ProgramData%\Leantune` before the change.
+4. **Apply.** If one step of a tweak fails, the steps already done are rolled
+   back, so a tweak is never left half applied.
+5. **Undo.** History puts back exactly what the journal recorded, one tweak or
+   all of them. The uninstaller offers to undo everything too.
+
+**Autopilot** runs the same steps on its own: at startup and every 6 hours it
+applies the recommended tweaks again (putting back any a Windows update reset),
+and once a week it clears temp files, Windows temp, the Delivery Optimization
+cache and error reports. On laptops it leaves out the power tweaks. It never
+applies security-lowering, advanced or irreversible tweaks, and never
+overclocks.
+
+## How it's made
+
+Leantune is built 50/50 by a person and an AI. The maintainer decides what
+goes in, sets the safety rules (such as what Leantune must never touch) and
+runs Leantune on their own PC. About half of the code is written with
+[Claude](https://www.anthropic.com/claude), Anthropic's AI model.
+
+The checks don't care who wrote a line:
+
+- The catalog rules above are enforced when the app is built.
+- The tests run against a fake Windows (an in-memory registry, services and
+  so on), so they never change a real PC. They cover applying and undoing
+  every kind of change, restoring values that didn't exist, and rolling back
+  a tweak that fails halfway.
+- [CI](https://github.com/IceMunkz/leantune/actions/workflows/ci.yml) runs the
+  tests, Clippy with warnings as errors, and the UI type-check on every push
+  and pull request.
+- Every change Leantune makes is backed up and can be undone.
+
+It's free software with no warranty (see [License](#license)). If something
+doesn't work the way it says, [open an issue](https://github.com/IceMunkz/leantune/issues).
+
 ## Install
 
 Download `Leantune_<version>_x64-setup.exe` from the
-[Releases](../../releases) page and run it. Windows asks for administrator
-approval once. After that Leantune starts with Windows by itself, so you
-won't see another prompt.
+[Releases](https://github.com/IceMunkz/leantune/releases/latest) page and run
+it. Windows asks for administrator approval once. After that Leantune starts
+with Windows by itself, so you won't see another prompt.
 
 The installer isn't code-signed yet, so SmartScreen may show "Windows
 protected your PC". Choose **More info** → **Run anyway**.
