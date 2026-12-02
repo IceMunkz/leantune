@@ -227,7 +227,11 @@ The tweak catalog is based on the work of Calypto, FR33THY, amitxv and others
 listed in the app's About page. Descriptions in the catalog are our own; follow
 the source links for the original guides.
 
-Leantune is not affiliated with any commercial tuning app.
+Leantune is an independent project with its own code, name and design. It
+is not affiliated with, endorsed by or based on any commercial tuning app.
+Windows is a trademark of Microsoft; NVIDIA, AMD, Intel, game titles and other
+product names mentioned here are trademarks of their owners and are named only
+to say what Leantune works with.
 
 ## Code signing policy
 
