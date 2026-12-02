@@ -466,7 +466,7 @@ installed Leantune's (`%ProgramData%\Leantune`).
 | Variable | Effect |
 |---|---|
 | `LEANTUNE_AS_INVOKER=1` | Build with the as-invoker manifest instead of requiring admin |
-| `LEANTUNE_DRY_RUN=1` | Autopilot, Boost, network (DNS, QoS, filters), MSI, startup apps, game settings, memory tools, New PC setup installs and refresh-rate changes, and `--undo-all` only log or report what they would do. Tweaks applied by hand from the Tweaks page are not covered, so pair it with the unelevated build above. |
+| `LEANTUNE_DRY_RUN=1` | Nothing on the PC changes; every action only logs or reports what it would do. That covers tweaks (Tweaks page, History, Undo everything, game profiles and Autopilot; no restore point is made), cleanup, Boost, network (DNS, QoS, filters), MSI, startup apps, game settings, memory tools, GPU overclocking and resets, profile process priority, the Start with Windows task, New PC setup installs and refresh-rate changes, and `--undo-all`. Pair it with `LEANTUNE_DATA_DIR` so the test copy's records stay separate. |
 | `LEANTUNE_DATA_DIR` | Use another folder instead of `%ProgramData%\Leantune` |
 
 ## Testing and CI

@@ -122,7 +122,7 @@ pub async fn apply_tweaks(
         st.with_engine(|_| ())?;
         let mut restore_point_created = false;
         let mut restore_warning = None;
-        if restore_point {
+        if restore_point && !crate::autopilot::dry_run() {
             match leantune_core::create_restore_point("Leantune: before applying tweaks") {
                 Ok(()) => restore_point_created = true,
                 Err(e) => {
@@ -130,7 +130,7 @@ pub async fn apply_tweaks(
                 }
             }
         }
-        let mut report = st.with_engine(|e| e.apply(&ids))?;
+        let mut report = st.apply_tweaks(&ids)?;
         // Applied (or already applied) by hand: Autopilot may look after them again.
         let back: Vec<String> = report.succeeded.iter().chain(&report.skipped).cloned().collect();
         crate::autopilot::note_user_apply(app, st, &back);
@@ -146,7 +146,7 @@ pub async fn apply_tweaks(
 #[tauri::command(rename_all = "snake_case")]
 pub async fn revert_tweaks(app: AppHandle, ids: Vec<String>) -> Result<OperationReport, String> {
     blocking(app, move |app, st| {
-        let report = st.with_engine(|e| e.revert(&ids))?;
+        let report = st.revert_tweaks(&ids)?;
         // Undone by hand: Autopilot must not put these back.
         crate::autopilot::note_user_revert(app, st, &report.succeeded);
         Ok(report)
@@ -157,7 +157,7 @@ pub async fn revert_tweaks(app: AppHandle, ids: Vec<String>) -> Result<Operation
 #[tauri::command(rename_all = "snake_case")]
 pub async fn revert_all(app: AppHandle) -> Result<OperationReport, String> {
     blocking(app, |app, st| {
-        let report = st.with_engine(|e| e.revert_all())?;
+        let report = st.revert_all_tweaks()?;
         crate::autopilot::note_user_revert(app, st, &report.succeeded);
         Ok(report)
     })
@@ -178,7 +178,14 @@ pub async fn cleanup_scan(app: AppHandle) -> Result<Vec<CleanupTarget>, String> 
 
 #[tauri::command(rename_all = "snake_case")]
 pub async fn cleanup_run(app: AppHandle, ids: Vec<String>) -> Result<CleanupReport, String> {
-    blocking(app, move |_, _| Ok(leantune_cleanup::clean(&ids))).await
+    blocking(app, move |_, _| {
+        if crate::autopilot::dry_run() {
+            log::info!("cleanup (dry run): would clean {}", ids.join(", "));
+            return Ok(CleanupReport { errors: vec![crate::state::DRY_RUN_NOTE.to_string()], ..Default::default() });
+        }
+        Ok(leantune_cleanup::clean(&ids))
+    })
+    .await
 }
 
 // ---- game profiles ---------------------------------------------------------
@@ -609,7 +616,9 @@ pub async fn set_settings(app: AppHandle, settings: AppSettings) -> Result<AppSe
         effective.network = settings.network.clone();
         effective.simple_level = settings.simple_level;
         effective.experimental = settings.experimental;
-        if old.experimental && !settings.experimental {
+        if old.experimental && !settings.experimental && crate::autopilot::dry_run() {
+            log::info!("gpu (dry run): would reset overclocked GPUs to stock");
+        } else if old.experimental && !settings.experimental {
             // Experimental features off: no overclock stays behind.
             for g in leantune_gpu::list().into_iter().filter(|g| g.oc_supported) {
                 let stock = leantune_gpu::current(g.index).is_ok_and(|c| {
@@ -699,6 +708,10 @@ pub async fn gpu_apply(app: AppHandle, index: u32, settings: GpuSettings) -> Res
         if !st.settings().experimental {
             return Err("GPU overclocking is experimental: turn on experimental features in Settings first".into());
         }
+        if crate::autopilot::dry_run() {
+            log::info!("gpu (dry run): would apply {settings:?} to GPU {index}");
+            return Ok(());
+        }
         leantune_gpu::apply(index, &settings).map_err(err_string)
     })
     .await
@@ -706,5 +719,12 @@ pub async fn gpu_apply(app: AppHandle, index: u32, settings: GpuSettings) -> Res
 
 #[tauri::command(rename_all = "snake_case")]
 pub async fn gpu_reset(app: AppHandle, index: u32) -> Result<(), String> {
-    blocking(app, move |_, _| leantune_gpu::reset(index).map_err(err_string)).await
+    blocking(app, move |_, _| {
+        if crate::autopilot::dry_run() {
+            log::info!("gpu (dry run): would reset GPU {index}");
+            return Ok(());
+        }
+        leantune_gpu::reset(index).map_err(err_string)
+    })
+    .await
 }
