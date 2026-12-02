@@ -1,57 +1,51 @@
 //! Embeds the requireAdministrator manifest and registers the app commands so
 //! the capability file can allow exactly these (nothing else is reachable
-//! from the WebView).
+//! from the WebView). The command list comes from `src/main.rs`.
 
-/// Every `#[tauri::command]` in `src/commands.rs`. Keep in sync with
-/// `generate_handler!` in `main.rs` and `capabilities/main.json`.
-const COMMANDS: &[&str] = &[
-    "system_info",
-    "get_catalog",
-    "get_status",
-    "plan_tweaks",
-    "apply_tweaks",
-    "revert_tweaks",
-    "revert_all",
-    "get_history",
-    "cleanup_scan",
-    "cleanup_run",
-    "profiles_list",
-    "profiles_save",
-    "profiles_delete",
-    "list_processes",
-    "get_settings",
-    "set_settings",
-    "gpu_list",
-    "gpu_telemetry",
-    "gpu_current",
-    "gpu_apply",
-    "gpu_reset",
-    "open_url",
-    "autopilot_status",
-    "autopilot_run_now",
-    "autopilot_undo",
-    "memory_status",
-    "memory_purge_now",
-    "memory_measure_sleep",
-    "boost_scan",
-    "boost_status",
-    "boost_start",
-    "boost_stop",
-    "net_overview",
-    "net_ping_test",
-    "net_bufferbloat",
-    "net_dns_benchmark",
-    "net_dns_apply",
-    "net_dns_restore",
-    "net_flush_dns",
-    "memory_clean_now",
-    "msi_list",
-    "msi_set",
-    "msi_restore",
-];
+/// The app's commands, read from `generate_handler!` in `src/main.rs` so this
+/// list can't fall behind it. Each one also needs an `allow-<name>` entry in
+/// `capabilities/main.json`; the build fails if one is missing, because Tauri
+/// would otherwise reject the call at run time ("not allowed by ACL").
+fn app_commands() -> Vec<String> {
+    let main = std::fs::read_to_string("src/main.rs").expect("read src/main.rs");
+    let start = main.find("generate_handler![").expect("generate_handler! in src/main.rs");
+    let body = &main[start + "generate_handler![".len()..];
+    let body = &body[..body.find(']').expect("end of generate_handler!")];
+    // Drop line comments first, so a comment can't swallow the next name.
+    let body: String = body.lines().map(|l| l.split("//").next().unwrap_or("")).collect::<Vec<_>>().join("
+");
+    let commands: Vec<String> = body
+        .split(',')
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .map(|s| s.rsplit("::").next().unwrap_or(s).to_string())
+        .collect();
+    assert!(!commands.is_empty(), "no commands found in generate_handler!");
+    commands
+}
+
+fn check_capability(commands: &[String]) {
+    let cap = std::fs::read_to_string("capabilities/main.json").expect("read capabilities/main.json");
+    let missing: Vec<String> = commands
+        .iter()
+        .map(|c| format!("allow-{}", c.replace('_', "-")))
+        .filter(|p| !cap.contains(&format!("\"{p}\"")))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "capabilities/main.json doesn't allow these commands (the app would refuse them): {}",
+        missing.join(", ")
+    );
+}
 
 fn main() {
     println!("cargo:rerun-if-changed=app.manifest");
+    println!("cargo:rerun-if-changed=src/main.rs");
+    println!("cargo:rerun-if-changed=capabilities/main.json");
+    let commands = app_commands();
+    check_capability(&commands);
+    let commands: &'static [&'static str] =
+        Box::leak(commands.into_iter().map(|c| &*Box::leak(c.into_boxed_str())).collect::<Vec<_>>().into_boxed_slice());
     println!("cargo:rerun-if-env-changed=LEANTUNE_AS_INVOKER");
     // Dev only: `LEANTUNE_AS_INVOKER=1` builds a copy that runs without admin,
     // so it can be tested and driven from a normal shell. Combine with
@@ -65,6 +59,6 @@ fn main() {
     let windows = tauri_build::WindowsAttributes::new().app_manifest(manifest);
     let attributes = tauri_build::Attributes::new()
         .windows_attributes(windows)
-        .app_manifest(tauri_build::AppManifest::new().commands(COMMANDS));
+        .app_manifest(tauri_build::AppManifest::new().commands(commands));
     tauri_build::try_build(attributes).expect("tauri-build failed");
 }
