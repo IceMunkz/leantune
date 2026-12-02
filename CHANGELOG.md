@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.1 (2026-12-02)
+
+### Fixes
+
+- **The new pages in 0.6.0 work now.** Startup apps, PC health, New PC
+  setup, Game settings, FPS check, Network filters and Stutter check all
+  showed a "not allowed" error instead of doing anything, because the app
+  hadn't been given permission to run them. Leantune now checks this every
+  time it's built, so a new feature can't ship blocked like this again.
+
 ## 0.6.0 (2026-12-01)
 
 ### Features
