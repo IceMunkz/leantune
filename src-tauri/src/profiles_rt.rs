@@ -174,7 +174,7 @@ fn activate(app: &AppHandle, st: &AppState, profile: &GameProfile, pid: u32) -> 
 
     let mut changed_ids = Vec::new();
     if !profile.tweak_ids.is_empty() {
-        match st.with_engine(|e| e.apply(&profile.tweak_ids)) {
+        match st.apply_tweaks(&profile.tweak_ids) {
             Ok(report) => {
                 for f in &report.failed {
                     log::warn!("profile '{}': {} failed: {}", profile.name, f.id, f.error);
@@ -185,7 +185,13 @@ fn activate(app: &AppHandle, st: &AppState, profile: &GameProfile, pid: u32) -> 
         }
     }
 
-    if let Some(priority) = profile.priority {
+    if let Some(priority) = profile.priority.filter(|p| {
+        let dry = crate::autopilot::dry_run();
+        if dry {
+            log::info!("profile '{}' (dry run): would set priority {p:?}", profile.name);
+        }
+        !dry
+    }) {
         if let Err(e) = leantune_profiles::set_process_priority(pid, priority) {
             log::warn!("profile '{}': could not set priority: {e:#}", profile.name);
         }
@@ -197,6 +203,8 @@ fn activate(app: &AppHandle, st: &AppState, profile: &GameProfile, pid: u32) -> 
             "profile '{}': GPU overclocking is experimental and turned off in Settings; GPU settings skipped",
             profile.name
         );
+    } else if profile.gpu.is_some() && crate::autopilot::dry_run() {
+        log::info!("profile '{}' (dry run): would apply its GPU settings", profile.name);
     } else if let Some(target) = profile.gpu {
         match oc_gpu_index() {
             Some(index) => match leantune_gpu::current(index) {
@@ -232,7 +240,7 @@ fn activate(app: &AppHandle, st: &AppState, profile: &GameProfile, pid: u32) -> 
 fn deactivate(st: &AppState, profile_id: &str, a: ActiveProfile) {
     log::info!("profile '{}' ({profile_id}) ended", a.name);
     if !a.changed_ids.is_empty() {
-        match guarded("profile revert", || st.with_engine(|e| e.revert(&a.changed_ids))) {
+        match guarded("profile revert", || st.revert_tweaks(&a.changed_ids)) {
             Some(Ok(report)) => {
                 for f in &report.failed {
                     log::warn!("profile '{}': revert {} failed: {}", a.name, f.id, f.error);

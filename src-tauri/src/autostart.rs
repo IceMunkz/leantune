@@ -83,6 +83,10 @@ fn command_from_xml(xml: &str) -> Option<String> {
 
 /// Create (or replace) the task when `enabled`, delete it otherwise.
 pub fn set_enabled(enabled: bool) -> anyhow::Result<()> {
+    if crate::autopilot::dry_run() {
+        log::info!("startup task (dry run): would {} it", if enabled { "create" } else { "delete" });
+        return Ok(());
+    }
     if enabled {
         create()
     } else {

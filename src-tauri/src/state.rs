@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Mutex, MutexGuard};
 
-use leantune_core::{data_dir, Catalog, Engine, GpuSettings, WindowsSystem};
+use leantune_core::{data_dir, Catalog, Engine, GpuSettings, OperationReport, WindowsSystem};
 use leantune_profiles::{ProfileEvent, ProfileStore, ProfileWatcher};
 
 use crate::settings::{settings_path, AppSettings};
@@ -92,6 +92,35 @@ impl AppState {
         }
     }
 
+    /// Apply tweaks through the engine. With `LEANTUNE_DRY_RUN` nothing is
+    /// changed: the plan is logged and every id comes back as skipped.
+    pub fn apply_tweaks(&self, ids: &[String]) -> Result<OperationReport, String> {
+        if crate::autopilot::dry_run() {
+            let plan = self.with_engine(|e| e.plan(ids))?.map_err(|e| format!("{e:#}"))?;
+            log::info!("tweaks (dry run): would apply {} change(s) for {}", plan.len(), ids.join(", "));
+            return Ok(dry_report(ids));
+        }
+        self.with_engine(|e| e.apply(ids))
+    }
+
+    /// Undo tweaks through the engine (logged only under `LEANTUNE_DRY_RUN`).
+    pub fn revert_tweaks(&self, ids: &[String]) -> Result<OperationReport, String> {
+        if crate::autopilot::dry_run() {
+            log::info!("tweaks (dry run): would undo {}", ids.join(", "));
+            return Ok(dry_report(ids));
+        }
+        self.with_engine(|e| e.revert(ids))
+    }
+
+    /// Undo every tweak Leantune changed (logged only under `LEANTUNE_DRY_RUN`).
+    pub fn revert_all_tweaks(&self) -> Result<OperationReport, String> {
+        if crate::autopilot::dry_run() {
+            log::info!("tweaks (dry run): would undo everything");
+            return Ok(dry_report(&[]));
+        }
+        self.with_engine(|e| e.revert_all())
+    }
+
     pub fn with_profiles<R>(&self, f: impl FnOnce(&mut ProfileStore) -> R) -> Result<R, String> {
         let mut guard = lock(&self.profiles);
         match guard.as_mut() {
@@ -104,11 +133,29 @@ impl AppState {
     }
 }
 
+/// What a tweak operation reports under `LEANTUNE_DRY_RUN`: nothing changed.
+pub fn dry_report(ids: &[String]) -> OperationReport {
+    OperationReport {
+        skipped: ids.to_vec(),
+        warnings: vec![DRY_RUN_NOTE.to_string()],
+        ..Default::default()
+    }
+}
+
+pub const DRY_RUN_NOTE: &str = "Dry run (LEANTUNE_DRY_RUN): nothing was changed.";
+
 /// Startup sequence (SPEC "shell"): GPU crash guard, catalog, engine,
 /// profiles, settings. Never fails: errors are kept and reported by the
 /// commands that need the missing part.
 pub fn init() -> (AppState, Receiver<ProfileEvent>) {
-    match guarded("gpu crash guard check", leantune_gpu::crash_guard_check) {
+    // A dry run never touches the GPU, so it can't have left an overclock behind.
+    let crash_check = if crate::autopilot::dry_run() {
+        log::info!("gpu (dry run): crash guard check skipped");
+        None
+    } else {
+        guarded("gpu crash guard check", leantune_gpu::crash_guard_check)
+    };
+    match crash_check {
         Some(Ok(true)) => {
             log::warn!("previous session ended while a GPU overclock was active; GPUs were reset")
         }
@@ -168,4 +215,19 @@ pub fn init() -> (AppState, Receiver<ProfileEvent>) {
         boost: Default::default(),
     };
     (state, events_rx)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dry_run_report_changes_nothing_and_says_so() {
+        let ids = vec!["a".to_string(), "b".to_string()];
+        let r = dry_report(&ids);
+        assert!(r.succeeded.is_empty() && r.failed.is_empty());
+        assert_eq!(r.skipped, ids);
+        assert!(!r.reboot_required && !r.restore_point_created);
+        assert_eq!(r.warnings, vec![DRY_RUN_NOTE.to_string()]);
+    }
 }
