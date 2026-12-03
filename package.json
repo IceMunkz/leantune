@@ -1,7 +1,7 @@
 {
   "name": "leantune",
   "private": true,
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Leantune: a free, open-source, low-resource Windows 10/11 optimizer",
   "license": "GPL-3.0-only",
   "type": "module",

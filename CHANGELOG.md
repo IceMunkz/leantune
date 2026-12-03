@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.2 (2026-12-03)
+
+### Changes
+
+- **See what Optimize my PC is doing.** Instead of a spinner and one line of
+  text, it now shows each step as it happens: the Windows settings it
+  applies (after a restore point and a backup), the junk files it clears,
+  automatic maintenance, and the stutter check. Each step can open up to
+  list exactly which settings or folders it touched. When it's done, **See
+  everything it did** shows the whole list again.
+- **New license: GPL-3.0.** Leantune is still free and open source, and you
+  can still use, change and share it. But anyone who shares or sells a copy
+  must now credit Leantune, keep it under the same license and publish the
+  full source, so nobody can turn it into a closed or paid product. Versions
+  up to 0.6.1 stay under the MIT license.
+
 ## 0.6.1 (2026-12-02)
 
 ### Fixes
