@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { api, onBoostUpdated } from "../lib/api";
+  import ActivityLog from "../lib/components/ActivityLog.svelte";
   import Icon, { type IconName } from "../lib/components/Icon.svelte";
   import { formatBytes, plural } from "../lib/format";
   import {
@@ -239,8 +240,8 @@
       <div class="card hero center">
         <span class="spinner big"></span>
         <h1>Optimizing your PC&hellip;</h1>
-        <p class="step">{simple.step}</p>
         <p class="faint small">This usually takes under a minute. Please don't close the window.</p>
+        <div class="activity"><ActivityLog steps={simple.log} /></div>
       </div>
 
     {:else if simple.phase === "done" || simple.phase === "error"}
@@ -295,6 +296,13 @@
             </li>
           {/if}
         </ul>
+
+        {#if simple.log.length}
+          <details class="what">
+            <summary>See everything it did</summary>
+            <div class="activity"><ActivityLog steps={simple.log} /></div>
+          </details>
+        {/if}
 
         {#if simple.rebootRequired}
           <div class="callout info small"><Icon name="restart" /><span>A few changes finish after you restart Windows. Restart whenever it suits you.</span></div>
@@ -687,10 +695,29 @@
     border-width: 3px;
     margin-bottom: 8px;
   }
-  .step {
+  .activity {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .what {
+    width: 100%;
+    max-width: 44ch;
+    margin-top: 8px;
+    text-align: left;
+    font-size: 13px;
+  }
+  .what > summary {
+    cursor: pointer;
     color: var(--accent-text);
-    font-weight: 500;
-    min-height: 20px;
+    width: fit-content;
+  }
+  .what .activity {
+    margin-top: 10px;
+    padding-top: 10px;
   }
   .big-icon {
     display: flex;
