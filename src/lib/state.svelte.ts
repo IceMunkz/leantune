@@ -1,7 +1,7 @@
 // App-wide reactive state, toasts, navigation and the review-dialog request.
 
 import { api, onAutopilotUpdated } from "./api";
-import { plural } from "./format";
+import { formatBytes, plural } from "./format";
 import type {
   AppSettings,
   AutopilotStatus,
@@ -236,6 +236,22 @@ export async function simpleUndoAbove() {
 
 export type SimplePhase = "idle" | "running" | "done" | "error";
 
+/** How one line of the Optimize activity list ended up. */
+export type LogStatus = "running" | "done" | "warn" | "skip";
+export interface LogItem {
+  name: string;
+  status: LogStatus;
+  detail?: string;
+}
+/** One step of the one-click run, shown live so people can see what it does. */
+export interface LogStep {
+  label: string;
+  status: LogStatus;
+  detail: string;
+  /** What the step touches, one line each (settings, junk folders). */
+  items: LogItem[];
+}
+
 export const simple = $state({
   phase: "idle" as SimplePhase,
   step: "",
@@ -252,7 +268,16 @@ export const simple = $state({
   error: null as string | null,
   /** High/medium health-check findings left after the run (null = the check didn't run). */
   problems: null as number | null,
+  /** Every step of the run so far, in order. */
+  log: [] as LogStep[],
 });
+
+/** Start a new step in the activity list and return it for updating. */
+function logStep(label: string, detail = "", items: LogItem[] = []): LogStep {
+  simple.step = label;
+  simple.log.push({ label, status: "running", detail, items });
+  return simple.log[simple.log.length - 1];
+}
 
 function resetSimple() {
   simple.applied = 0;
@@ -264,6 +289,7 @@ function resetSimple() {
   simple.rebootRequired = false;
   simple.error = null;
   simple.problems = null;
+  simple.log = [];
 }
 
 /**
@@ -274,11 +300,15 @@ function resetSimple() {
  */
 export async function runSimpleOptimize() {
   simple.phase = "running";
-  simple.step = "Backing up and applying safe improvements…";
   resetSimple();
   try {
     const ids = simpleSafeIds();
     if (ids.length) {
+      const step = logStep(
+        `Applying ${plural(ids.length, "Windows setting")}`,
+        "Making a restore point and backing up each setting first",
+        ids.map((id) => ({ name: tweakById(id)?.name ?? id, status: "running" })),
+      );
       const r = await api.applyTweaks(ids, true);
       simple.applied = r.succeeded.length;
       simple.failed = r.failed;
@@ -286,12 +316,38 @@ export async function runSimpleOptimize() {
       // apply_tweaks keeps going if the restore point can't be made and reports
       // it as a warning rather than a failure; don't hide that from the user.
       if (r.warnings.length) simple.warnings = [...simple.warnings, ...r.warnings];
+      const failed = new Map(r.failed.map((f) => [f.id, f.error]));
+      const skipped = new Set(r.skipped);
+      step.items = ids.map((id, i) =>
+        failed.has(id)
+          ? { name: step.items[i].name, status: "warn", detail: failed.get(id) }
+          : skipped.has(id)
+            ? { name: step.items[i].name, status: "skip", detail: "already set" }
+            : { name: step.items[i].name, status: "done" },
+      );
+      step.status = r.failed.length ? "warn" : r.succeeded.length ? "done" : "skip";
+      step.label = `Windows settings (${ids.length})`;
+      step.detail = [
+        r.succeeded.length ? `${r.succeeded.length} changed` : "",
+        r.skipped.length ? `${r.skipped.length} already set` : "",
+        r.failed.length ? `${r.failed.length} couldn't be changed` : "",
+        r.restore_point_created ? "restore point made" : "",
+      ]
+        .filter(Boolean)
+        .join(", ");
+    } else {
+      const step = logStep("Windows settings", "Everything at this level is already set");
+      step.status = "done";
     }
 
-    simple.step = "Clearing out junk files…";
+    const scan = logStep("Looking for junk files", "Temp files, update caches and error reports");
     const targets = await api.cleanupScan();
-    const cleanIds = targets.filter((t) => SIMPLE_CLEANUP_IDS.has(t.id) && t.bytes > 0).map((t) => t.id);
+    const junk = targets.filter((t) => SIMPLE_CLEANUP_IDS.has(t.id) && t.bytes > 0);
+    const cleanIds = junk.map((t) => t.id);
     if (cleanIds.length) {
+      scan.label = "Clearing junk files";
+      scan.detail = `${formatBytes(junk.reduce((n, t) => n + t.bytes, 0))} found`;
+      scan.items = junk.map((t) => ({ name: t.name, status: "running", detail: formatBytes(t.bytes) }));
       const c = await api.cleanupRun(cleanIds);
       simple.freedBytes = c.freed_bytes;
       // cleanup_run reports failures in its result rather than throwing (e.g. a
@@ -300,9 +356,21 @@ export async function runSimpleOptimize() {
         simple.cleanupError = `${plural(c.errors.length, "junk folder")} couldn't be cleared.`;
         simple.warnings = [...simple.warnings, ...c.errors];
       }
+      // Errors name files, not folders, so each folder counts as cleared; the
+      // step itself shows the problems and the warnings list spells them out.
+      scan.items = scan.items.map((t) => ({ ...t, status: "done" }));
+      scan.status = c.errors.length ? "warn" : "done";
+      scan.label = "Cleared junk files";
+      scan.detail = c.errors.length
+        ? `${formatBytes(c.freed_bytes)} freed, ${plural(c.errors.length, "problem")}`
+        : `${formatBytes(c.freed_bytes)} freed`;
+    } else {
+      scan.status = "done";
+      scan.label = "Junk files";
+      scan.detail = "Nothing to clear";
     }
 
-    simple.step = "Turning on automatic maintenance…";
+    const upkeep = logStep("Turning on automatic maintenance", "Keeps these settings in place and starts with Windows");
     const ok = await saveSettings({ autopilot: true, background_enabled: true, start_with_windows: true });
     if (!ok) {
       // saveSettings shows its own error toast and leaves app.settings stale on
@@ -315,12 +383,19 @@ export async function runSimpleOptimize() {
       simple.warnings = [...simple.warnings, "Couldn't turn on automatic maintenance. Your other improvements are still applied."];
     }
     simple.maintenanceOn = app.settings?.autopilot ?? false;
+    upkeep.status = simple.maintenanceOn ? "done" : "warn";
+    upkeep.label = simple.maintenanceOn ? "Automatic maintenance is on" : "Automatic maintenance";
+    if (!simple.maintenanceOn) upkeep.detail = "Couldn't turn it on";
 
     // Last: look for what one click can't safely fix (stutter from network
     // filters, swamped cores, slow links). Read-only; the result links to it.
-    simple.step = "Checking for stutter problems…";
+    const check = logStep("Checking for stutter problems", "Only looks, changes nothing");
     const health = await api.healthScan().catch(() => null);
     simple.problems = health ? health.findings.filter((f) => f.severity === "high" || f.severity === "medium").length : null;
+    check.label = "Stutter check";
+    check.status = simple.problems === null ? "skip" : simple.problems > 0 ? "warn" : "done";
+    check.detail =
+      simple.problems === null ? "The check couldn't run" : simple.problems > 0 ? `${plural(simple.problems, "problem")} found` : "None found";
 
     await refreshTweakState();
     app.autopilot = await api.autopilotStatus().catch(() => app.autopilot);
@@ -328,6 +403,12 @@ export async function runSimpleOptimize() {
   } catch (e) {
     simple.error = (e as Error).message;
     simple.phase = "error";
+    for (const st of simple.log) {
+      if (st.status !== "running") continue;
+      st.status = "warn";
+      st.detail = "Stopped: " + simple.error;
+      st.items = st.items.map((t) => (t.status === "running" ? { ...t, status: "skip", detail: "not done" } : t));
+    }
     // Reflect only what actually took effect before the failure.
     simple.maintenanceOn = app.settings?.autopilot ?? false;
     await refreshTweakState().catch(() => {});
