@@ -242,8 +242,8 @@ for open-source projects. Until that's in place, check your download against the
 SHA-256 in the release notes (see [Check your download](#check-your-download))
 before running it.
 
-**Team roles:** Leantune is maintained by its listed GitHub maintainer, who acts
-as author, reviewer and approver of every release and signing request.
+**Team roles:** Leantune is maintained by [IceMunkz](https://github.com/IceMunkz),
+who acts as author, reviewer and approver of every release and signing request.
 
 **Privacy:** this program will not transfer any information to other networked
 systems unless specifically requested by the user or the person installing or
@@ -271,10 +271,7 @@ sell a copy, changed or not, you must:
 - release your version under GPL-3.0 as well,
 - include the full source code, with your changes marked.
 
-So nobody can turn Leantune into a closed-source or paid-only product. To use
-its code under other terms (for example in a closed-source product),
-[open an issue](https://github.com/IceMunkz/leantune/issues) to ask about a
-separate license.
+So nobody can turn Leantune into a closed-source or paid-only product.
 
 Versions up to 0.6.1 were released under the MIT license, and copies of those
 versions keep it.
