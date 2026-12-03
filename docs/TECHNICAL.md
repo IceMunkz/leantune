@@ -505,7 +505,7 @@ Cleanup is the other exception: deleted files are gone for good, so the
 Cleanup page shows what it will delete first, and Autopilot only clears temp
 files, caches and error reports.
 
-It's free software with no warranty (MIT, see [LICENSE](../LICENSE)). If
+It's free software with no warranty (GPL-3.0, see [LICENSE](../LICENSE)). If
 something doesn't work the way it says,
 [open an issue](https://github.com/IceMunkz/leantune/issues).
 

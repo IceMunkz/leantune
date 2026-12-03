@@ -4,7 +4,7 @@ This is the spec Leantune was built from. The sections below describe each
 part of the codebase and the rules it follows; they're written as
 instructions because the crates were built in parallel against it.
 
-Leantune is a free, open-source (MIT) Windows 10/11 optimizer. It's a
+Leantune is a free, open-source (GPL-3.0) Windows 10/11 optimizer. It's a
 clean-room alternative to paid tuning apps: our own code, name and wording.
 Its selling points are **low resource use** and **honesty**:
 
