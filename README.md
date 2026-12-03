@@ -9,7 +9,7 @@
 [![Latest release](https://img.shields.io/github/v/release/IceMunkz/leantune?label=release&color=5b9ef0)](https://github.com/IceMunkz/leantune/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/IceMunkz/leantune/total?color=5b9ef0)](https://github.com/IceMunkz/leantune/releases)
 [![CI](https://github.com/IceMunkz/leantune/actions/workflows/ci.yml/badge.svg)](https://github.com/IceMunkz/leantune/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/github/license/IceMunkz/leantune?color=5b9ef0)](LICENSE)
+[![License: GPL-3.0](https://img.shields.io/github/license/IceMunkz/leantune?color=5b9ef0)](LICENSE)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-5b9ef0)
 
 ### [Download for Windows](https://github.com/IceMunkz/leantune/releases/latest)
@@ -208,7 +208,7 @@ It upgrades Leantune and keeps your settings and backups. Leantune doesn't
 update itself or check online for updates.
 
 **Is it really free?**\
-Yes. It's free and open source (MIT license), with no paid version, no ads
+Yes. It's free and open source (GPL-3.0 license), with no paid version, no ads
 and no account.
 
 **Who makes it?**\
@@ -261,4 +261,20 @@ by [SignPath.io](https://about.signpath.io), certificate by
 
 ## License
 
-MIT
+Copyright © 2026 IceMunkz. Leantune is free software under the
+[GNU General Public License v3.0](LICENSE) (GPL-3.0-only).
+
+In short, you can use it, study it, change it and share it. If you share or
+sell a copy, changed or not, you must:
+
+- keep the credit to IceMunkz and this license,
+- release your version under GPL-3.0 as well,
+- include the full source code, with your changes marked.
+
+So nobody can turn Leantune into a closed-source or paid-only product. To use
+its code under other terms (for example in a closed-source product),
+[open an issue](https://github.com/IceMunkz/leantune/issues) to ask about a
+separate license.
+
+Versions up to 0.6.1 were released under the MIT license, and copies of those
+versions keep it.

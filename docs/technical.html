@@ -248,7 +248,7 @@
     <section id="provenance" aria-labelledby="h-prov">
       <span class="eyebrow">Open source and build provenance</span>
       <h2 id="h-prov">Check the installer yourself</h2>
-      <p>All of Leantune's code is public under the MIT license. Releases after 0.5.0 are built by GitHub Actions, not on anyone's PC. Pushing a version tag starts the <a href="https://github.com/IceMunkz/leantune/blob/main/.github/workflows/release.yml">Release workflow</a>, which checks that the tag matches the version and that the changelog has a section for it, runs every test, builds the installer, checks it still asks for administrator rights, writes the release notes with the installer's SHA-256, records a build provenance attestation and creates a draft release for the maintainer to publish.</p>
+      <p>All of Leantune's code is public under the GPL-3.0 license. Releases after 0.5.0 are built by GitHub Actions, not on anyone's PC. Pushing a version tag starts the <a href="https://github.com/IceMunkz/leantune/blob/main/.github/workflows/release.yml">Release workflow</a>, which checks that the tag matches the version and that the changelog has a section for it, runs every test, builds the installer, checks it still asks for administrator rights, writes the release notes with the installer's SHA-256, records a build provenance attestation and creates a draft release for the maintainer to publish.</p>
       <p>Compare your download's fingerprint with the SHA-256 in the release notes:</p>
       <pre><code>Get-FileHash "$HOME\Downloads\Leantune_&lt;version&gt;_x64-setup.exe"</code></pre>
       <p>With the <a href="https://cli.github.com/">GitHub CLI</a>, confirm that GitHub built it from this repository:</p>
@@ -351,11 +351,11 @@ pnpm tauri build</code></pre>
         <li><a href="https://github.com/IceMunkz/leantune">Source code</a></li>
         <li><a href="https://github.com/IceMunkz/leantune/releases">All releases</a></li>
         <li><a href="https://github.com/IceMunkz/leantune/issues">Report a problem</a></li>
-        <li><a href="https://github.com/IceMunkz/leantune/blob/main/LICENSE">MIT license</a></li>
+        <li><a href="https://github.com/IceMunkz/leantune/blob/main/LICENSE">GPL-3.0 license</a></li>
       </ul></nav>
     </div>
     <div class="foot-bottom">
-      <span>Leantune · free and open source · MIT license</span>
+      <span>Leantune · free and open source · GPL-3.0 license</span>
       <span>Free software, provided without warranty.</span>
     </div>
   </div>

@@ -136,7 +136,7 @@
         <dt>Version</dt>
         <dd>Leantune {app.system?.app_version ?? ""}{inTauri ? "" : " (browser preview with mock data)"}</dd>
         <dt>License</dt>
-        <dd>MIT. Free and open source.</dd>
+        <dd>GPL-3.0. Free and open source.</dd>
         <dt>Data</dt>
         <dd><span class="mono">%ProgramData%\Leantune</span> (backups, profiles, settings)</dd>
       </dl>

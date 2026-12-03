@@ -20,7 +20,7 @@
     "active": true,
     "targets": ["nsis"],
     "publisher": "Leantune contributors",
-    "copyright": "MIT License, Leantune contributors",
+    "copyright": "Copyright (c) 2026 IceMunkz. GPL-3.0 license.",
     "category": "Utility",
     "shortDescription": "Free, open-source, low-resource Windows optimizer",
     "longDescription": "Leantune applies documented Windows tweaks with a backup of every change, so each one can be undone. Every tweak shows its risk, evidence and sources.",
