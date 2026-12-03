@@ -31,7 +31,7 @@ use windows::Win32::System::Threading::{
     CreateProcessW, CreateProcessWithTokenW, GetCurrentProcess, OpenProcess, OpenProcessToken,
     QueryFullProcessImageNameW, TerminateProcess, WaitForSingleObject, CREATE_PROCESS_LOGON_FLAGS,
     PROCESS_CREATION_FLAGS, PROCESS_INFORMATION, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-    PROCESS_SYNCHRONIZE, PROCESS_TERMINATE, PROCESS_VM_READ, STARTUPINFOW,
+    PROCESS_SYNCHRONIZE, PROCESS_TERMINATE, STARTUPINFOW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetWindow, GetWindowLongW, GetWindowTextLengthW, GetWindowThreadProcessId, IsWindowVisible,
@@ -212,9 +212,10 @@ pub fn scan_processes() -> Vec<ProcInfo> {
             elevated: false,
             console: false,
         };
-        let h = open(pid, PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ)
-            .or_else(|| open(pid, PROCESS_QUERY_LIMITED_INFORMATION));
-        if let Some(h) = h {
+        // Query rights only, never memory-read: anti-cheat (EAC, BattlEye,
+        // Vanguard) watches for handles to the game that can read its memory.
+        // Path, private bytes and elevation all work with this right alone.
+        if let Some(h) = open(pid, PROCESS_QUERY_LIMITED_INFORMATION) {
             info.path = image_path(h.0);
             info.private_bytes = private_bytes(h.0);
             info.elevated = token_elevated(h.0);
