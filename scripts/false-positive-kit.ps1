@@ -235,7 +235,7 @@ if ($Vendors) {
 # --- Message ---------------------------------------------------------------
 $Subject = "False positive - $FileName (SHA-256 $($Sha.Substring(0, 8))...)"
 
-$intro = 'Leantune is a free, open-source (MIT) Windows optimization utility. The full source, build scripts and installer are public at ' + $RepoUrl + '.'
+$intro = 'Leantune is a free, open-source (GPL-3.0) Windows optimization utility. The full source, build scripts and installer are public at ' + $RepoUrl + '.'
 if ($Attested) {
     $buildText = @(
         ($intro + ' The installer is an unsigned NSIS package, built by GitHub Actions from the public repo, with build provenance attested; verify with:')
