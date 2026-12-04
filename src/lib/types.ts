@@ -246,6 +246,66 @@ export interface AppSettings {
   memory: MemorySettings;
   boost: BoostSettings;
   network: NetworkSettings;
+  sleep: SleepSettings;
+}
+
+// ---------- sleep mode (src-tauri/src/sleep_rt.rs, crates/sleep) ----------
+
+/** "gentle": Balanced plan, CPU turbo off. "stronger": also caps the CPU at 70%. */
+export type SleepStrength = "gentle" | "stronger";
+
+export interface SleepSettings {
+  /** Turn Sleep mode on by itself while a video plays. */
+  auto_sleep: boolean;
+  /** Turn Boost on by itself while a known game runs. */
+  auto_boost_games: boolean;
+  strength: SleepStrength;
+  /** Put the PC to sleep after the video ends (no sound, no input for bedtime_minutes). */
+  bedtime: boolean;
+  bedtime_minutes: number;
+}
+
+export interface SleepSettingChange {
+  scheme: string;
+  subgroup: string;
+  setting: string;
+  /** [plugged in, on battery] */
+  before: [number, number];
+  set: [number, number];
+}
+
+export interface SleepSession {
+  started_at: number;
+  dry_run: boolean;
+  strength: SleepStrength;
+  power: { plan_before: string | null; plan: string | null; settings: SleepSettingChange[] };
+  throttled: { pid: number; name: string; created: number; priority_class: number }[];
+  problems: string[];
+}
+
+export interface SleepDetected {
+  /** The game that is running. */
+  game: string | null;
+  /** The player or site playing video, e.g. "VLC" or "YouTube". */
+  video: string | null;
+  quiet_secs: number;
+}
+
+export interface SleepStatus {
+  active: boolean;
+  busy: boolean;
+  /** You turned it on. */
+  manual: boolean;
+  /** The automatic switch turned it on. */
+  auto: boolean;
+  /** Why the automatic switch turned it on, e.g. "YouTube is playing". */
+  reason: string | null;
+  session: SleepSession | null;
+  detected: SleepDetected;
+  /** The last thing that happened by itself. */
+  note: string | null;
+  bedtime_armed: boolean;
+  dry_run: boolean;
 }
 
 export interface NetworkSettings {

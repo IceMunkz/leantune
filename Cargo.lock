@@ -1894,6 +1894,7 @@ dependencies = [
  "leantune-network",
  "leantune-profiles",
  "leantune-setup",
+ "leantune-sleep",
  "leantune-startup",
  "log",
  "serde",
@@ -2032,6 +2033,19 @@ dependencies = [
  "serde",
  "serde_json",
  "toml 0.8.23",
+ "windows 0.61.3",
+]
+
+[[package]]
+name = "leantune-sleep"
+version = "0.6.3"
+dependencies = [
+ "anyhow",
+ "leantune-core",
+ "leantune-profiles",
+ "log",
+ "serde",
+ "serde_json",
  "windows 0.61.3",
 ]
 

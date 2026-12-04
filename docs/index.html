@@ -40,6 +40,7 @@
     <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-windows" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.3l7.4-1v7.2H3zM11.4 4.1L21 2.8v8.7h-9.6zM3 12.5h7.4v7.2L3 18.7zM11.4 12.5H21v8.7l-9.6-1.3z"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13.5H12L11 22l8.5-11.5H12z"/></symbol>
     <symbol id="i-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c3.2 2.6 4.8 6.1 4.5 10.5L12 21l-4.5-8c-.3-4.4 1.3-7.9 4.5-10.5z"/><circle cx="12" cy="10" r="2"/><path d="M7.6 14.5L4.5 17l2 1.2M16.4 14.5l3.1 2.5-2 1.2"/></symbol>
     <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
@@ -173,7 +174,8 @@
         </div>
         <div class="goal-grid">
           <article class="card reveal"><div class="ico"><svg aria-hidden="true"><use href="#i-bolt"/></svg></div><h4>Optimize my PC</h4><p>One click applies the recommended Windows settings for your level, clears temp files and turns on Autopilot. On laptops it leaves out changes that would drain the battery.</p></article>
-          <article class="card reveal" style="--d:.06s"><div class="ico"><svg aria-hidden="true"><use href="#i-rocket"/></svg></div><h4>Game Boost</h4><p>Closes background apps, pauses services games don't need, picks the best power plan (not on laptops) and holds a 0.5 ms timer. All of it comes back when you click End Boost or close the game that started it.</p></article>
+          <article class="card reveal" style="--d:.06s"><div class="ico"><svg aria-hidden="true"><use href="#i-rocket"/></svg></div><h4>Game Boost</h4><p>Closes background apps, pauses services games don't need, picks the best power plan (not on laptops) and holds a 0.5 ms timer. It turns on by itself when a game it knows starts. All of it comes back when you click End Boost or close the game.</p></article>
+          <article class="card reveal" style="--d:.08s"><div class="ico"><svg aria-hidden="true"><use href="#i-moon"/></svg></div><h4>Sleep mode</h4><p>For films in bed: quieter, cooler and less power while video plays smoothly. Turns on by itself when a video plays and off when it ends or a game starts. Turn off puts everything back.</p></article>
           <article class="card reveal"><div class="ico"><svg aria-hidden="true"><use href="#i-sliders"/></svg></div><h4>Game settings</h4><p>Turns down shadows, effects, post processing, ambient occlusion and V-Sync in the game's own settings file: Counter-Strike 2, Rust, Escape from Tarkov, Apex Legends, Rainbow Six Siege and Unreal Engine games. It only turns things down or off. <b>Put back</b> restores what was there.</p></article>
           <article class="card reveal" style="--d:.06s"><div class="ico"><svg aria-hidden="true"><use href="#i-chart"/></svg></div><h4>FPS check</h4><p>Measure a game before and after: average FPS, 1% and 0.1% lows, and stutters, side by side. It only calls a result better or worse when the difference is bigger than normal run-to-run variation.</p></article>
         </div>
@@ -254,6 +256,7 @@
         <div><dt>Startup apps and game settings</dt><dd><b>Put back</b> on their own page</dd></div>
         <div><dt>Network filters</dt><dd><b>Turn back on</b> on the Network page</dd></div>
         <div><dt>Game Boost</dt><dd><b>End Boost</b>, or close the game that started it</dd></div>
+        <div><dt>Sleep mode</dt><dd><b>Turn off</b>, or start a game</dd></div>
         <div class="gone"><dt>Cleaned junk and removed Store apps</dt><dd>These can't come back. Store apps are only removed if you pick them yourself.</dd></div>
       </dl>
     </div>
