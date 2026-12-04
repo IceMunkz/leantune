@@ -256,7 +256,7 @@
                 aria-label="Select {t.name}"
                 checked={selectedSet.has(t.id)}
                 disabled={!sel}
-                title={sel ? undefined : st === "unsupported" ? "Not available on this Windows build" : "Already applied"}
+                title={sel ? undefined : st === "unsupported" ? "Not available on this PC (see the notes)" : "Already applied"}
                 onchange={(e) => toggleSel(t.id, e.currentTarget.checked)}
               />
               <div class="namecol">
