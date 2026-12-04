@@ -74,7 +74,20 @@ run it.
 - **Game Boost**: press it right before you play. It closes background apps
   you don't need, pauses services games don't use, and on desktops switches
   to the fastest power plan. Boost ends when you click **End Boost**, or when
-  the game that started it closes, and everything comes back.
+  the game that started it closes, and everything comes back. Leantune also
+  turns Boost on by itself while a game it knows is running (Rust, CS2 and
+  the rest of the Game settings list, plus your game profiles); you can turn
+  that off.
+- **Sleep mode**: for watching films or videos in bed. It makes the PC
+  quieter, cooler and use less power (Balanced power plan, CPU turbo off,
+  background apps in Windows' efficiency mode) while video keeps playing
+  smoothly. *Stronger* also caps the CPU at 70%. It turns on by itself when a
+  video plays (a player like VLC, or YouTube, Netflix, Twitch and similar in
+  your browser) and off once the video ends, or when a game starts. An
+  optional bedtime timer puts the PC to sleep after the video ends. Press
+  **Turn off** (or use the tray menu) and everything goes back. It only looks
+  at app names, window titles and which apps make sound, never inside a
+  game.
 - **FPS check**: measures your game's real frame rate before and after a
   change, so you can see if it actually helped.
 
@@ -180,7 +193,7 @@ switch any time.
 Open Leantune and click **Undo everything**. Your tweaks go back to how they
 were. If you also changed DNS, interrupt settings, startup apps, game
 settings or network filters, use the undo button on that page. If Boost is
-on, click **End Boost**. Then
+on, click **End Boost**; if Sleep mode is on, click **Turn off**. Then
 [tell us what happened](https://github.com/IceMunkz/leantune/issues/new/choose)
 so we can fix it.
 

@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Sleep mode**, for watching something in bed. One press makes the PC
+  quieter, cooler and use less power: it switches to the Balanced power
+  plan, turns CPU turbo off and puts background apps (with no window, and
+  not playing sound) into Windows' efficiency mode. Video keeps playing
+  smoothly. Pick *Gentle* or *Stronger* (also caps the CPU at 70%). Press
+  **Turn off**, or use the tray menu, and everything goes back exactly as it
+  was; if Leantune is closed or Windows restarts while it's on, the next start
+  puts it back. It never closes apps, stops services, touches a running game
+  or changes graphics settings.
+- **Switches modes by itself.** When a video plays (a player like VLC, or
+  YouTube, Netflix, Twitch and similar in your browser, with sound), Sleep
+  mode turns on, and it turns off a few minutes after the video ends. When a
+  game Leantune knows starts (the Game settings list and your game
+  profiles), Sleep mode turns off and Boost turns on until the game closes.
+  Both are on by default and can be turned off on the Sleep mode card.
+  Leantune only looks at app names, window titles and which apps make sound,
+  nothing anti-cheat could mistake for a cheat.
+- **Bedtime timer** (off by default): once Sleep mode was on, the PC goes to
+  sleep after the video ends and there has been no sound and no mouse or
+  keyboard use for 30 minutes (you can change the wait).
+
+### Changes
+
+- While Sleep mode is on, Autopilot waits with its tweak pass (it would
+  switch the power plan back) and Leantune holds no fine timer resolution.
+- Boost never closes or slows down a game from the Game settings list, not
+  only your game profiles' games.
+
 ## 0.6.3 (2026-12-04)
 
 ### Fixes

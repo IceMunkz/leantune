@@ -590,6 +590,25 @@ pub async fn health_scan(app: AppHandle) -> Result<crate::health_rt::HealthRepor
     blocking(app, |_, st| Ok(crate::health_rt::scan(st))).await
 }
 
+// ---- sleep mode ------------------------------------------------------------
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn sleep_status(app: AppHandle) -> Result<crate::sleep_rt::SleepStatus, String> {
+    blocking(app, |_, st| Ok(crate::sleep_rt::status(st))).await
+}
+
+/// Turn Sleep mode on by hand. It stays on until `sleep_stop` (or a game starts).
+#[tauri::command(rename_all = "snake_case")]
+pub async fn sleep_start(app: AppHandle) -> Result<crate::sleep_rt::SleepStatus, String> {
+    blocking(app, crate::sleep_rt::start_manual).await
+}
+
+/// Turn Sleep mode off and put everything back. Returns what couldn't be.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn sleep_stop(app: AppHandle) -> Result<Vec<String>, String> {
+    blocking(app, |app, st| Ok(crate::sleep_rt::stop_manual(app, st))).await
+}
+
 // ---- settings --------------------------------------------------------------
 
 #[tauri::command(rename_all = "snake_case")]
@@ -612,6 +631,8 @@ pub async fn set_settings(app: AppHandle, settings: AppSettings) -> Result<AppSe
         effective.autopilot = settings.autopilot;
         effective.memory = settings.memory.sanitized();
         effective.boost = settings.boost.sanitized();
+        let strength_changed = settings.sleep.strength != old.sleep.strength;
+        effective.sleep = settings.sleep.clone().sanitized();
         let qos_changed = settings.network.game_qos != old.network.game_qos;
         effective.network = settings.network.clone();
         effective.simple_level = settings.simple_level;
@@ -674,6 +695,9 @@ pub async fn set_settings(app: AppHandle, settings: AppSettings) -> Result<AppSe
         }
         if autopilot_turned_on {
             crate::autopilot::run_now(app);
+        }
+        if strength_changed {
+            crate::sleep_rt::reapply(app, st);
         }
 
         if errors.is_empty() {

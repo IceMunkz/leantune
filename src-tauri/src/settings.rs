@@ -46,6 +46,9 @@ pub struct AppSettings {
     pub boost: BoostSettings,
     #[serde(default)]
     pub network: NetworkSettings,
+    /// Sleep mode and switching modes by itself (sleep_rt.rs).
+    #[serde(default)]
+    pub sleep: SleepSettings,
 }
 
 /// How far the Simple view's one click goes.
@@ -83,7 +86,46 @@ impl Default for AppSettings {
             memory: MemorySettings::default(),
             boost: BoostSettings::default(),
             network: NetworkSettings::default(),
+            sleep: SleepSettings::default(),
         }
+    }
+}
+
+/// Sleep mode and the automatic switches (sleep_rt.rs). The switches are on
+/// by default; the bedtime timer is off until you turn it on.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SleepSettings {
+    /// Turn Sleep mode on by itself while a video plays (and off after it).
+    pub auto_sleep: bool,
+    /// Turn Boost on by itself while a known game runs.
+    pub auto_boost_games: bool,
+    /// How far Sleep mode goes.
+    pub strength: leantune_sleep::Strength,
+    /// Put the PC to sleep once the video has ended and there has been no
+    /// sound and no mouse or keyboard use for `bedtime_minutes`.
+    pub bedtime: bool,
+    pub bedtime_minutes: u32,
+}
+
+impl Default for SleepSettings {
+    fn default() -> Self {
+        SleepSettings {
+            auto_sleep: true,
+            auto_boost_games: true,
+            strength: leantune_sleep::Strength::Gentle,
+            bedtime: false,
+            bedtime_minutes: 30,
+        }
+    }
+}
+
+impl SleepSettings {
+    pub const BEDTIME_MINUTES: std::ops::RangeInclusive<u32> = 10..=180;
+
+    pub fn sanitized(mut self) -> Self {
+        self.bedtime_minutes = self.bedtime_minutes.clamp(*Self::BEDTIME_MINUTES.start(), *Self::BEDTIME_MINUTES.end());
+        self
     }
 }
 
@@ -267,6 +309,18 @@ mod tests {
         assert_eq!(s.boost, BoostSettings::default());
         assert!(s.boost.purge_standby);
         assert!(!s.network.game_qos);
+        assert_eq!(s.sleep, SleepSettings::default());
+        assert!(s.sleep.auto_sleep && s.sleep.auto_boost_games, "switching by itself is on by default");
+        assert!(!s.sleep.bedtime, "the bedtime timer is off until you turn it on");
+        assert_eq!(s.sleep.strength, leantune_sleep::Strength::Gentle);
+    }
+
+    #[test]
+    fn bedtime_minutes_are_clamped() {
+        let s = SleepSettings { bedtime_minutes: 1, ..Default::default() }.sanitized();
+        assert_eq!(s.bedtime_minutes, 10);
+        let s = SleepSettings { bedtime_minutes: 9999, ..Default::default() }.sanitized();
+        assert_eq!(s.bedtime_minutes, 180);
     }
 
     #[test]
