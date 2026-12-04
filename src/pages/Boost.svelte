@@ -3,6 +3,7 @@
   import { api, onBoostUpdated } from "../lib/api";
   import EvidenceBadge from "../lib/components/EvidenceBadge.svelte";
   import Icon from "../lib/components/Icon.svelte";
+  import SleepCard from "../lib/components/SleepCard.svelte";
   import Toggle from "../lib/components/Toggle.svelte";
   import { formatBytes, formatRelative, plural } from "../lib/format";
   import { app, go, saveSettings, toast } from "../lib/state.svelte";
@@ -20,7 +21,7 @@
     gpu: "Graphics driver",
     network: "Network or VPN",
     security: "Security",
-    game: "A game profile's game, or Leantune",
+    game: "A game (the games list or a game profile), or Leantune",
     work: "Command line or developer tool (may be doing work)",
     elevated: "Runs as administrator",
     unknown: "Windows won't let Leantune inspect it",
@@ -176,6 +177,8 @@
         </div>
       </section>
     {/if}
+
+    <SleepCard showOptions />
 
     <section class="card" aria-labelledby="how-h">
       <div class="card-head">

@@ -52,6 +52,7 @@ import type {
   SystemInfo,
   Tweak,
   TweakStatus,
+  SleepStatus,
 } from "./types";
 
 // ---------- catalog ----------
@@ -1094,6 +1095,7 @@ let settings: AppSettings = {
   },
   boost: { apps: {}, services: {}, purge_standby: true, power_plan: true, timer: true, efficiency_mode: true },
   network: { game_qos: false },
+  sleep: { auto_sleep: true, auto_boost_games: true, strength: "gentle", bedtime: false, bedtime_minutes: 30 },
 };
 
 // ---- network (mock) ----
@@ -1300,6 +1302,62 @@ async function mockBoostStart(): Promise<BoostStatus> {
   }
   boostStatus.manual = true;
   return { ...boostStatus };
+}
+
+// ---- sleep mode (mock) ----
+
+const SLEEP_OFF: SleepStatus = {
+  active: false,
+  busy: false,
+  manual: false,
+  auto: false,
+  reason: null,
+  session: null,
+  detected: { game: null, video: "YouTube", quiet_secs: 0 },
+  note: null,
+  bedtime_armed: false,
+  dry_run: false,
+};
+let sleepStatus: SleepStatus = { ...SLEEP_OFF };
+
+async function mockSleepStart(): Promise<SleepStatus> {
+  if (!sleepStatus.active) {
+    await new Promise((r) => setTimeout(r, 700));
+    if (boostStatus.active) boostStatus = { active: false, busy: false, manual: false, profiles: [], session: null, dry_run: false };
+    const strength = settings.sleep.strength;
+    const set = (setting: string, before: number, value: number) => ({
+      scheme: "381b4222-f694-41f0-9685-ff5bb260df2e",
+      subgroup: "54533251-82be-4824-96c1-47b60b740d00",
+      setting,
+      before: [before, before] as [number, number],
+      set: [value, value] as [number, number],
+    });
+    sleepStatus = {
+      ...sleepStatus,
+      active: true,
+      bedtime_armed: true,
+      session: {
+        started_at: Math.floor(Date.now() / 1000),
+        dry_run: false,
+        strength,
+        power: {
+          plan_before: "e9a42b02-d5df-448d-aa00-03f14749eb61",
+          plan: "381b4222-f694-41f0-9685-ff5bb260df2e",
+          settings: [
+            set("be337238-0d82-4146-a960-4f3749d470c7", 2, 0),
+            ...(strength === "stronger" ? [set("bc5038f7-23e0-4960-96da-33abaf5935ec", 100, 70)] : []),
+          ],
+        },
+        throttled: [
+          { pid: 7101, name: "OneDrive.exe", created: 1, priority_class: 32 },
+          { pid: 7203, name: "PhoneExperienceHost.exe", created: 1, priority_class: 32 },
+        ],
+        problems: [],
+      },
+    };
+  }
+  sleepStatus.manual = true;
+  return { ...sleepStatus };
 }
 
 // ---- memory (mock) ----
@@ -2221,6 +2279,16 @@ export async function mockInvoke(cmd: string, args: Record<string, unknown>): Pr
 
     case "boost_start":
       return await mockBoostStart();
+
+    case "sleep_status":
+      return { ...sleepStatus };
+
+    case "sleep_start":
+      return await mockSleepStart();
+
+    case "sleep_stop":
+      sleepStatus = { ...SLEEP_OFF };
+      return [];
 
     case "boost_stop": {
       const s = boostStatus.session;

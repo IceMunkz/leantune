@@ -3,6 +3,7 @@
   import { api, onBoostUpdated } from "../lib/api";
   import ActivityLog from "../lib/components/ActivityLog.svelte";
   import Icon, { type IconName } from "../lib/components/Icon.svelte";
+  import SleepCard from "../lib/components/SleepCard.svelte";
   import { formatBytes, plural } from "../lib/format";
   import {
     app,
@@ -447,6 +448,7 @@
           {boost?.active ? "End Boost" : "Boost now"}
         </button>
       </div>
+      <SleepCard />
     {/if}
 
     {#if app.ready && (simple.phase === "idle")}

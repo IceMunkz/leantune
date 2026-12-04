@@ -131,6 +131,7 @@ tools keep their own backup and have their own button.
 | Startup apps | **Put back how it was** on the Startup apps page | Yes |
 | Game settings | **Put back** per game on the Game settings page | Yes |
 | Boost | **End Boost**, or the game that started it closes; if Leantune is killed mid-Boost, the next start puts things back | n/a |
+| Sleep mode | **Turn off** (card or tray), or a game starts; if Leantune is killed or Windows restarts while it's on, the next start puts the power plan and CPU settings back | n/a |
 | GPU overclock | Reset on the GPU page; if the PC crashes, reset to stock on the next start | n/a |
 | Cleanup | Can't be undone: deleted files are gone | No |
 | Removed built-in Store apps | Can't be undone in the app: reinstall from the Store | No |
@@ -168,6 +169,8 @@ plan / back up / apply steps on its own:
 - If you undo one of its tweaks yourself, Autopilot leaves that one alone
   from then on. **Undo Autopilot's changes** puts back everything it changed
   and turns it off.
+- While Sleep mode is on, the tweak pass waits (it would switch the power
+  plan back) and runs at the next check after Sleep mode ends.
 - With `LEANTUNE_DRY_RUN=1` it only reports what it would do.
 
 ## Every tool in detail
@@ -355,7 +358,19 @@ differ by less than normal run-to-run variation. Runs are saved in
   mode at below-normal priority. Each is a toggle, on by default, applied
   instantly and undone when Boost ends. Boost ends on **End Boost** or when
   the game that started it closes. If Leantune is killed mid-Boost, the next
-  start puts things back.
+  start puts things back. It also turns on by itself while a known game runs
+  (the Game settings list plus game profiles), unless you turn that off.
+- **Sleep mode** ([`crates/sleep`](../crates/sleep),
+  [`src-tauri/src/sleep_rt.rs`](../src-tauri/src/sleep_rt.rs)): for watching
+  in bed. Switches to the Balanced plan and turns CPU turbo off on it
+  (*Stronger* also caps the CPU at 70%), puts windowless background apps
+  that aren't playing sound into efficiency mode, and lets go of Leantune's
+  timer resolution. Each change is recorded with the value it replaced and
+  put back only if it's still Sleep mode's. A check every 10 seconds turns it
+  on while a video plays and off after, and off when a game starts; it reads
+  only process names, window titles, which apps make sound and how long
+  since the last input, and never opens another process. An optional
+  bedtime timer puts the PC to sleep after the video ends.
 
 ### Interrupts (MSI mode)
 
@@ -419,6 +434,7 @@ without the window, tray or single-instance lock.
 | `crates/gpu` | GPU detection, telemetry, guarded overclocking |
 | `crates/memory` | Standby list cleaner and timer resolution |
 | `crates/boost` | Boost: find, close and restore background apps and services |
+| `crates/sleep` | Sleep mode power changes and undo; activity detection (video, game) for switching by itself |
 | `crates/msi` | Per-device MSI mode and interrupt priority |
 | `crates/network` | Adapters, ping, bufferbloat, DNS benchmark and switching, game QoS, RSS / filter / live DPC stutter checks |
 | `crates/frames` | FPS check: frame times from Windows event tracing, stats and comparison |
