@@ -17,7 +17,8 @@ evidence = "plausible"
 recommended = true
 requires_reboot = true
 min_build = 19041
-notes = "amitxv also lists the widgets board as an attack surface. The Widgets app stays installed and can be turned back on by undoing this."
+blocked_by_service = "UCPD"
+notes = "amitxv also lists the widgets board as an attack surface. The Widgets app stays installed and can be turned back on by undoing this. On up-to-date Windows, a built-in protection (the UserChoice Protection Driver) blocks this setting for every app, so Leantune shows it as not supported there. You can still hide the Widgets button: Settings > Personalization > Taskbar > Widgets."
 sources = [
   { guide = "amitxv", ref = "Configure Windows > Merging Registry Options (disable widgets)" },
   { guide = "fr33thy", ref = "Ultimate: 6 Windows/8 Widgets; 6 Windows/1 Start Menu Taskbar (remove news and interests)" },
