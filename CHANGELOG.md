@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.3 (2026-12-04)
+
+### Fixes
+
+- **Safer to run alongside games with anti-cheat.** When Boost looked
+  through your running programs to see how much memory each one used, it
+  asked Windows for permission to read their memory, including the game's.
+  It never read anything, but anti-cheat like Easy Anti-Cheat, BattlEye and
+  Vanguard watches for exactly that kind of request. Leantune now only asks
+  for the basic information Task Manager shows (name, memory use, priority),
+  and a new check stops any future change from asking for more.
+
 ## 0.6.2 (2026-12-03)
 
 ### Changes
