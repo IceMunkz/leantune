@@ -121,7 +121,7 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <h1>Boost</h1>
+      <h1>Game Boost</h1>
       <p class="sub">
         Closes background apps and pauses services a game doesn't need, then brings them back when Boost ends. Turn it on here,
         or let a game profile turn it on while the game runs.
