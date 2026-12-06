@@ -41,6 +41,7 @@ import type {
   ProfileActivatedEvent,
   PurgeResult,
   SleepCheck,
+  SleepStatus,
   ProfileDeactivatedEvent,
   SystemInfo,
   TweakStatus,
@@ -142,6 +143,10 @@ export const api = {
   boostStart: () => call<BoostStatus>("boost_start"),
   boostStop: () => call<BoostRestore>("boost_stop"),
 
+  sleepStatus: () => call<SleepStatus>("sleep_status"),
+  sleepStart: () => call<SleepStatus>("sleep_start"),
+  sleepStop: () => call<string[]>("sleep_stop"),
+
   netOverview: () => call<NetOverview>("net_overview"),
   netPingTest: () => call<PingStats[]>("net_ping_test"),
   netBufferbloat: () => call<BloatResult>("net_bufferbloat"),
@@ -189,6 +194,13 @@ export async function onBoostUpdated(handler: (s: BoostStatus) => void): Promise
   if (!inTauri) return () => {};
   const { listen } = await import("@tauri-apps/api/event");
   return await listen<BoostStatus>("boost-updated", (e) => handler(e.payload));
+}
+
+/** Sleep mode turned on or off, or what's playing changed. No-op outside Tauri. */
+export async function onSleepUpdated(handler: (s: SleepStatus) => void): Promise<Unlisten> {
+  if (!inTauri) return () => {};
+  const { listen } = await import("@tauri-apps/api/event");
+  return await listen<SleepStatus>("sleep-updated", (e) => handler(e.payload));
 }
 
 /** Subscribe to the shell's profile events. No-op outside Tauri. */
