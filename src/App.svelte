@@ -25,24 +25,51 @@
   import Startup from "./pages/Startup.svelte";
   import Tweaks from "./pages/Tweaks.svelte";
 
-  const NAV: { page: Page; label: string; icon: IconName }[] = [
-    { page: "overview", label: "Overview", icon: "overview" },
-    { page: "setup", label: "New PC setup", icon: "sparkle" },
-    { page: "health", label: "Stutter check", icon: "health" },
-    { page: "tweaks", label: "Tweaks", icon: "tweaks" },
-    { page: "manual", label: "Manual steps", icon: "manual" },
-    { page: "cleanup", label: "Cleanup", icon: "cleanup" },
-    { page: "startup", label: "Startup apps", icon: "startup" },
-    { page: "memory", label: "Memory & timer", icon: "memory" },
-    { page: "boost", label: "Boost", icon: "boost" },
-    { page: "games", label: "Game settings", icon: "sliders" },
-    { page: "fps", label: "FPS check", icon: "fps" },
-    { page: "network", label: "Network", icon: "network" },
-    { page: "msi", label: "Interrupts (MSI)", icon: "msi" },
-    { page: "profiles", label: "Game profiles", icon: "profiles" },
-    { page: "gpu", label: "GPU", icon: "gpu" },
-    { page: "history", label: "History", icon: "history" },
-    { page: "settings", label: "Settings & about", icon: "settings" },
+  type NavItem = { page: Page; label: string; icon: IconName; hint: string };
+  // Grouped by what people come to do, so the list reads as a few short
+  // sections instead of 17 equal items. `hint` is the hover text.
+  const NAV: { heading?: string; items: NavItem[] }[] = [
+    {
+      items: [
+        { page: "overview", label: "Overview", icon: "overview", hint: "Autopilot, this PC and what Leantune has changed" },
+        { page: "setup", label: "New PC setup", icon: "sparkle", hint: "Drivers, your usual apps and the screen's refresh rate, for a fresh Windows" },
+      ],
+    },
+    {
+      heading: "Games",
+      items: [
+        { page: "boost", label: "Game Boost", icon: "boost", hint: "Close background apps and go full speed while you play" },
+        { page: "games", label: "Game settings", icon: "sliders", hint: "Turn down the in-game settings that cost the most FPS" },
+        { page: "fps", label: "FPS check", icon: "fps", hint: "Measure a game's frame rate before and after a change" },
+        { page: "profiles", label: "Game profiles", icon: "profiles", hint: "Apply tweaks automatically while a chosen game runs" },
+      ],
+    },
+    {
+      heading: "Fix & clean up",
+      items: [
+        { page: "health", label: "Stutter check", icon: "health", hint: "Find common causes of stutter and lag" },
+        { page: "network", label: "Network", icon: "network", hint: "Test for lag and pick the fastest DNS" },
+        { page: "startup", label: "Startup apps", icon: "startup", hint: "Choose which apps open when you sign in" },
+        { page: "cleanup", label: "Cleanup", icon: "cleanup", hint: "Clear junk files and caches" },
+      ],
+    },
+    {
+      heading: "Fine-tuning",
+      items: [
+        { page: "tweaks", label: "Tweaks", icon: "tweaks", hint: "Every Windows tweak, with its risk and evidence" },
+        { page: "manual", label: "Manual steps", icon: "manual", hint: "BIOS and driver steps you do yourself" },
+        { page: "memory", label: "Memory & timer", icon: "memory", hint: "Free up standby memory and set the timer resolution" },
+        { page: "msi", label: "Interrupts (MSI)", icon: "msi", hint: "Per-device interrupt settings, for advanced users" },
+        { page: "gpu", label: "GPU", icon: "gpu", hint: "Graphics card readings and tuning" },
+      ],
+    },
+    {
+      heading: "Your changes",
+      items: [
+        { page: "history", label: "History", icon: "history", hint: "Everything Leantune changed, and undo for each" },
+        { page: "settings", label: "Settings & about", icon: "settings", hint: "Autopilot, background mode, start with Windows" },
+      ],
+    },
   ];
 
   let main: HTMLElement | undefined = $state();
@@ -103,26 +130,29 @@
     </div>
 
     <nav aria-label="Main">
-      <ul>
-        {#each NAV as item (item.page)}
-          <li>
-            <a
-              href="#/{item.page}"
-              class:active={nav.page === item.page}
-              aria-current={nav.page === item.page ? "page" : undefined}
-              title={item.label}
-              onclick={(e) => {
-                e.preventDefault();
-                navigate(item.page);
-              }}
-            >
-              <Icon name={item.icon} />
-              <span class="label">{item.label}</span>
-              {#if app.ready && counts[item.page]}<span class="count num">{counts[item.page]}</span>{/if}
-            </a>
-          </li>
-        {/each}
-      </ul>
+      {#each NAV as group, gi (gi)}
+        {#if group.heading}<h2 class="nav-head" id="nav-{gi}">{group.heading}</h2>{/if}
+        <ul aria-labelledby={group.heading ? `nav-${gi}` : undefined}>
+          {#each group.items as item (item.page)}
+            <li>
+              <a
+                href="#/{item.page}"
+                class:active={nav.page === item.page}
+                aria-current={nav.page === item.page ? "page" : undefined}
+                title={item.hint}
+                onclick={(e) => {
+                  e.preventDefault();
+                  navigate(item.page);
+                }}
+              >
+                <Icon name={item.icon} />
+                <span class="label">{item.label}</span>
+                {#if app.ready && counts[item.page]}<span class="count num">{counts[item.page]}</span>{/if}
+              </a>
+            </li>
+          {/each}
+        </ul>
+      {/each}
     </nav>
 
     <div class="side-foot">
@@ -252,11 +282,19 @@
     flex-direction: column;
     gap: 1px;
   }
+  .nav-head {
+    margin: 9px 10px 3px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
   nav a {
     display: flex;
     align-items: center;
     gap: 10px;
-    height: 32px;
+    height: 28px;
     padding: 0 10px;
     border-radius: var(--radius-sm);
     color: var(--text-2);
@@ -367,6 +405,7 @@
       grid-template-columns: 56px minmax(0, 1fr);
     }
     .brand .name,
+    .nav-head,
     .label,
     .count,
     .side-foot {
