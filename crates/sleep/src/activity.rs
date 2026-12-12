@@ -268,8 +268,6 @@ impl Detector {
 pub struct AutoConfig {
     /// Sleep mode on while a video plays.
     pub auto_sleep: bool,
-    /// Boost on while a known game runs.
-    pub auto_boost_games: bool,
     /// Put the PC to sleep once a video has ended and nothing has happened
     /// for `bedtime_after_secs`.
     pub bedtime: bool,
@@ -281,8 +279,6 @@ pub struct AutoConfig {
 pub struct Wants {
     /// Sleep mode, held by the automatic switch.
     pub auto_sleep: bool,
-    /// Boost, held by the automatic switch.
-    pub auto_boost: bool,
     /// A game started while Sleep mode is on (however it was turned on): end it.
     pub end_sleep_for_game: bool,
 }
@@ -293,7 +289,6 @@ pub fn decide(d: &Detected, cfg: &AutoConfig, sleep_on: bool, snoozed: bool) -> 
     let gaming = d.game.is_some();
     Wants {
         auto_sleep: cfg.auto_sleep && d.video.is_some() && !gaming && !snoozed,
-        auto_boost: cfg.auto_boost_games && gaming,
         end_sleep_for_game: gaming && sleep_on,
     }
 }
@@ -337,7 +332,7 @@ mod tests {
         Activity::Video { app: app.into() }
     }
 
-    const CFG: AutoConfig = AutoConfig { auto_sleep: true, auto_boost_games: true, bedtime: true, bedtime_after_secs: 1800 };
+    const CFG: AutoConfig = AutoConfig { auto_sleep: true, bedtime: true, bedtime_after_secs: 1800 };
 
     #[test]
     fn a_known_game_is_a_game_and_beats_video() {
@@ -465,17 +460,16 @@ mod tests {
         let idle = Detected::default();
 
         let w = decide(&watching, &CFG, false, false);
-        assert!(w.auto_sleep && !w.auto_boost && !w.end_sleep_for_game);
+        assert!(w.auto_sleep && !w.end_sleep_for_game);
         assert!(!decide(&watching, &CFG, false, true).auto_sleep, "snoozed by you");
         let off = AutoConfig { auto_sleep: false, ..CFG };
         assert!(!decide(&watching, &off, false, false).auto_sleep, "switch turned off");
 
-        // A game wins over video, Boosts, and ends Sleep mode however it was turned on.
+        // A game wins over video and ends Sleep mode however it was turned on.
         let g = decide(&playing, &CFG, true, false);
-        assert!(!g.auto_sleep && g.auto_boost && g.end_sleep_for_game);
-        let no_boost = AutoConfig { auto_boost_games: false, ..CFG };
-        let g = decide(&playing, &no_boost, true, false);
-        assert!(!g.auto_boost && g.end_sleep_for_game, "Sleep mode always ends for a game");
+        assert!(!g.auto_sleep && g.end_sleep_for_game);
+        let manual_only = AutoConfig { auto_sleep: false, ..CFG };
+        assert!(decide(&playing, &manual_only, true, false).end_sleep_for_game, "even with the switch off");
 
         assert_eq!(decide(&idle, &CFG, true, false), Wants::default());
     }

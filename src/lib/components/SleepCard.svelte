@@ -9,17 +9,12 @@
   import Icon from "./Icon.svelte";
   import Toggle from "./Toggle.svelte";
 
-  let { showOptions = false }: { showOptions?: boolean } = $props();
-
   const TURBO = "be337238-0d82-4146-a960-4f3749d470c7";
   const MAX_STATE = "bc5038f7-23e0-4960-96da-33abaf5935ec";
 
   let status = $state<SleepStatus | null>(null);
   let working = $state(false);
   let open = $state(false);
-  $effect(() => {
-    open = showOptions;
-  });
   let cfg = $derived<SleepSettings | null>(app.settings?.sleep ?? null);
 
   onMount(() => {
@@ -123,12 +118,6 @@
         label="Turn on by itself when a video plays"
         description="A video player, or YouTube, Netflix, Twitch and similar in your browser, playing with sound. It turns off a few minutes after the video stops. Leantune only looks at app names, window titles and which apps make sound."
         onchange={(v) => save({ auto_sleep: v })}
-      />
-      <Toggle
-        checked={cfg.auto_boost_games}
-        label="Boost games by themselves"
-        description="When a game Leantune knows starts (for example Rust), Boost turns on until it closes. Anti-cheat, launchers and voice chat are never touched."
-        onchange={(v) => save({ auto_boost_games: v })}
       />
       <Toggle
         checked={cfg.bedtime}

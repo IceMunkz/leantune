@@ -144,18 +144,14 @@ fn now_unix() -> u64 {
         .unwrap_or_default()
 }
 
-/// Exe names of every game Leantune knows (your game profiles and the games
-/// list): never closed or slowed down.
-pub fn protected_exes(st: &AppState) -> HashSet<String> {
-    let mut exes: HashSet<String> = st
-        .with_profiles(|p| p.list())
+/// Exe names of every game profile: never closed.
+fn profile_games(st: &AppState) -> HashSet<String> {
+    st.with_profiles(|p| p.list())
         .unwrap_or_default()
         .into_iter()
         .flat_map(|p| p.executables)
         .map(|e| leantune_memory::normalize_exe(&e))
-        .collect();
-    exes.extend(crate::sleep_rt::known_games(st).into_iter().map(|g| g.exe));
-    exes
+        .collect()
 }
 
 fn app_selected(cfg: &BoostSettings, g: &AppGroup) -> bool {
@@ -208,7 +204,7 @@ pub fn status(st: &AppState) -> BoostStatus {
 /// What Boost would do right now, with your choices applied.
 pub fn scan(st: &AppState) -> BoostScan {
     let cfg = st.settings().boost;
-    let apps = leantune_boost::scan_apps(&protected_exes(st))
+    let apps = leantune_boost::scan_apps(&profile_games(st))
         .into_iter()
         .map(|g| AppEntry {
             selected: app_selected(&cfg, &g),
@@ -257,7 +253,7 @@ pub fn start(app: Option<&AppHandle>, st: &AppState, holder: &str) -> BoostStatu
 
     let cfg = st.settings().boost;
     let dry = dry_run();
-    let all_apps = leantune_boost::scan_apps(&protected_exes(st));
+    let all_apps = leantune_boost::scan_apps(&profile_games(st));
     let apps: Vec<&AppGroup> = all_apps.iter().filter(|g| app_selected(&cfg, g)).collect();
     let closing: HashSet<String> = apps.iter().map(|g| g.key.clone()).collect();
     let to_throttle = if cfg.efficiency_mode {

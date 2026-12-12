@@ -1,4 +1,5 @@
-//! Prints what Sleep mode's activity detection sees right now:
+//! Prints what Sleep mode's activity detection sees right now, and which
+//! background apps it would put into efficiency mode (changes nothing):
 //! `cargo run -p leantune-sleep --example detect`.
 
 fn main() {
@@ -9,4 +10,8 @@ fn main() {
         println!("playing sound: {name} ({pid})");
     }
     println!("activity: {:?}", leantune_sleep::classify(&s, &[]));
+    let eco = leantune_sleep::eco_candidates(&s.audible, &Default::default());
+    let mut names: Vec<&str> = eco.iter().map(|(_, n)| n.as_str()).collect();
+    names.dedup();
+    println!("efficiency mode would take {} process(es): {}", eco.len(), names.join(", "));
 }

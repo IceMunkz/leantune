@@ -1095,7 +1095,7 @@ let settings: AppSettings = {
   },
   boost: { apps: {}, services: {}, purge_standby: true, power_plan: true, timer: true, efficiency_mode: true },
   network: { game_qos: false },
-  sleep: { auto_sleep: true, auto_boost_games: true, strength: "gentle", bedtime: false, bedtime_minutes: 30 },
+  sleep: { auto_sleep: true, strength: "gentle", bedtime: false, bedtime_minutes: 30 },
 };
 
 // ---- network (mock) ----

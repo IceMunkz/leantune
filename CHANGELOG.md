@@ -16,9 +16,9 @@
 - **Switches modes by itself.** When a video plays (a player like VLC, or
   YouTube, Netflix, Twitch and similar in your browser, with sound), Sleep
   mode turns on, and it turns off a few minutes after the video ends. When a
-  game Leantune knows starts (the Game settings list and your game
-  profiles), Sleep mode turns off and Boost turns on until the game closes.
-  Both are on by default and can be turned off on the Sleep mode card.
+  game Leantune knows starts (the Game settings list, Rust included), Sleep
+  mode turns off, however it was turned on. Switching by itself is on by
+  default and can be turned off in the Sleep mode card's options.
   Leantune only looks at app names, window titles and which apps make sound,
   nothing anti-cheat could mistake for a cheat.
 - **Bedtime timer** (off by default): once Sleep mode was on, the PC goes to
@@ -29,8 +29,6 @@
 
 - While Sleep mode is on, Autopilot waits with its tweak pass (it would
   switch the power plan back) and Leantune holds no fine timer resolution.
-- Boost never closes or slows down a game from the Game settings list, not
-  only your game profiles' games.
 
 ### Fixes
 

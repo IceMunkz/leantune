@@ -1,12 +1,14 @@
-//! Reading what the PC is doing, and putting it to sleep.
+//! Reading what the PC is doing, efficiency mode, and putting the PC to sleep.
 //!
-//! Nothing here opens a handle to another process. Process names come from
+//! Activity detection opens no handle to another process. Process names come from
 //! a ToolHelp snapshot, window titles from the window manager (without
 //! sending the window a message, so a hung app can't stall us), sound from
 //! the audio mixer's session list and input idle time from the input queue.
+//! Efficiency mode opens background apps with query and set-information
+//! rights only (never anything that could read a process's memory).
 
-use windows::core::{Interface, BOOL};
-use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, LUID};
+use windows::core::{Interface, BOOL, PWSTR};
+use windows::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, HWND, LPARAM, LUID, MAX_PATH};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
 use windows::Win32::Media::Audio::Endpoints::IAudioMeterInformation;
 use windows::Win32::Media::Audio::{
@@ -14,13 +16,22 @@ use windows::Win32::Media::Audio::{
     MMDeviceEnumerator, DEVICE_STATE_ACTIVE,
 };
 use windows::Win32::Security::{
-    AdjustTokenPrivileges, LookupPrivilegeValueW, LUID_AND_ATTRIBUTES, SE_PRIVILEGE_ENABLED, SE_SHUTDOWN_NAME,
-    TOKEN_ADJUST_PRIVILEGES, TOKEN_PRIVILEGES, TOKEN_QUERY,
+    AdjustTokenPrivileges, GetTokenInformation, LookupPrivilegeValueW, TokenElevation, LUID_AND_ATTRIBUTES,
+    SE_PRIVILEGE_ENABLED, SE_SHUTDOWN_NAME, TOKEN_ADJUST_PRIVILEGES, TOKEN_ELEVATION, TOKEN_PRIVILEGES, TOKEN_QUERY,
 };
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED};
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
+};
 use windows::Win32::System::Power::SetSuspendState;
+use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
 use windows::Win32::System::SystemInformation::GetTickCount;
-use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+use windows::Win32::System::Threading::{
+    GetCurrentProcess, GetPriorityClass, GetProcessTimes, OpenProcess, OpenProcessToken, ProcessPowerThrottling,
+    QueryFullProcessImageNameW, SetPriorityClass, SetProcessInformation, BELOW_NORMAL_PRIORITY_CLASS,
+    IDLE_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS, PROCESS_ACCESS_RIGHTS, PROCESS_CREATION_FLAGS, PROCESS_NAME_WIN32,
+    PROCESS_POWER_THROTTLING_STATE, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
+};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetWindow, GetWindowThreadProcessId, InternalGetWindowText, IsWindowVisible, GW_OWNER,
@@ -164,6 +175,177 @@ pub fn suspend() -> anyhow::Result<()> {
         if !SetSuspendState(false, false, false) {
             return Err(windows::core::Error::from_win32().into());
         }
+    }
+    Ok(())
+}
+
+// ---- efficiency mode -----------------------------------------------------------
+
+/// Closes the handle when dropped.
+struct Owned(HANDLE);
+impl Drop for Owned {
+    fn drop(&mut self) {
+        // SAFETY: we own the handle.
+        let _ = unsafe { CloseHandle(self.0) };
+    }
+}
+
+fn open(pid: u32, access: PROCESS_ACCESS_RIGHTS) -> Option<Owned> {
+    // SAFETY: plain call; the handle is owned by the returned guard.
+    unsafe { OpenProcess(access, false, pid) }.ok().map(Owned)
+}
+
+fn session_of(pid: u32) -> u32 {
+    let mut s = u32::MAX;
+    // SAFETY: valid out pointer.
+    if unsafe { ProcessIdToSessionId(pid, &mut s) }.is_err() {
+        return u32::MAX;
+    }
+    s
+}
+
+pub fn current_session() -> u32 {
+    session_of(std::process::id())
+}
+
+fn image_path(h: &Owned) -> Option<String> {
+    let mut buf = vec![0u16; MAX_PATH as usize * 4];
+    let mut len = buf.len() as u32;
+    // SAFETY: `buf` holds `len` UTF-16 units.
+    unsafe { QueryFullProcessImageNameW(h.0, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len) }.ok()?;
+    Some(String::from_utf16_lossy(&buf[..len as usize]))
+}
+
+fn elevated(h: &Owned) -> bool {
+    let mut token = HANDLE::default();
+    // SAFETY: valid out pointer; the token is closed by the guard.
+    if unsafe { OpenProcessToken(h.0, TOKEN_QUERY, &mut token) }.is_err() {
+        return false;
+    }
+    let token = Owned(token);
+    let mut e = TOKEN_ELEVATION::default();
+    let mut ret = 0u32;
+    // SAFETY: `e` is a TOKEN_ELEVATION of the given size.
+    unsafe {
+        GetTokenInformation(
+            token.0,
+            TokenElevation,
+            Some((&mut e as *mut TOKEN_ELEVATION).cast()),
+            std::mem::size_of::<TOKEN_ELEVATION>() as u32,
+            &mut ret,
+        )
+    }
+    .is_ok()
+        && e.TokenIsElevated != 0
+}
+
+/// Every process, with what efficiency mode needs. Query rights only, never
+/// memory-read: anti-cheat watches for handles that could read a game.
+pub fn scan_processes() -> Vec<crate::eco::Proc> {
+    // SAFETY: plain snapshot handle, closed by the guard.
+    let Ok(snap) = (unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }) else {
+        return Vec::new();
+    };
+    let snap = Owned(snap);
+    let mut entry = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+    let mut out = Vec::new();
+    // SAFETY: `entry.dwSize` is set; `snap` is valid.
+    let mut ok = unsafe { Process32FirstW(snap.0, &mut entry) }.is_ok();
+    while ok {
+        let pid = entry.th32ProcessID;
+        let len = entry.szExeFile.iter().position(|&c| c == 0).unwrap_or(entry.szExeFile.len());
+        let mut p = crate::eco::Proc {
+            pid,
+            parent: entry.th32ParentProcessID,
+            name: String::from_utf16_lossy(&entry.szExeFile[..len]),
+            path: None,
+            session: session_of(pid),
+            elevated: false,
+        };
+        if let Some(h) = open(pid, PROCESS_QUERY_LIMITED_INFORMATION) {
+            p.path = image_path(&h);
+            p.elevated = elevated(&h);
+        }
+        out.push(p);
+        // SAFETY: as above.
+        ok = unsafe { Process32NextW(snap.0, &mut entry) }.is_ok();
+    }
+    out
+}
+
+/// Pids that own a window you can see.
+pub fn windowed_pids() -> std::collections::HashSet<u32> {
+    titled_windows().into_iter().map(|(pid, _)| pid).collect()
+}
+
+const ECO_VERSION: u32 = 1;
+const EXECUTION_SPEED: u32 = 0x1;
+
+fn created(h: &Owned) -> Option<u64> {
+    let (mut c, mut e, mut k, mut u) =
+        (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
+    // SAFETY: valid handle and out pointers.
+    unsafe { GetProcessTimes(h.0, &mut c, &mut e, &mut k, &mut u) }.ok()?;
+    Some(((c.dwHighDateTime as u64) << 32) | c.dwLowDateTime as u64)
+}
+
+fn set_eco(h: &Owned, on: bool) -> windows::core::Result<()> {
+    // ControlMask 0 hands the decision back to Windows (its default).
+    let state = PROCESS_POWER_THROTTLING_STATE {
+        Version: ECO_VERSION,
+        ControlMask: if on { EXECUTION_SPEED } else { 0 },
+        StateMask: if on { EXECUTION_SPEED } else { 0 },
+    };
+    // SAFETY: `state` is a PROCESS_POWER_THROTTLING_STATE of the given size.
+    unsafe {
+        SetProcessInformation(
+            h.0,
+            ProcessPowerThrottling,
+            &state as *const _ as *const core::ffi::c_void,
+            std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
+        )
+    }
+}
+
+/// Efficiency mode for one process: EcoQoS and below-normal priority.
+/// Processes already at idle or below-normal priority keep their priority.
+pub fn throttle(pid: u32, name: &str) -> anyhow::Result<crate::eco::Throttled> {
+    let h = open(pid, PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION)
+        .ok_or_else(|| anyhow::anyhow!("can't open {name} ({pid})"))?;
+    let created = created(&h).ok_or_else(|| anyhow::anyhow!("can't read {name}'s start time"))?;
+    // SAFETY: valid handle with query access.
+    let priority_class = unsafe { GetPriorityClass(h.0) };
+    if priority_class == 0 {
+        anyhow::bail!("can't read {name}'s priority");
+    }
+    set_eco(&h, true).map_err(|e| anyhow::anyhow!("efficiency mode for {name}: {e}"))?;
+    if priority_class == NORMAL_PRIORITY_CLASS.0 {
+        // SAFETY: valid handle with set access.
+        if let Err(e) = unsafe { SetPriorityClass(h.0, BELOW_NORMAL_PRIORITY_CLASS) } {
+            let _ = set_eco(&h, false);
+            anyhow::bail!("priority for {name}: {e}");
+        }
+    }
+    Ok(crate::eco::Throttled { pid, name: name.to_string(), created, priority_class })
+}
+
+/// Put one process back. One that has exited, or a pid that now belongs to
+/// another process, is left alone (Ok).
+pub fn unthrottle(t: &crate::eco::Throttled) -> anyhow::Result<()> {
+    let Some(h) = open(t.pid, PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION) else {
+        return Ok(());
+    };
+    if created(&h) != Some(t.created) {
+        return Ok(());
+    }
+    set_eco(&h, false).map_err(|e| anyhow::anyhow!("{}: {e}", t.name))?;
+    // SAFETY: valid handle with query access.
+    let now = unsafe { GetPriorityClass(h.0) };
+    // Only undo our own change: if the app changed its priority since, keep it.
+    if now == BELOW_NORMAL_PRIORITY_CLASS.0 && t.priority_class != now && t.priority_class != IDLE_PRIORITY_CLASS.0 {
+        // SAFETY: valid handle with set access.
+        unsafe { SetPriorityClass(h.0, PROCESS_CREATION_FLAGS(t.priority_class)) }
+            .map_err(|e| anyhow::anyhow!("{}: {e}", t.name))?;
     }
     Ok(())
 }

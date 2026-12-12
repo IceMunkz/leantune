@@ -448,6 +448,9 @@
           {boost?.active ? "End Boost" : "Boost now"}
         </button>
       </div>
+    {/if}
+
+    {#if app.ready && simple.phase === "idle"}
       <SleepCard />
     {/if}
 

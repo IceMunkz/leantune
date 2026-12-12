@@ -257,8 +257,6 @@ export type SleepStrength = "gentle" | "stronger";
 export interface SleepSettings {
   /** Turn Sleep mode on by itself while a video plays. */
   auto_sleep: boolean;
-  /** Turn Boost on by itself while a known game runs. */
-  auto_boost_games: boolean;
   strength: SleepStrength;
   /** Put the PC to sleep after the video ends (no sound, no input for bedtime_minutes). */
   bedtime: boolean;

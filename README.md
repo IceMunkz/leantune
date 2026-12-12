@@ -74,10 +74,7 @@ run it.
 - **Game Boost**: press it right before you play. It closes background apps
   you don't need, pauses services games don't use, and on desktops switches
   to the fastest power plan. Boost ends when you click **End Boost**, or when
-  the game that started it closes, and everything comes back. Leantune also
-  turns Boost on by itself while a game it knows is running (Rust, CS2 and
-  the rest of the Game settings list, plus your game profiles); you can turn
-  that off.
+  the game that started it closes, and everything comes back.
 - **Sleep mode**: for watching films or videos in bed. It makes the PC
   quieter, cooler and use less power (Balanced power plan, CPU turbo off,
   background apps in Windows' efficiency mode) while video keeps playing

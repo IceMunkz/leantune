@@ -4,24 +4,23 @@
 //! watch something, and puts everything back when it ends:
 //! - Balanced power plan and CPU turbo off ("Stronger" also caps the CPU at
 //!   70%), see [`leantune_sleep::power`];
-//! - background apps without a window into efficiency mode (Boost's EcoQoS
-//!   and below-normal priority; never a game, launcher, anti-cheat, voice,
-//!   audio or anything playing sound);
+//! - background apps without a window into efficiency mode (EcoQoS and
+//!   below-normal priority; never a game, launcher, anti-cheat, voice, audio
+//!   or anything playing sound), see [`leantune_sleep::eco`];
 //! - the 0.5 ms timer Leantune may hold is let go, so the CPU can rest.
 //!
 //! It never closes apps, stops services, touches a running game or changes
-//! graphics settings. Like Boost it has holders: you (`MANUAL`) and the
+//! graphics settings. It has holders: you (`MANUAL`) and the
 //! automatic switch (`AUTO`). What it changed is written to
 //! `data_dir()/sleep-session.json` after every step; if Leantune is killed,
 //! or Windows restarts while it's on, the next start puts it all back (a
 //! power plan stays switched across a restart, so this runs either way).
 //!
-//! The activity check (every 10 s, only while one of the switches is on or
-//! Sleep mode / an automatic Boost is on) reads process names, window titles
-//! and which apps play sound, never a handle to another process:
+//! The activity check (every 10 s, only while a switch is on or Sleep mode
+//! is on) reads process names, window titles and which apps play sound,
+//! never a handle to another process:
 //! - a video plays → Sleep mode on, off again once it has ended;
-//! - a known game runs → Sleep mode off (however it was turned on) and,
-//!   with "Boost games by themselves", Boost on until the game closes;
+//! - a known game runs → Sleep mode off, however it was turned on;
 //! - bedtime timer (off by default): once Sleep mode was on and the video
 //!   has ended, no sound and no mouse or keyboard for N minutes → Sleep mode
 //!   ends and the PC goes to sleep.
@@ -34,9 +33,8 @@ use std::sync::atomic::Ordering;
 use std::sync::{Mutex, OnceLock, TryLockError};
 use std::time::Duration;
 
-use leantune_boost::{AppGroup, Throttled};
 use leantune_core::WindowsSystem;
-use leantune_sleep::{Activity, AutoConfig, Detected, Detector, KnownGame, PowerChanges, Sample, Strength};
+use leantune_sleep::{Activity, AutoConfig, Detected, Detector, KnownGame, PowerChanges, Sample, Strength, Throttled};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -45,8 +43,6 @@ use crate::state::{guarded, lock, AppState};
 
 pub const MANUAL: &str = "manual";
 pub const AUTO: &str = "auto";
-/// The Boost holder for "Boost games by themselves".
-pub const AUTO_BOOST: &str = "auto-game";
 pub const EVENT: &str = "sleep-updated";
 /// How often the activity check runs.
 const TICK: Duration = Duration::from_secs(10);
@@ -79,8 +75,6 @@ struct Inner {
     detected: Detected,
     /// The last thing that happened by itself, for the UI.
     note: Option<String>,
-    /// The activity check is holding Boost for a game.
-    boosting: bool,
 }
 
 #[derive(Default)]
@@ -188,38 +182,28 @@ fn now_unix() -> u64 {
 }
 
 /// Every game Leantune knows: the games list (games.toml, with its Unreal
-/// games) and your game profiles.
-pub fn known_games(st: &AppState) -> Vec<KnownGame> {
-    static BUILTIN: OnceLock<Vec<KnownGame>> = OnceLock::new();
-    let builtin = BUILTIN.get_or_init(|| {
+/// games).
+pub fn known_games() -> &'static [KnownGame] {
+    static GAMES: OnceLock<Vec<KnownGame>> = OnceLock::new();
+    GAMES.get_or_init(|| {
         let Ok(defs) = leantune_games::builtin() else { return Vec::new() };
         let named = defs.game.iter().flat_map(|g| g.processes.iter().map(move |p| (p, &g.name)));
         let unreal = defs.unreal.game.iter().flat_map(|g| g.processes.iter().map(move |p| (p, &g.name)));
         named.chain(unreal).filter_map(|(p, n)| KnownGame::new(p, n)).collect()
-    });
-    let mut games = builtin.clone();
-    for p in st.with_profiles(|p| p.list()).unwrap_or_default() {
-        for exe in &p.executables {
-            if let Some(g) = KnownGame::new(exe, &p.name) {
-                if !games.iter().any(|k| k.exe == g.exe) {
-                    games.push(g);
-                }
-            }
-        }
-    }
-    games
+    })
 }
 
 /// The game running in `sample`, if any.
-fn game_in(sample: &Sample, st: &AppState) -> Option<String> {
-    match leantune_sleep::classify(sample, &known_games(st)) {
+fn game_in(sample: &Sample) -> Option<String> {
+    match leantune_sleep::classify(sample, known_games()) {
         Activity::Game { name } => Some(name),
         _ => None,
     }
 }
 
 /// Turn Sleep mode on by hand. Refused while a game runs or Boost is on for
-/// a game; a Boost you started by hand is ended first.
+/// a game profile; a Boost you started by hand is ended first (they pull
+/// opposite ways: Boost switches to a performance power plan).
 pub fn start_manual(app: &AppHandle, st: &AppState) -> Result<SleepStatus, String> {
     start(Some(app), st, MANUAL, None, &leantune_sleep::sample())
 }
@@ -231,7 +215,7 @@ fn start(
     reason: Option<String>,
     sample: &Sample,
 ) -> Result<SleepStatus, String> {
-    if let Some(game) = game_in(sample, st) {
+    if let Some(game) = game_in(sample) {
         return Err(format!("{game} is running. Sleep mode stays off while you play."));
     }
     let boost = crate::boost_rt::status(st);
@@ -257,7 +241,7 @@ fn start(
         emit(app, st);
         return Ok(status(st));
     }
-    let session = begin(st, strength, sample);
+    let session = begin(strength, sample);
     i.session = Some(session);
     i.bedtime_armed = true;
     drop(i);
@@ -266,21 +250,15 @@ fn start(
     Ok(status(st))
 }
 
-/// Apps to put into efficiency mode: Boost's candidates (no window, nothing
-/// protected, never a game), minus anything playing sound right now.
-fn eco_candidates<'a>(groups: &'a [AppGroup], audible: &HashSet<u32>) -> Vec<&'a AppGroup> {
-    leantune_boost::throttle_candidates(groups, &HashSet::new())
-        .into_iter()
-        .filter(|g| !g.pids.iter().any(|p| audible.contains(p)))
-        .collect()
+/// Lower-case exe names of every known game: never slowed down.
+fn game_exes() -> HashSet<String> {
+    known_games().iter().map(|g| g.exe.clone()).collect()
 }
 
-fn begin(st: &AppState, strength: Strength, sample: &Sample) -> Session {
+fn begin(strength: Strength, sample: &Sample) -> Session {
     let dry = dry_run();
     let mut s = Session { started_at: now_unix(), dry_run: dry, strength, ..Default::default() };
-    let groups = leantune_boost::scan_apps(&crate::boost_rt::protected_exes(st));
-    let audible: HashSet<u32> = sample.audible.iter().copied().collect();
-    let eco = eco_candidates(&groups, &audible);
+    let eco = leantune_sleep::eco_candidates(&sample.audible, &game_exes());
     log::info!("sleep mode{} on ({strength:?}): {} background app(s) to efficiency mode", if dry { " (dry run)" } else { "" }, eco.len());
 
     if dry {
@@ -288,9 +266,9 @@ fn begin(st: &AppState, strength: Strength, sample: &Sample) -> Session {
         if strength == Strength::Stronger {
             log::info!("sleep (dry run): would cap the CPU at {}%", leantune_sleep::power::STRONGER_CPU_CAP);
         }
-        for g in &eco {
-            log::info!("sleep (dry run): would put {} into efficiency mode", g.name);
-            s.throttled.extend(g.pids.iter().map(|&pid| Throttled { pid, name: g.name.clone(), created: 0, priority_class: 0 }));
+        for (pid, name) in &eco {
+            log::info!("sleep (dry run): would put {name} into efficiency mode");
+            s.throttled.push(Throttled { pid: *pid, name: name.clone(), created: 0, priority_class: 0 });
         }
         return s;
     }
@@ -303,15 +281,15 @@ fn begin(st: &AppState, strength: Strength, sample: &Sample) -> Session {
     });
     s.power = power;
     save_session(&s);
-    for g in &eco {
-        for &pid in &g.pids {
-            match leantune_boost::throttle(pid, &g.name) {
-                Ok(t) => s.throttled.push(t),
-                // Usually a helper that just exited or one Windows protects.
-                Err(e) => log::debug!("sleep: {e:#}"),
+    for (pid, name) in &eco {
+        match leantune_sleep::throttle(*pid, name) {
+            Ok(t) => {
+                s.throttled.push(t);
+                save_session(&s);
             }
+            // Usually a helper that just exited or one Windows protects.
+            Err(e) => log::debug!("sleep: {e:#}"),
         }
-        save_session(&s);
     }
     for p in &s.problems {
         log::warn!("sleep: {p}");
@@ -326,7 +304,7 @@ fn restore(session: &Session) -> Vec<String> {
     }
     let mut problems = Vec::new();
     for t in &session.throttled {
-        if let Err(e) = leantune_boost::unthrottle(t) {
+        if let Err(e) = leantune_sleep::unthrottle(t) {
             problems.push(format!("{e:#}"));
         }
     }
@@ -424,7 +402,7 @@ pub fn reapply(app: &AppHandle, st: &AppState) {
     let sample = leantune_sleep::sample();
     let mut i = lock(&st.sleep.inner);
     i.holders = holders;
-    i.session = Some(begin(st, strength, &sample));
+    i.session = Some(begin(strength, &sample));
     drop(i);
     emit(Some(app), st);
 }
@@ -478,11 +456,8 @@ fn set_note(st: &AppState, note: String) {
 fn tick(app: &AppHandle, st: &AppState, detector: &mut Detector) {
     let cfg = st.settings().sleep;
     let Some(active) = st.sleep.is_active() else { return };
-    let (boosting, armed) = {
-        let i = lock(&st.sleep.inner);
-        (i.boosting, i.bedtime_armed)
-    };
-    if !(cfg.auto_sleep || cfg.auto_boost_games || active || boosting || armed) {
+    let armed = lock(&st.sleep.inner).bedtime_armed;
+    if !(cfg.auto_sleep || active || armed) {
         // Nothing to watch for: don't look at the PC at all.
         *detector = Detector::default();
         lock(&st.sleep.inner).detected = Detected::default();
@@ -490,11 +465,10 @@ fn tick(app: &AppHandle, st: &AppState, detector: &mut Detector) {
     }
 
     let sample = leantune_sleep::sample();
-    let activity = leantune_sleep::classify(&sample, &known_games(st));
+    let activity = leantune_sleep::classify(&sample, known_games());
     let d = detector.update(&activity, !sample.audible.is_empty(), now_unix());
     let auto = AutoConfig {
         auto_sleep: cfg.auto_sleep,
-        auto_boost_games: cfg.auto_boost_games,
         bedtime: cfg.bedtime,
         bedtime_after_secs: u64::from(cfg.bedtime_minutes) * 60,
     };
@@ -523,16 +497,6 @@ fn tick(app: &AppHandle, st: &AppState, detector: &mut Detector) {
         }
     } else if !wants.auto_sleep && holds_auto && end(Some(app), st, AUTO) {
         set_note(st, "Sleep mode turned off: the video ended.".into());
-    }
-
-    if wants.auto_boost && !boosting {
-        let game = d.game.clone().unwrap_or_default();
-        crate::boost_rt::start(Some(app), st, AUTO_BOOST);
-        lock(&st.sleep.inner).boosting = true;
-        set_note(st, format!("Boost turned on for {game}."));
-    } else if !wants.auto_boost && boosting {
-        crate::boost_rt::end(Some(app), st, AUTO_BOOST);
-        lock(&st.sleep.inner).boosting = false;
     }
 
     if leantune_sleep::bedtime_due(&auto, armed, &d, sample.input_idle_secs) {
@@ -566,37 +530,6 @@ pub fn toggle_from_tray(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn group(key: &str, pids: &[u32], has_window: bool) -> AppGroup {
-        AppGroup {
-            key: key.into(),
-            name: key.into(),
-            path: Some(format!("C:\\Apps\\{key}")),
-            root_pids: pids.to_vec(),
-            pids: pids.to_vec(),
-            private_bytes: 1,
-            has_window,
-            packaged: false,
-            protected: None,
-            keep_by_default: false,
-        }
-    }
-
-    #[test]
-    fn efficiency_mode_spares_windows_protected_apps_and_sound() {
-        let mut launcher = group("steam.exe", &[30], false);
-        launcher.protected = Some(leantune_boost::Protect::Launcher);
-        let groups = vec![
-            group("onedrive.exe", &[10], false),
-            group("chrome.exe", &[20, 21], true),
-            launcher,
-            group("spotify.exe", &[40, 41], false),
-        ];
-        let audible: HashSet<u32> = [41].into();
-        let keys: Vec<&str> = eco_candidates(&groups, &audible).iter().map(|g| g.key.as_str()).collect();
-        // Chrome has a window, Steam is protected, Spotify is playing music.
-        assert_eq!(keys, ["onedrive.exe"]);
-    }
 
     #[test]
     fn sessions_from_older_versions_still_load() {

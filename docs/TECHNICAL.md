@@ -358,8 +358,7 @@ differ by less than normal run-to-run variation. Runs are saved in
   mode at below-normal priority. Each is a toggle, on by default, applied
   instantly and undone when Boost ends. Boost ends on **End Boost** or when
   the game that started it closes. If Leantune is killed mid-Boost, the next
-  start puts things back. It also turns on by itself while a known game runs
-  (the Game settings list plus game profiles), unless you turn that off.
+  start puts things back.
 - **Sleep mode** ([`crates/sleep`](../crates/sleep),
   [`src-tauri/src/sleep_rt.rs`](../src-tauri/src/sleep_rt.rs)): for watching
   in bed. Switches to the Balanced plan and turns CPU turbo off on it
@@ -369,7 +368,9 @@ differ by less than normal run-to-run variation. Runs are saved in
   put back only if it's still Sleep mode's. A check every 10 seconds turns it
   on while a video plays and off after, and off when a game starts; it reads
   only process names, window titles, which apps make sound and how long
-  since the last input, and never opens another process. An optional
+  since the last input, and opens no other process. Efficiency mode opens
+  only the background apps it slows down, with query and set-information
+  rights (never memory access). An optional
   bedtime timer puts the PC to sleep after the video ends.
 
 ### Interrupts (MSI mode)
@@ -434,7 +435,7 @@ without the window, tray or single-instance lock.
 | `crates/gpu` | GPU detection, telemetry, guarded overclocking |
 | `crates/memory` | Standby list cleaner and timer resolution |
 | `crates/boost` | Boost: find, close and restore background apps and services |
-| `crates/sleep` | Sleep mode power changes and undo; activity detection (video, game) for switching by itself |
+| `crates/sleep` | Sleep mode power changes and undo; efficiency mode for background apps; activity detection (video, game) for switching by itself |
 | `crates/msi` | Per-device MSI mode and interrupt priority |
 | `crates/network` | Adapters, ping, bufferbloat, DNS benchmark and switching, game QoS, RSS / filter / live DPC stutter checks |
 | `crates/frames` | FPS check: frame times from Windows event tracing, stats and comparison |

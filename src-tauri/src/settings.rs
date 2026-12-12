@@ -98,8 +98,6 @@ impl Default for AppSettings {
 pub struct SleepSettings {
     /// Turn Sleep mode on by itself while a video plays (and off after it).
     pub auto_sleep: bool,
-    /// Turn Boost on by itself while a known game runs.
-    pub auto_boost_games: bool,
     /// How far Sleep mode goes.
     pub strength: leantune_sleep::Strength,
     /// Put the PC to sleep once the video has ended and there has been no
@@ -112,7 +110,6 @@ impl Default for SleepSettings {
     fn default() -> Self {
         SleepSettings {
             auto_sleep: true,
-            auto_boost_games: true,
             strength: leantune_sleep::Strength::Gentle,
             bedtime: false,
             bedtime_minutes: 30,
@@ -310,7 +307,7 @@ mod tests {
         assert!(s.boost.purge_standby);
         assert!(!s.network.game_qos);
         assert_eq!(s.sleep, SleepSettings::default());
-        assert!(s.sleep.auto_sleep && s.sleep.auto_boost_games, "switching by itself is on by default");
+        assert!(s.sleep.auto_sleep, "switching by itself is on by default");
         assert!(!s.sleep.bedtime, "the bedtime timer is off until you turn it on");
         assert_eq!(s.sleep.strength, leantune_sleep::Strength::Gentle);
     }
