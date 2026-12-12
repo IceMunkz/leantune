@@ -358,6 +358,11 @@ impl Backend for RealBackend {
     }
 }
 
+/// Physical adapter names from DXGI alone: no vendor library is loaded.
+pub fn physical_adapter_names() -> Vec<String> {
+    dxgi::enumerate_physical().into_iter().map(|a| a.name).collect()
+}
+
 /// Read-only report of everything the backends can see (for bug reports and
 /// the probe example). Never writes to the GPU.
 pub fn diagnostics() -> String {
