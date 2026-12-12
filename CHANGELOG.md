@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.4 (2026-12-12)
 
 ### New
 
@@ -32,13 +32,16 @@
 
 ### Fixes
 
-- **Opening Leantune no longer pokes the graphics driver.** To show your
+- **Opening Leantune while a game is running is safer.** To show your
   graphics card's name, opening the window loaded NVIDIA's (or AMD's) driver
-  libraries and read clock, P-state and power-limit details from the driver,
-  even with a game running. A game (Rust) froze and closed right after
-  Leantune was opened. The name now comes from Windows' standard display list
-  (DXGI), which never touches the driver's overclocking interfaces. The GPU
-  page still reads those details, but only when you open it.
+  tools and read clock and power-limit details from the driver, even in the
+  middle of a game. Rust froze and closed right after Leantune was opened.
+  The name now comes from Windows' standard list of graphics cards, which
+  doesn't touch the driver's overclocking controls. The GPU page still reads
+  those details, but only when you open it.
+- **Security update for a library Leantune uses.** The JSON reader inside
+  Leantune (serde_json) had three security advisories published on
+  6 December. It's updated to the fixed version.
 
 ## 0.6.3 (2026-12-04)
 
