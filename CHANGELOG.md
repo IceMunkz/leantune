@@ -32,6 +32,16 @@
 - Boost never closes or slows down a game from the Game settings list, not
   only your game profiles' games.
 
+### Fixes
+
+- **Opening Leantune no longer pokes the graphics driver.** To show your
+  graphics card's name, opening the window loaded NVIDIA's (or AMD's) driver
+  libraries and read clock, P-state and power-limit details from the driver,
+  even with a game running. A game (Rust) froze and closed right after
+  Leantune was opened. The name now comes from Windows' standard display list
+  (DXGI), which never touches the driver's overclocking interfaces. The GPU
+  page still reads those details, but only when you open it.
+
 ## 0.6.3 (2026-12-04)
 
 ### Fixes

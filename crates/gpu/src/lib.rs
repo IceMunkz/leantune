@@ -98,7 +98,24 @@ fn global() -> MutexGuard<'static, GpuManager<RealBackend>> {
         .unwrap_or_else(|e| e.into_inner())
 }
 
+/// Names of the physical GPUs, read through DXGI only. Unlike [`list`], this
+/// never loads or initializes NVAPI, NVML or ADL and never queries clocks,
+/// P-states or power limits, so it is safe to call while a game is running
+/// (opening the window used to do that driver-level probing in the middle
+/// of a game).
+#[cfg(windows)]
+pub fn names() -> Vec<String> {
+    win::physical_adapter_names()
+}
+
+#[cfg(not(windows))]
+pub fn names() -> Vec<String> {
+    Vec::new()
+}
+
 /// Physical GPUs only (virtual adapters like Parsec / Basic Display are skipped).
+/// Loads the vendor driver libraries and reads overclocking capabilities:
+/// use [`names`] when only the names are needed.
 pub fn list() -> Vec<GpuInfo> {
     global().list()
 }

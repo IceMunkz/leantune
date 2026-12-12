@@ -57,11 +57,9 @@ where
 pub async fn system_info(app: AppHandle) -> Result<SystemInfo, String> {
     blocking(app, |app, _| {
         let os_build = leantune_core::os_build();
-        let gpus = guarded("gpu list", leantune_gpu::list)
-            .unwrap_or_default()
-            .into_iter()
-            .map(|g| g.name)
-            .collect();
+        // DXGI names only: this runs every time the window opens, often with a
+        // game running, so it must not load or query the GPU driver libraries.
+        let gpus = guarded("gpu names", leantune_gpu::names).unwrap_or_default();
         Ok(SystemInfo {
             os_name: sysinfo::os_name(os_build),
             os_build,
