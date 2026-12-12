@@ -14,7 +14,7 @@
 
 ### [Download for Windows](https://github.com/IceMunkz/leantune/releases/latest)
 
-[Website](https://icemunkz.github.io/leantune/) · [Get it](#get-it) · [What it does](#what-it-does) · [Is it safe?](#is-it-safe) · [Questions](#questions) · [Technical details](docs/TECHNICAL.md)
+[Website](https://icemunkz.github.io/leantune/) · [Get it](#get-it) · [What it does](#what-it-does) · [Is it safe?](#is-it-safe) · [Questions](#questions) · [AI prompts](docs/AI-PROMPTS.md) · [Technical details](docs/TECHNICAL.md)
 
 <img src="docs/images/simple-view.png" width="600" alt="Leantune's Simple view: one Optimize my PC button, with a list of what it does and what it never touches">
 
@@ -206,6 +206,13 @@ Download the newest installer from
 [Releases](https://github.com/IceMunkz/leantune/releases/latest) and run it.
 It upgrades Leantune and keeps your settings and backups. Leantune doesn't
 update itself or check online for updates.
+
+**Can I tune my PC with an AI instead?**\
+Yes. [AI prompts](docs/AI-PROMPTS.md) has prompts you paste into an AI such
+as Claude or ChatGPT. They follow Leantune's rules: back up first, only
+change what has evidence behind it, never lower security, and say plainly
+when a tweak is placebo. There's also one that checks a tweak list or script
+before you run it.
 
 **Is it really free?**\
 Yes. It's free and open source (GPL-3.0 license), with no paid version, no ads
