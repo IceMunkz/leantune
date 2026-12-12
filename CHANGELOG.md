@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.4 (2026-12-12)
+## Unreleased
 
 ### New
 
@@ -29,6 +29,8 @@
 
 - While Sleep mode is on, Autopilot waits with its tweak pass (it would
   switch the power plan back) and Leantune holds no fine timer resolution.
+
+## 0.6.4 (2026-12-12)
 
 ### Fixes
 
