@@ -16,6 +16,7 @@ skips tweaks that don't really do anything.
 |---|---|---|
 | **[Tune up my PC](tune-up.md)** | The main one. Looks at your PC, shows a plan based on Leantune's Balanced level, backs up, applies what you agree to, leaves an undo script. | Yes, after you say yes |
 | [Check my PC](check-only.md) | A report card: what's fine, what to fix, what to ignore. | No |
+| [Check a tweak list](check-tweaks.md) | Paste a script, `.reg` file or video's tweak list. It rates each tweak and keeps only the worthwhile ones. | No |
 | [Fix stutter and lag](fix-stutter.md) | Hunts for the usual causes of hitches and mouse stutter, then fixes what you agree to. | Yes, after you say yes |
 | [Turn down a game's settings](game-settings.md) | Lowers the FPS-heavy settings in a game's own settings file. Only down or off, never on. | Yes, after you say yes |
 | [Set up a new PC](new-pc.md) | Windows Update, missing drivers (official links), full refresh rate, your apps via winget. | Yes, step by step |
