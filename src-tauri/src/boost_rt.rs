@@ -239,7 +239,9 @@ fn emit(app: Option<&AppHandle>, st: &AppState) {
 }
 
 /// Turn Boost on for `holder` (or just add the holder if it's already on).
+/// Sleep mode, if it's on, ends first: the two pull opposite ways.
 pub fn start(app: Option<&AppHandle>, st: &AppState, holder: &str) -> BoostStatus {
+    crate::sleep_rt::end_for_boost(app, st);
     let mut i = lock(&st.boost.inner);
     i.holders.insert(holder.to_string());
     if i.session.is_some() {

@@ -27,6 +27,7 @@ mod profiles_rt;
 mod respawn;
 mod settings;
 mod setup_rt;
+mod sleep_rt;
 mod startup_rt;
 mod state;
 mod sysinfo;
@@ -81,8 +82,11 @@ fn main() {
             // Runs its first pass right away if one is due, on its own thread.
             autopilot::start(&handle);
             memory_rt::start(&handle);
-            // A Boost cut short last time (Leantune killed mid-game) is put back.
+            // A Boost or Sleep mode cut short last time (Leantune killed, or
+            // Windows restarted) is put back, then the activity check starts.
             std::thread::spawn(boost_rt::recover);
+            sleep_rt::recover();
+            sleep_rt::start_loop(&handle);
             if !background_launch {
                 lifecycle::show_main_window(&handle);
             }
@@ -121,6 +125,9 @@ fn main() {
             commands::boost_status,
             commands::boost_start,
             commands::boost_stop,
+            commands::sleep_status,
+            commands::sleep_start,
+            commands::sleep_stop,
             commands::net_overview,
             commands::net_ping_test,
             commands::net_bufferbloat,

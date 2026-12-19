@@ -71,6 +71,7 @@ pub struct AppState {
     pub autopilot: crate::autopilot::Autopilot,
     pub memory: crate::memory_rt::MemoryRt,
     pub boost: crate::boost_rt::BoostRt,
+    pub sleep: crate::sleep_rt::SleepRt,
 }
 
 impl AppState {
@@ -213,6 +214,7 @@ pub fn init() -> (AppState, Receiver<ProfileEvent>) {
         autopilot: crate::autopilot::Autopilot::load(dir.join("autopilot.json")),
         memory: Default::default(),
         boost: Default::default(),
+        sleep: Default::default(),
     };
     (state, events_rx)
 }

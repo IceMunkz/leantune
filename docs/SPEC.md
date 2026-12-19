@@ -323,6 +323,9 @@ All JSON field names are snake_case; argument names too. Types are in
 | `boost_status` | — | `BoostStatus` |
 | `boost_start` | — | `BoostStatus` (manual Boost; stays on until `boost_stop`) |
 | `boost_stop` | — | `BoostRestore` (`ended` false while a game profile still holds it) |
+| `sleep_status` | — | `SleepStatus` (on/off, holders, what it changed, what the activity check sees) |
+| `sleep_start` | — | `SleepStatus` (manual Sleep mode; error while a game runs or a game profile holds Boost) |
+| `sleep_stop` | — | `string[]` (problems putting things back; snoozes the automatic switch until the current video ends) |
 | `memory_clean_now` | — | `CleanReport` (configured areas) |
 | `msi_list` | — | `MsiOverview` |
 | `msi_set` | `instance_id: string, msi: boolean \| null, priority: MsiPriority \| null` | `MsiOverview` |
@@ -441,6 +444,53 @@ Events (shell → ui): `profile-activated` `{ profile_id, name }`,
     (`PROCESS_POWER_THROTTLING_EXECUTION_SPEED`) and, if it was Normal,
     Below Normal priority. Restore checks the process start time so a reused
     pid is never touched, and hands EcoQoS back to Windows (ControlMask 0).
+
+## Sleep mode and switching by itself (`src-tauri/src/sleep_rt.rs`, `crates/sleep`)
+
+- Sleep mode changes (`leantune_sleep::power`, tested on `FakeSystem`):
+  activate Balanced (if it exists; else the active plan gets the settings),
+  processor boost mode (`be337238-…`) to 0 on that plan, and on *Stronger*
+  maximum processor state (`bc5038f7-…`) to `min(current, 70)`. Each change
+  records `before` and `set`; restore puts a setting back only if it still
+  equals `set`, and the plan only if it is still the active one.
+- Efficiency mode (`leantune_sleep::eco`, Sleep mode's own copy, so it
+  doesn't depend on Boost): process trees in your session rooted below
+  Windows' own processes; a tree is slowed only if no member has a visible
+  window, plays sound, is a known game, runs elevated, hides its path, lives
+  in a command-line tool folder or is on the never-slowed list (Windows,
+  launchers, anti-cheat, voice, overlays, hardware, audio, graphics,
+  peripherals, network/VPN, security, developer tools, Leantune). Each
+  process gets EcoQoS and, if it was at normal priority, below-normal;
+  handles are opened with `PROCESS_QUERY_LIMITED_INFORMATION |
+  PROCESS_SET_INFORMATION` only. Undo checks the creation time (a reused pid
+  is left alone) and puts the priority back only if it's still
+  below-normal.
+  `memory_rt::set_sleep_quiet` releases every timer request while it's on.
+- Holders `manual` / `auto`; respawn blocked while on; `sleep-session.json`
+  written after every step and always restored at startup (a power plan
+  survives a restart). Autopilot's tweak pass is postponed while it's on.
+  Starting Boost ends Sleep mode; starting Sleep mode ends a manual Boost and
+  is refused while a game runs or a game profile holds Boost.
+- Activity check: a thread every 10 s, idle unless the automatic switch is
+  on, Sleep mode is on, or the bedtime timer is armed. A sample is
+  the ToolHelp process list, titles of visible uncloaked top-level windows
+  (`InternalGetWindowText`, no messages sent), pids of active audio sessions
+  with a peak above 0.0001 on any output device, and `GetLastInputInfo`. No
+  handle to another process is opened.
+- `classify`: a known game (games.toml `processes` and its Unreal games)
+  wins; else video = a listed player, or a listed
+  browser whose window title names a streaming site as a whole word, with
+  that exe playing sound. `Detector`: video counts after 60 s (a gap over
+  45 s restarts the wait) and stops 180 s after last seen; a game counts at
+  once and stops 20 s after last seen.
+- `decide`: `settings.sleep.auto_sleep` → `auto` holder while video counts,
+  no game and not snoozed; a game ends Sleep mode whoever holds it. Sleep
+  mode never turns Boost on.
+- Bedtime (`settings.sleep.bedtime`, off by default, `bedtime_minutes`
+  10–180, default 30): armed while Sleep mode is on, stays armed after it
+  ends only while there's been no input since the last sound; fires with no
+  game, no video, and both quiet time and input idle ≥ the wait. It ends
+  Sleep mode, then `SetSuspendState(FALSE, …)` (sleep, not hibernate).
 
 ## Memory cleaner and MSI
 
