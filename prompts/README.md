@@ -1,0 +1,86 @@
+# Prompts: tune your PC with Claude or Codex
+
+Don't want to install anything? Paste one of these prompts into an AI
+assistant and it will bring your PC up to Leantune's standard. That standard
+is built from the well-known tuning guides (Calypto's Latency Guide,
+FR33THY's Ultimate Windows Optimization Guide and amitxv's PC-Tuning) with
+the placebo and risky parts taken out.
+
+Each prompt carries Leantune's rules with it, so the AI backs up before it
+changes anything, asks before it acts, never lowers your PC's security and
+skips tweaks that don't really do anything.
+
+## The prompts
+
+| Prompt | What it does | Changes things? |
+|---|---|---|
+| **[Tune up my PC](tune-up.md)** | The main one. Looks at your PC, shows a plan based on Leantune's Balanced level, backs up, applies what you agree to, leaves an undo script. | Yes, after you say yes |
+| [Check my PC](check-only.md) | A report card: what's fine, what to fix, what to ignore. | No |
+| [Fix stutter and lag](fix-stutter.md) | Hunts for the usual causes of hitches and mouse stutter, then fixes what you agree to. | Yes, after you say yes |
+| [Turn down a game's settings](game-settings.md) | Lowers the FPS-heavy settings in a game's own settings file. Only down or off, never on. | Yes, after you say yes |
+| [Set up a new PC](new-pc.md) | Windows Update, missing drivers (official links), full refresh rate, your apps via winget. | Yes, step by step |
+| [Clean up disk space](clean-up.md) | Temp files, shader caches, update leftovers, crash files. Sizes first. | Yes, after you say yes |
+| [My BIOS checklist](bios-checklist.md) | Reads your hardware and writes a BIOS checklist for your board. | No |
+| [Undo](undo.md) | Puts back what the other prompts changed, from their backups. | Yes, after you say yes |
+
+Not sure? Start with **Check my PC**, then **Tune up my PC**.
+
+## How to use them
+
+1. Open a prompt above and click the copy button in the top-right corner of
+   the grey box.
+2. Paste it into your AI assistant. Some prompts have a line in [square
+   brackets] to fill in first, like the game's name.
+3. Answer its questions. It shows you what it found and what it wants to
+   change, and waits for your yes.
+
+**Works best with an assistant that can run commands on your PC**, such as
+[Claude Code](https://claude.com/claude-code) or
+[Codex](https://openai.com/codex/) in a terminal. It can then check and
+change things itself. For tune-ups, open the terminal as administrator
+(right-click Windows Terminal or PowerShell, **Run as administrator**).
+
+**A normal chat works too** (Claude.ai, ChatGPT). The AI gives you one
+PowerShell command at a time; you run it and paste back what it printed.
+Slower, but you see every step.
+
+## Before you start
+
+- **Read what it plans to do.** These prompts make the AI ask first, but you
+  decide. "Skip that one" is always a fine answer.
+- **AI makes mistakes.** The prompts tell it to back up every change to
+  `Documents\pc-tune-backup` and make a restore point first, so you can undo
+  with the [Undo](undo.md) prompt or System Restore. Check it did.
+- **Only paste prompts from here.** A "tuning prompt" from somewhere else can
+  tell an AI to do anything, including turning off your antivirus.
+- **Prefer an app?** [Leantune](https://github.com/IceMunkz/leantune/releases/latest)
+  does the same things with one button, keeps a full history and undoes in
+  one click, without an AI.
+
+## What the prompts never do
+
+Whatever you or a guide asks, the prompts tell the AI not to:
+
+- turn off Defender, the firewall, UAC, Windows Update, Secure Boot, the TPM,
+  Memory Integrity or CPU mitigations
+- touch Xbox, the Microsoft Store, sign-in, multiplayer or anti-cheat
+- apply tweaks Leantune rates **placebo** (no measurable effect on modern
+  Windows) or **disputed** (guides disagree or results are mixed)
+- download tweak packs, debloat scripts, "optimizer" apps or drivers from
+  anywhere but Microsoft, winget or the hardware maker
+- overclock, undervolt or change BIOS settings
+- turn on DLSS, FSR, XeSS, frame generation, Reflex, Anti-Lag or sharpening
+- delete your files or remove apps
+
+How Leantune rates tweaks (risk and evidence) is explained in the
+[technical guide](../docs/TECHNICAL.md#the-tweak-catalog), and every rating is
+in the [catalog](../crates/catalog/catalog).
+
+## Credits
+
+The tweaks behind these prompts come from
+[Calypto's Latency Guide](https://calypto.us),
+[FR33THY's Ultimate Windows Optimization Guide](https://github.com/FR33THYFR33THY/Ultimate),
+[PC-Tuning](https://github.com/valleyofdoom/PC-Tuning) by amitxv (now
+valleyofdoom) and Microsoft's documentation. Leantune and these prompts are
+not affiliated with or endorsed by those authors, Anthropic or OpenAI.
