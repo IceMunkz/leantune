@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tune your PC with Claude or Codex: Leantune AI prompts</title>
+<meta name="description" content="Copy-paste prompts that have Claude or Codex bring your Windows PC up to Leantune's standard: back up first, ask before changing, never lower security, skip placebo tweaks. Includes prompts for low-end PCs.">
+<link rel="canonical" href="https://icemunkz.github.io/leantune/prompts.html">
+<meta name="theme-color" content="#07080c">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Leantune">
+<meta property="og:title" content="Tune your PC with Claude or Codex">
+<meta property="og:description" content="Copy-paste prompts for Claude or Codex that tune Windows the Leantune way, including low-end PCs.">
+<meta property="og:url" content="https://icemunkz.github.io/leantune/prompts.html">
+<meta property="og:image" content="https://icemunkz.github.io/leantune/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Leantune: smoother Windows, smoother games. Free and open source.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tune your PC with Claude or Codex">
+<meta name="twitter:description" content="Copy-paste prompts for Claude or Codex that tune Windows the Leantune way, including low-end PCs.">
+<meta name="twitter:image" content="https://icemunkz.github.io/leantune/images/og.png">
+<link rel="icon" href="images/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/site.css">
+<script>document.documentElement.classList.add("js")</script>
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" stroke-width="1.7"/><path d="M7.8 12.4l2.8 2.8 5.6-6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-1.9c-3.12.68-3.78-1.5-3.78-1.5-.5-1.3-1.24-1.65-1.24-1.65-1.02-.7.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 1.71 2.62 1.22 3.26.93.1-.72.39-1.22.71-1.5-2.49-.28-5.11-1.25-5.11-5.55 0-1.22.44-2.23 1.15-3.01-.11-.29-.5-1.43.11-2.98 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.23 2.69.11 2.98.72.78 1.15 1.79 1.15 3.01 0 4.31-2.62 5.26-5.12 5.54.4.35.76 1.03.76 2.08v3.08c0 .3.2.65.78.54A11.2 11.2 0 0 0 12 .8z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-windows" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.3l7.4-1v7.2H3zM11.4 4.1L21 2.8v8.7h-9.6zM3 12.5h7.4v7.2L3 18.7zM11.4 12.5H21v8.7l-9.6-1.3z"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13.5H12L11 22l8.5-11.5H12z"/></symbol>
+    <symbol id="i-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c3.2 2.6 4.8 6.1 4.5 10.5L12 21l-4.5-8c-.3-4.4 1.3-7.9 4.5-10.5z"/><circle cx="12" cy="10" r="2"/><path d="M7.6 14.5L4.5 17l2 1.2M16.4 14.5l3.1 2.5-2 1.2"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l3.5-4 3 2.5L19 7"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2.5-6 4 12 2.5-6H22"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.1" fill="currentColor"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></symbol>
+    <symbol id="i-memory" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7V4M11 7V4M15 7V4M19 7V4M7 17v3M11 17v3M15 17v3M19 17v3"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 8.5c0 5-8.5 11-8.5 11s-8.5-6-8.5-11A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 8.5 2.5z"/><path d="M3.5 12h4l1.5-2.5 2.5 5 1.5-2.5h7.5"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 13.5v7M13.5 17h7"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M6.5 13l3-3.5 2.5 2 3.5-4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M8 3v5h7V3M8 21v-6h8v6"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></symbol>
+    <symbol id="i-rollback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 22 12a14 14 0 0 1-3 3.9M6.6 6.6A14 14 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5M5 12h11"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10.5" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></symbol>
+    <symbol id="i-flow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.3 7l7.5 4M8.3 17l7.5-4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/></symbol>
+  </defs>
+</svg>
+
+<nav class="nav" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Leantune home"><img src="images/logo.svg" width="28" height="28" alt="">Leantune</a>
+    <ul class="nav-links" id="menu">
+      <li><a href="./#features">Features</a></li>
+      <li><a href="./#safety">Safety</a></li>
+      <li><a href="./#faq">FAQ</a></li>
+      <li><a href="./#code-signing">Code signing</a></li>
+      <li><a href="prompts.html" aria-current="page">AI prompts</a></li>
+      <li><a href="technical.html">For the technical</a></li>
+    </ul>
+    <div class="nav-end">
+      <a class="icon-link" href="https://github.com/IceMunkz/leantune" aria-label="Leantune on GitHub"><svg aria-hidden="true"><use href="#i-github"/></svg></a>
+      <a class="btn btn-primary btn-sm" href="https://github.com/IceMunkz/leantune/releases/latest"><svg aria-hidden="true"><use href="#i-download"/></svg>Download</a>
+      <button class="menu-btn" type="button" aria-controls="menu" aria-expanded="false" aria-label="Menu"><svg class="open-i" aria-hidden="true"><use href="#i-menu"/></svg><svg class="close" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+
+<header class="t-hero">
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="aurora a1" aria-hidden="true"></div>
+  <div class="aurora a2" aria-hidden="true"></div>
+  <div class="wrap">
+    <p class="crumbs reveal"><a href="./">Leantune</a><svg aria-hidden="true"><use href="#i-chev"/></svg><span>AI prompts</span></p>
+    <h1 class="reveal" style="--d:.05s">Tune your PC with <span class="grad">Claude or Codex.</span></h1>
+    <p class="lead reveal" style="--d:.1s">Copy a prompt, paste it into an AI assistant, and it brings your PC up to Leantune's standard: the proven parts of Calypto's, FR33THY's and amitxv's tuning guides, with the placebo and risky parts left out. It backs up first and asks before it changes anything.</p>
+    <div class="cta reveal" style="--d:.15s">
+      <a class="btn btn-primary" href="#prompts">See the prompts<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-ghost" href="#low-end">Low-end PC?</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap doc">
+  <aside class="toc" aria-label="On this page">
+    <p>On this page</p>
+    <ol>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#which-ai">Which AI to use</a></li>
+      <li><a href="#prompts">The prompts</a></li>
+      <li><a href="#low-end">Low-end PCs</a></li>
+      <li><a href="#never">What they never do</a></li>
+      <li><a href="#credits">Credits</a></li>
+    </ol>
+  </aside>
+
+  <div class="prose">
+
+    <section id="how" aria-labelledby="h-how">
+      <span class="eyebrow">How it works</span>
+      <h2 id="h-how">Three steps, and you stay in charge</h2>
+      <ol class="pipe">
+        <li><b>Pick an AI</b><span>A top-tier model, see below</span></li>
+        <li><b>Copy a prompt</b><span>Paste it in, fill in any [brackets]</span></li>
+        <li><b>Read the plan</b><span>Say yes, no, or pick</span></li>
+      </ol>
+      <p>Each prompt carries Leantune's rules with it. The AI looks at your PC first, shows you what it found and what it wants to change, and waits for your yes. Before it changes anything, it makes a restore point and saves the old settings to <code>Documents\pc-tune-backup</code>, so the <a href="#undo">Undo</a> prompt can put it all back.</p>
+      <p><b>Works best with an AI that can run commands on your PC</b>, such as Claude Code or Codex. It can then check and change things itself. For the prompts that change settings, open it as administrator (right-click Windows Terminal or PowerShell, <b>Run as administrator</b>).</p>
+      <p><b>A normal chat works too.</b> The AI gives you one PowerShell command at a time; you run it and paste back what it printed. Slower, but you see every step.</p>
+      <p class="note"><b>Prefer an app?</b> <a href="https://github.com/IceMunkz/leantune/releases/latest">Leantune</a> does the same things with one button, keeps a full history and undoes in one click, without an AI.</p>
+    </section>
+
+    <section id="which-ai" aria-labelledby="h-ai">
+      <span class="eyebrow">Which AI to use</span>
+      <h2 id="h-ai">Use a top-tier model</h2>
+      <p>These prompts read and change Windows settings. Smaller, faster models are fine for chatting, but they're more likely to get a setting wrong, skip the backup or misread what they found.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>App</th><th>Model</th><th>Setting</th></tr></thead>
+          <tbody>
+            <tr><td><a href="https://claude.com/claude-code">Claude Code</a><br><span class="muted">in a terminal, or the Code tab of the Claude desktop app</span></td><td><b>Claude Opus 5.5</b></td><td>Effort: <b>High</b>. Pick both with <code>/model</code> or the model menu. Claude Fable 5.2 is also top tier if your plan has it.</td></tr>
+            <tr><td><a href="https://developers.openai.com/codex">Codex</a><br><span class="muted">the CLI, or the ChatGPT desktop app for Windows</span></td><td><b>GPT-6.3 Astra</b></td><td>Reasoning: <b>High</b> or <b>Extra High</b>. Pick both with <code>/model</code>.</td></tr>
+            <tr><td>A normal chat<br><span class="muted"><a href="https://claude.ai">Claude.ai</a> or <a href="https://chatgpt.com">ChatGPT</a></span></td><td><b>Claude Opus 5.5</b>, or ChatGPT's top model</td><td>Thinking on. You paste commands and results back and forth.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Both need a paid plan for these models. <b>Avoid</b> small or fast models (Claude Haiku or Sonnet, anything called mini, lite or fast, and whatever a free plan falls back to), low effort settings, local or unknown models, and "AI PC optimizer" apps or extensions.</p>
+      <p class="muted">Last checked December 2026. Model names change often: if one is gone, pick the newest, most capable model in the menu.</p>
+    </section>
+
+    <section id="prompts" aria-labelledby="h-prompts">
+      <span class="eyebrow">The prompts</span>
+      <h2 id="h-prompts">Not sure? Start with Check my PC, then Tune up my PC</h2>
+      <p>Click <b>Copy prompt</b> and paste the whole thing. A line in [square brackets] is yours to fill in first.</p>
+      <!-- prompts:main:start -->
+      <article class="prompt-card" id="tune-up" aria-labelledby="h-tune-up">
+        <div class="prompt-head"><h3 id="h-tune-up">Tune up my PC</h3><span class="badge b-moderate">Changes things after you say yes</span></div>
+        <p>The main prompt. The AI looks at your PC, shows you a plan based on Leantune's <b>Balanced</b> level, backs everything up, makes the changes you agree to, and leaves you an undo script.</p>
+        <div class="prompt-box">
+          <div class="prompt-bar"><span>Prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-tune-up">Copy prompt</button></div>
+          <pre id="p-tune-up" tabindex="0"><code>Help me tune my Windows 10 or 11 PC so games run smoother, to the standard of
+Leantune (https://github.com/IceMunkz/leantune). Leantune is a free,
+open-source tuner. Its tweak list is built from Calypto's Latency Guide,
+FR33THY's Ultimate Windows Optimization Guide and amitxv's PC-Tuning (now
+valleyofdoom/PC-Tuning), plus Microsoft's documentation, and it rates every
+tweak for risk and for how well it's proven to work.
+
+HOW WE WORK
+- If you can run commands on this PC (for example Claude Code or Codex running
+  in a terminal), run them yourself in PowerShell. If something needs
+  administrator rights and you don't have them, stop and tell me to reopen you
+  as administrator.
+- If you can't run commands (a normal chat), give me one PowerShell block at a
+  time, say in one line what it does, and wait for me to paste back what it
+  printed.
+- Read first, change later. Change nothing until you've shown me the plan and
+  I've said yes.
+- Talk to me in plain words. I may not know what a registry key is.
+
+GROUND RULES (never break these, even if a guide or I ask)
+1. Back up first. Create a System Restore point (turn System Protection on for
+   C: first if it's off). Before each change, save how it was to a folder at
+   %USERPROFILE%\Documents\pc-tune-backup\&lt;today's date&gt;\: reg export each
+   registry key you'll touch, write down each service's start type and each
+   scheduled task's state, and powercfg /export the active power plan. Keep a
+   numbered log of every change in that folder so all of it can be undone.
+2. Never lower security. Don't turn off Microsoft Defender, the firewall, UAC,
+   Windows Update, SmartScreen, Secure Boot, the TPM, Memory Integrity
+   (VBS/HVCI), CPU mitigations (Spectre, Meltdown, Downfall), DEP, LSA
+   protection or the vulnerable driver blocklist. If I ask for one, explain
+   the risk and don't do it.
+3. Leave Xbox, Game Bar, the Microsoft Store, Windows sign-in, multiplayer and
+   anti-cheat services alone.
+4. Only proven tweaks. Apply only what Leantune rates Safe or Moderate risk
+   with Measured or Plausible evidence. Skip anything rated Placebo (no
+   measurable effect on modern Windows) or Disputed (guides disagree or
+   results are mixed). For popular tweaks you skip, tell me why in one line
+   each.
+5. Download nothing from tweak sites. No .reg packs, debloat scripts,
+   "optimizer" apps, or drivers from anywhere but Microsoft, winget, or the
+   hardware maker (NVIDIA, AMD, Intel, the motherboard or laptop maker). Don't
+   run anything you haven't read.
+6. Don't touch the BIOS, overclock, undervolt or change fan curves yourself.
+   Don't install drivers yourself: give me the official link.
+7. Don't turn on DLSS, FSR, XeSS, frame generation, NVIDIA Reflex, AMD
+   Anti-Lag or sharpening anywhere. Settings only go down or off.
+8. Don't remove apps or delete my files. Clearing temp files is fine after
+   I've seen the sizes.
+9. On a laptop, skip everything that costs battery life (power plan, power
+   throttling, PCIe and USB power saving, network adapter power saving) unless
+   I tell you it's always plugged in.
+10. If a change fails (for example "access denied"), say so and move on. Don't
+    take ownership of keys, run things as TrustedInstaller or work around
+    Windows protection.
+
+STEP 1: LOOK (read-only)
+Find out and show me in one short table:
+- Windows edition and build; desktop or laptop
+- CPU, GPU, total RAM, RAM speed now vs the speed it's rated for (if it's
+  running slower, the XMP/EXPO profile is probably off in the BIOS)
+- GPU driver version and how old it is
+- free space on each drive
+- each monitor's refresh rate in use vs the highest it supports
+- active power plan
+- Game Mode and hardware-accelerated GPU scheduling (just report them, don't
+  change them)
+- apps that start with Windows
+- non-Microsoft network filter drivers bound to the network adapter (VPNs and
+  ping tools add these; ExitLag's is known to break Receive Side Scaling so
+  all network work lands on one CPU core and the mouse stutters during
+  downloads), and whether RSS is on
+- whether Windows is waiting for a restart
+
+STEP 2: PLAN
+Compare my PC with Leantune's Balanced level. If you can read web pages, take
+the exact registry paths and values from the tweaks marked recommended = true
+in https://github.com/IceMunkz/leantune/tree/main/crates/catalog/catalog (the
+.toml files). If you can't, use this list:
+- Power (desktops only): switch to the Ultimate Performance plan, creating it
+  if it's missing (don't delete other plans); turn off power throttling; turn
+  off Fast Startup.
+- Mouse and keyboard: turn off Enhance pointer precision (mouse acceleration);
+  turn off the Sticky Keys shortcut popup.
+- Network: turn off the network adapter's power saving (Windows turning it
+  off, Energy-Efficient Ethernet, Green Ethernet); turn off Delivery
+  Optimization peer sharing so updates come only from Microsoft.
+- Background and privacy: turn off the telemetry scheduled tasks (Customer
+  Experience Improvement Program, disk diagnostics, feedback), feedback
+  requests, Windows Error Reporting, activity history, the advertising ID,
+  Microsoft consumer experiences and silently installed suggested apps,
+  suggestions and promoted content in Start, Settings and the lock screen,
+  Bing web results and cloud content in Start search, search highlights,
+  inking and typing data collection, tailored experiences, sharing my language
+  list with websites, app launch tracking, voice activation, apps reading
+  other apps' diagnostics, online tips in Settings, and Widgets / News and
+  interests.
+- System: turn off Remote Assistance, automatic sign-in after update restarts,
+  AutoPlay and AutoRun, Windows tips and "finish setting up" nags, and
+  suggested actions; show file name extensions.
+- Looks: turn off transparency effects; stop Start showing recent files and
+  recommendations; stop File Explorer showing frequent folders, Office.com
+  files and OneDrive ads.
+Show me a table: each change, whether it's already set, what it does in plain
+words, its risk and evidence, and whether it needs a sign-out or restart. Then
+wait for my yes. I can say "all", "none", or pick.
+
+If I ask for Leantune's Maximum level, also offer (desktop or plugged in
+only): USB selective suspend off, USB 3 link power management off, PCIe link
+state power management off, never turn off hard disks, MSI mode for the GPU,
+no throttling of mouse input to background windows, background game recording
+off, optimizations for windowed games on (Windows 11), no delay before menus
+open, Fault Tolerant Heap off, NTFS last-access time updates off, the error
+reporting services off, and no preloading of the input host and widgets.
+
+STEP 3: APPLY
+Back up, then make the changes one at a time and log each one. Tell me as you
+go, briefly.
+
+STEP 4: REPORT
+- What changed, what was already fine, what you skipped and why.
+- What I should do myself: a newer GPU driver (official link), RAM profile or
+  Resizable BAR in the BIOS, the refresh rate if a monitor isn't at its
+  maximum, a restart if needed.
+- Write undo.ps1 into the backup folder. It must put back everything in the
+  log, in reverse order, from the saved values. Tell me how to run it, and
+  that the restore point is there too.
+
+Don't promise FPS gains. If I want to know whether it helped, tell me how to
+test: the same game, the same spot, before and after, two runs each, and
+compare average FPS and 1% lows. A gap smaller than the difference between two
+identical runs is noise.</code></pre>
+        </div>
+        <p class="muted"><b>What it won't do:</b> lower security, touch Xbox or anti-cheat services, apply tweaks Leantune labels placebo or disputed, or download tweak packs. Those rules are in the prompt itself, so the AI follows them for you.</p>
+      </article>
+      <article class="prompt-card" id="check-only" aria-labelledby="h-check-only">
+        <div class="prompt-head"><h3 id="h-check-only">Check my PC (no changes)</h3><span class="badge b-safe">Read-only</span></div>
+        <p>A read-only report card. The AI checks your PC against Leantune's standards and the guides it draws from, and tells you what's fine, what to fix and what to ignore. It changes nothing. Good to run first, or to see how far off a PC is before you hand it to <a href="#tune-up">Tune up my PC</a>.</p>
+        <div class="prompt-box">
+          <div class="prompt-bar"><span>Prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-check-only">Copy prompt</button></div>
+          <pre id="p-check-only" tabindex="0"><code>Check my Windows 10 or 11 PC against the standard of Leantune
+(https://github.com/IceMunkz/leantune), a free, open-source tuner built from
+Calypto's Latency Guide, FR33THY's Ultimate Windows Optimization Guide,
+amitxv's PC-Tuning (now valleyofdoom/PC-Tuning) and Microsoft's documentation.
+
+This is READ-ONLY. Don't change, install, delete or download anything. Only
+run commands that read (Get-*, powercfg /q, reg query, systeminfo and the
+like).
+
+If you can run commands on this PC (for example Claude Code or Codex in a
+terminal), run them yourself in PowerShell. If you can't, give me one
+PowerShell block at a time, say in one line what it does, and wait for me to
+paste back what it printed.
+
+Check these and give each one a mark: OK, FIX (worth changing), YOURS
+(something only I can do, such as in the BIOS) or SKIP (popular advice that
+isn't worth it):
+
+Hardware and drivers
+- RAM speed now vs its rated speed (slower usually means XMP/EXPO is off in
+  the BIOS); single or dual channel
+- GPU driver version and age, from NVIDIA, AMD or Intel; devices in Device
+  Manager with a problem or no proper driver
+- each monitor's refresh rate in use vs the highest it supports
+- drive health, free space on each drive (under 10% free is a FIX), and
+  temperatures if Windows reports them
+- Resizable BAR on or off, if you can tell
+
+Windows
+- Windows build, pending updates, and whether a restart is waiting
+- active power plan (desktops: High or Ultimate Performance; laptops: leave
+  Balanced)
+- power throttling, Fast Startup, mouse acceleration (Enhance pointer
+  precision), the Sticky Keys popup
+- network adapter power saving, Delivery Optimization peer sharing
+- telemetry tasks, error reporting, activity history, advertising ID,
+  suggested and promoted content, Bing results in Start search, Widgets
+- transparency effects, AutoPlay, file extensions hidden or shown
+- apps that start with Windows, and any using lots of CPU or memory right now
+- page file: it should be on (turning it off causes crashes and stutter, not
+  speed)
+
+Stutter causes
+- non-Microsoft network filter drivers bound to the adapter (from VPNs and
+  ping tools) and whether Receive Side Scaling is on; ExitLag's filter is
+  known to switch RSS off so mouse input stutters while something downloads
+- background game recording, and overlays running (Discord, GeForce or AMD
+  overlay, Steam)
+- how full RAM is with a game closed
+
+For everything else in Leantune's catalog
+(https://github.com/IceMunkz/leantune/tree/main/crates/catalog/catalog), use
+its ratings: anything with evidence = "placebo" or "disputed", or risk =
+"security", is SKIP. That includes turning off Defender, UAC, Windows Update,
+the firewall or CPU mitigations; disabling services in bulk; turning off
+Nagle's algorithm, IPv6 or the QoS Packet Scheduler; core parking, C-state and
+timer resolution tweaks; and memory cleaners. Say in one line why each is SKIP
+if I seem to have done it already.
+
+Finish with:
+1. A table of every check and its mark.
+2. The three changes most likely to make a real difference on this PC, in
+   order.
+3. What I'd have to do myself (BIOS, driver download, monitor setting).
+Don't promise FPS numbers.</code></pre>
+        </div>
+      </article>
+      <article class="prompt-card" id="fix-stutter" aria-labelledby="h-fix-stutter">
+        <div class="prompt-head"><h3 id="h-fix-stutter">Fix stutter and lag</h3><span class="badge b-moderate">Changes things after you say yes</span></div>
+        <p>For a PC that has good FPS but feels choppy: hitches, mouse stutter, rubber-banding while something downloads. The AI looks for known causes first, explains what it found, and only fixes what you agree to.</p>
+        <div class="prompt-box">
+          <div class="prompt-bar"><span>Prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-fix-stutter">Copy prompt</button></div>
+          <pre id="p-fix-stutter" tabindex="0"><code>My Windows PC stutters. Help me find out why and fix it, to the standard of
+Leantune (https://github.com/IceMunkz/leantune), a free, open-source tuner
+whose Stutter check looks for the common causes below.
+
+Here's what I notice (edit this line before sending): [for example: "Rust
+hitches every few seconds", "the mouse stutters while Steam downloads", "it's
+fine for an hour then gets choppy"]
+
+HOW WE WORK
+- If you can run commands on this PC (for example Claude Code or Codex in a
+  terminal), run them yourself in PowerShell. If you can't, give me one
+  PowerShell block at a time, say in one line what it does, and wait for me to
+  paste back what it printed.
+- Look first. Don't change anything until you've told me what you found and
+  I've said yes.
+- Before any change, save how it was (reg export, the old value, or the
+  adapter setting) to %USERPROFILE%\Documents\pc-tune-backup\&lt;today's date&gt;\
+  and log it, so it can be undone. Make a System Restore point before the
+  first change.
+
+GROUND RULES
+- Never lower security (Defender, firewall, UAC, Windows Update, Memory
+  Integrity, CPU mitigations) or touch anti-cheat, Xbox or Store services.
+- Skip tweaks Leantune rates placebo or disputed: turning off Nagle's
+  algorithm, IPv6 or the QoS Packet Scheduler, interrupt moderation, core
+  parking, C-states, timer resolution tools, bcdedit timer settings, disabling
+  services in bulk, memory cleaners. If I've already done one of these, tell
+  me, because it could be the cause.
+- Don't install anything or download tools without asking me first, and only
+  from the maker's own site or winget.
+- Never recommend a mouse polling rate above 1000 Hz. Never turn on DLSS, FSR,
+  XeSS, frame generation, Reflex or Anti-Lag.
+
+CHECK THESE, IN THIS ORDER
+1. Network filters: non-Microsoft filter drivers bound to the network adapter
+   (Get-NetAdapterBinding; VPNs and ping tools such as ExitLag add them) and
+   whether Receive Side Scaling is on (Get-NetAdapterRss). A filter that
+   switches RSS off makes all network work land on one CPU core, which
+   stutters the mouse and the game while anything downloads. The fix is to
+   unbind that filter or turn RSS back on, not to uninstall Windows parts.
+2. Something busy in the background: processes using lots of CPU, disk or
+   memory right now; Windows Update, Defender scans or game launchers
+   updating; RAM nearly full with the game closed.
+3. Power: on a desktop, a power-saving plan; network adapter and USB power
+   saving (they can cause short dropouts and input hiccups).
+4. Heat: CPU or GPU temperatures near their limit, or clocks dropping under
+   load, if Windows or the vendor's tool reports them.
+5. Drivers: GPU driver age (old drivers and freshly updated ones both cause
+   shader stutter); devices with errors in Device Manager; a very old chipset
+   driver.
+6. Display: a monitor running below its maximum refresh rate; several overlays
+   running at once (Discord, Steam, GeForce, AMD, recording tools); background
+   game recording on.
+7. Storage: the game's drive nearly full; a hard disk (not SSD) holding the
+   game.
+8. Memory: RAM running below its rated speed (XMP/EXPO off), or a page file
+   that's been turned off (turn it back on to system-managed).
+9. If none of that explains it, walk me through measuring DPC latency with
+   LatencyMon from its maker's site (resplendence.com), and read the results
+   with me.
+
+Then give me: what you think the cause is and how sure you are, the fix for
+each thing you found (with its undo), and what I should do myself. Fix only
+what I say yes to, then tell me how to check it's better: same game, same
+place, before and after.</code></pre>
+        </div>
+      </article>
+      <article class="prompt-card" id="game-settings" aria-labelledby="h-game-settings">
+        <div class="prompt-head"><h3 id="h-game-settings">Turn down a game's settings for more FPS</h3><span class="badge b-moderate">Changes things after you say yes</span></div>
+        <p>The AI finds the game's own settings file, backs it up, and turns down the settings that cost the most FPS. Like Leantune's Game settings page, it only turns things down or off, never on.</p>
+        <div class="prompt-box">
+          <div class="prompt-bar"><span>Prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-game-settings">Copy prompt</button></div>
+          <pre id="p-game-settings" tabindex="0"><code>Help me get more FPS in a game by turning down its most expensive graphics
+settings, the way Leantune (https://github.com/IceMunkz/leantune) does on its
+Game settings page.
+
+The game (edit this line before sending): [for example: Rust, Counter-Strike
+2, Fortnite, Apex Legends, Marvel Rivals]
+
+HOW WE WORK
+- If you can run commands on this PC (for example Claude Code or Codex in a
+  terminal), do it yourself. If you can't, tell me where the file is, give me
+  one PowerShell block at a time, and wait for me to paste back what it
+  printed.
+- The game must be closed, or it will overwrite the file when it exits. Check
+  it isn't running before you change anything.
+
+STEPS
+1. Find the game's settings file. Common places: the game's cfg folder in its
+   Steam folder (Counter-Strike 2 keeps cs2_video.txt there; Rust keeps
+   client.cfg in its cfg folder), %LOCALAPPDATA%\&lt;game&gt;\Saved\Config\Windows
+   or WindowsClient\GameUserSettings.ini for Unreal Engine games (Fortnite,
+   Marvel Rivals, PUBG, ARC Raiders), and Documents or Saved Games for others.
+   If the game keeps its settings online or in a format you can't read safely,
+   tell me and walk me through the in-game menu instead.
+2. Copy the file to a backup next to it (name.backup-&lt;today's date&gt;) before
+   touching it.
+3. Show me a table: each FPS-heavy setting the file has, its value now, the
+   faster value you suggest, and what I'll notice.
+4. Wait for my yes, then change only the ones I agree to.
+
+WHAT TO TURN DOWN OR OFF
+Shadows, ambient occlusion, volumetric lighting, fog and clouds, reflections,
+effects and particles, post-processing, global illumination, motion blur,
+depth of field, film grain, chromatic aberration, bloom and lens flares, grass
+and foliage density, and V-Sync (off).
+
+NEVER
+- Never turn anything on or up. That includes DLSS, FSR, XeSS or any
+  upscaling, frame generation, NVIDIA Reflex, AMD Anti-Lag and sharpening,
+  even if it would add FPS.
+- Don't change resolution, texture quality, view distance or field of view:
+  they're about how the game looks and plays for me, and textures cost little
+  if the graphics card has enough memory.
+- Only change settings the file already has. Don't add new lines, launch
+  options, console commands or engine tweaks.
+- Don't touch the game's program files, anti-cheat, or anything outside the
+  settings file.
+- Don't make the file read-only to stop the game resetting it.
+
+AFTERWARDS
+Tell me which settings you changed, where the backup is, and how to put it
+back (copy the backup over the file with the game closed). Note that some
+games reset a few settings on their own after updates. To see if it helped,
+test the same spot before and after, twice each, and compare average FPS and
+1% lows.</code></pre>
+        </div>
+      </article>
+      <article class="prompt-card" id="new-pc" aria-labelledby="h-new-pc">
+        <div class="prompt-head"><h3 id="h-new-pc">Set up a new PC or fresh Windows install</h3><span class="badge b-moderate">Changes things after you say yes</span></div>
+        <p>For a new PC or a clean reinstall. The AI gets Windows up to date, finds the devices that still need a proper driver and links each to its maker, sets your screen to its full refresh rate, and installs your usual apps through winget. Then hand over to <a href="#tune-up">Tune up my PC</a>.</p>
+        <div class="prompt-box">
+          <div class="prompt-bar"><span>Prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-new-pc">Copy prompt</button></div>
+          <pre id="p-new-pc" tabindex="0"><code>I've just set up a new Windows 10 or 11 PC (or reinstalled Windows). Help me
+finish setting it up for gaming, the way Leantune's New PC setup page does
+(https://github.com/IceMunkz/leantune).
+
+The apps I want (edit this line before sending): [for example: Steam, Discord,
+Chrome, 7-Zip, OBS Studio, VLC, Spotify]
+
+HOW WE WORK
+- If you can run commands on this PC (for example Claude Code or Codex in a
+  terminal), run them yourself in PowerShell. If something needs administrator
+  rights and you don't have them, tell me to reopen you as administrator. If
+  you can't run commands, give me one PowerShell block at a time, say in one
+  line what it does, and wait for me to paste back what it printed.
+- Tell me what you're about to do before each step that changes something.
+
+RULES
+- Install apps only with winget (winget install --id &lt;exact id&gt; -e), checking
+  each id with winget search first. Never download installers from other
+  sites.
+- Don't install drivers yourself. Give me the official download page for each:
+  NVIDIA, AMD or Intel for graphics; AMD or Intel for the chipset; the
+  motherboard or laptop maker's support page for the rest. No driver-updater
+  tools.
+- Don't lower security (Defender, firewall, UAC, Windows Update, Memory
+  Integrity, Secure Boot, TPM) or remove Windows apps.
+
+STEPS
+1. Windows Update: check for updates (including optional driver updates
+   Windows offers) and tell me what's waiting. I'll install them from Settings
+   &gt; Windows Update and restart if asked.
+2. Drivers: list devices in Device Manager that have a problem, no driver, or
+   only Microsoft's basic driver (such as "Microsoft Basic Display Adapter").
+   Show the GPU model and its driver version and date. Give me the right
+   official link for each one.
+3. Screen: for each monitor, show the refresh rate in use and the highest it
+   supports. If it's lower (a new install often leaves a 144 Hz screen at 60
+   Hz), tell me exactly where to change it: Settings &gt; System &gt; Display &gt;
+   Advanced display &gt; Choose a refresh rate. If the maximum looks too low,
+   check the cable is in the graphics card, not the motherboard.
+4. RAM: compare the speed it's running at with the speed it's rated for. If
+   it's slower, tell me to turn on XMP (Intel) or EXPO (AMD) in the BIOS, and
+   how to find it on my board.
+5. Apps: install the apps I listed with winget, one at a time, and tell me
+   which worked.
+6. Wrap up: a short list of what's done and what's left for me (drivers to
+   install, BIOS setting, restart). Then suggest I run Leantune or the "Tune
+   up my PC" prompt from
+   https://github.com/IceMunkz/leantune/tree/main/prompts.</code></pre>
+        </div>
+      </article>
+      <article class="prompt-card" id="clean-up" aria-labelledby="h-clean-up">
+        <div class="prompt-head"><h3 id="h-clean-up">Clean up disk space</h3><span class="badge b-moderate">Changes things after you say yes</span></div>
+        <p>The AI clears the junk Leantune's Cleanup page clears: temp files, game shader caches, Windows Update leftovers and crash files. It shows you the sizes first and deletes nothing until you say so.</p>
+        <div class="prompt-box">
+          <div class="prompt-bar"><span>Prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-clean-up">Copy prompt</button></div>
+          <pre id="p-clean-up" tabindex="0"><code>Help me free up disk space on my Windows PC by clearing junk files, the way
+Leantune's Cleanup page does (https://github.com/IceMunkz/leantune).
+
+HOW WE WORK
+- If you can run commands on this PC (for example Claude Code or Codex in a
+  terminal), run them yourself in PowerShell. If something needs administrator
+  rights and you don't have them, tell me to reopen you as administrator. If
+  you can't run commands, give me one PowerShell block at a time, say in one
+  line what it does, and wait for me to paste back what it printed.
+- Measure first. Show me a table of each item below, its size and what
+  deleting it means. Delete nothing until I say which ones.
+
+WHAT TO MEASURE
+- My temp folder (%TEMP%) and C:\Windows\Temp
+- DirectX shader cache (%LOCALAPPDATA%\D3DSCache), NVIDIA's
+  (%LOCALAPPDATA%\NVIDIA\DXCache and GLCache) and AMD's
+  (%LOCALAPPDATA%\AMD\DxCache and DxcCache), if they exist. Games rebuild
+  these, so the first launch after can stutter for a minute.
+- Windows Update download leftovers (C:\Windows\SoftwareDistribution\Download)
+- Crash dumps and error report files (C:\Windows\Minidump,
+  %LOCALAPPDATA%\CrashDumps, Windows Error Reporting's ReportArchive and
+  ReportQueue folders)
+- Delivery Optimization's cache
+- The Recycle Bin (list only, I'll decide)
+- Windows.old, if it exists (deleting it removes the option to go back to the
+  previous Windows version, so ask me separately)
+- Also tell me the five biggest folders in my user folder, so I can see where
+  space went. Just report them.
+
+RULES
+- Delete only what I pick, only from the folders above. Never touch Documents,
+  Downloads, Desktop, Pictures, game folders, browser profiles or anything
+  else of mine.
+- Skip files that are in use, and don't stop services or processes to get at
+  them.
+- Don't delete restore points, turn off System Restore, turn off the page file
+  or hibernation, or run DISM /ResetBase.
+- For Windows Update leftovers you may use Disk Cleanup (cleanmgr) or DISM
+  /Online /Cleanup-Image /StartComponentCleanup.
+- Don't install a cleaner app.
+
+When done, tell me how much space each item freed and how much is free on each
+drive now.</code></pre>
+        </div>
+      </article>
+      <article class="prompt-card" id="bios-checklist" aria-labelledby="h-bios-checklist">
+        <div class="prompt-head"><h3 id="h-bios-checklist">My BIOS checklist</h3><span class="badge b-safe">Read-only</span></div>
+        <p>An AI can't change BIOS settings for you, but it can read what Windows knows about your hardware and give you a checklist for your exact board. This follows the BIOS steps in Leantune's catalog: the proven ones in, the risky and disputed ones out.</p>
+        <div class="prompt-box">
+          <div class="prompt-bar"><span>Prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-bios-checklist">Copy prompt</button></div>
+          <pre id="p-bios-checklist" tabindex="0"><code>Make me a BIOS checklist for my PC, following the BIOS steps in Leantune's
+tweak catalog
+(https://github.com/IceMunkz/leantune/blob/main/crates/catalog/catalog/a-bios.toml),
+which come from Calypto's Latency Guide, FR33THY's guide and amitxv's
+PC-Tuning.
+
+HOW WE WORK
+- If you can run commands on this PC (for example Claude Code or Codex in a
+  terminal), run them yourself in PowerShell. If you can't, give me one
+  PowerShell block at a time, say in one line what it does, and wait for me to
+  paste back what it printed.
+- Only read. Don't change any setting, flash the BIOS or install anything.
+
+STEP 1: READ
+Find out: motherboard or laptop maker and model; BIOS version and date;
+whether Windows booted in UEFI mode; Secure Boot state; whether the TPM is on;
+RAM speed now vs its rated speed; the GPU and whether Resizable BAR looks on;
+whether Memory Integrity is on.
+
+STEP 2: MY CHECKLIST
+Give me a numbered list for my exact board, with where each setting usually
+lives in its BIOS menus (say if you're not sure of the name on my board):
+1. Write down or save my current BIOS settings to a profile or USB stick
+   first. If my BIOS is old, tell me where the maker's update page is and the
+   risks of updating (don't lose power during it), and let me decide.
+2. Turn on the RAM's XMP or EXPO profile if the RAM runs below its rated
+   speed.
+3. Turn on Resizable BAR and Above 4G Decoding if my GPU supports it (Windows
+   must be in UEFI mode).
+4. Boot in UEFI mode with CSM off, but only if Windows already boots in UEFI
+   mode, or it won't start.
+5. Turn off the BIOS options that install the maker's software into Windows
+   (Armoury Crate, MSI Center, Gigabyte Control Center and the like).
+6. Set the PCIe slot for the graphics card to its maximum or Auto, not a lower
+   fixed speed.
+7. Set fan curves so the CPU and GPU stay cool under load.
+
+DON'T PUT ON THE LIST (tell me in one line why each is left out if a guide I'm
+following mentions it)
+- Turning off Secure Boot, the TPM or virtualization (VT-x/SVM, VT-d/IOMMU):
+  they lower security. Windows 11 and some anti-cheat systems need Secure Boot
+  and the TPM, and Memory Integrity needs virtualization.
+- Overclocking, PBO, undervolting or manual RAM timings, turning off
+  Hyper-Threading/SMT, E-cores or C-states: Leantune rates these advanced and
+  disputed; they can make the PC unstable or hotter for little or no gain in
+  many games.
+- Changing microcode or flashing modified BIOSes.</code></pre>
+        </div>
+      </article>
+      <article class="prompt-card" id="undo" aria-labelledby="h-undo">
+        <div class="prompt-head"><h3 id="h-undo">Undo what an AI changed</h3><span class="badge b-moderate">Changes things after you say yes</span></div>
+        <p>If something feels off after using one of these prompts, this one puts it back. The other prompts save a backup and a log to <code>Documents\pc-tune-backup</code>, and this prompt uses them.</p>
+        <div class="prompt-box">
+          <div class="prompt-bar"><span>Prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-undo">Copy prompt</button></div>
+          <pre id="p-undo" tabindex="0"><code>An AI assistant tuned my Windows PC earlier and I want to undo its changes. It
+should have saved backups and a log of every change to a folder under
+%USERPROFILE%\Documents\pc-tune-backup\, possibly with an undo.ps1 script.
+
+HOW WE WORK
+- If you can run commands on this PC (for example Claude Code or Codex in a
+  terminal), run them yourself in PowerShell. If something needs administrator
+  rights and you don't have them, tell me to reopen you as administrator. If
+  you can't run commands, give me one PowerShell block at a time, say in one
+  line what it does, and wait for me to paste back what it printed.
+
+STEPS
+1. Find the backup folders and show me what's in each: the date, the log, and
+   how many changes it lists.
+2. Ask whether I want to undo everything or only some changes (for example
+   "only the network ones"). If something specific feels wrong, I'll tell you
+   and you suggest which changes are the likely cause.
+3. If there's an undo.ps1, read it first and tell me in plain words what it
+   will do. Only run it if it only restores the saved values. If there isn't
+   one or it looks wrong, undo the changes yourself from the log in reverse
+   order: reg import the saved .reg files, set services and scheduled tasks
+   back to the start types and states that were written down, and powercfg
+   /import plus /setactive the saved power plan.
+4. Check each change is back to the saved value and tell me which ones are.
+5. Tell me if I need to sign out or restart.
+
+If the backups are missing or broken, tell me, and walk me through System
+Restore instead (rstrui.exe), picking the restore point made just before the
+changes. Don't guess at old values.</code></pre>
+        </div>
+      </article>
+      <!-- prompts:main:end -->
+    </section>
+
+    <section id="low-end" aria-labelledby="h-low">
+      <span class="eyebrow">Low-end PCs</span>
+      <h2 id="h-low">8 GB of RAM, a hard drive or built-in graphics?</h2>
+      <p>On weak hardware the big wins come from freeing RAM, CPU and disk from what runs in the background, not from latency tweaks. These prompts focus on that, and keep the things that help weak PCs that some guides tell you to turn off: the page file, SysMain on hard disks, and drive optimization.</p>
+      <!-- prompts:lowend:start -->
+      <article class="prompt-card" id="low-end-tune-up" aria-labelledby="h-low-end-tune-up">
+        <div class="prompt-head"><h3 id="h-low-end-tune-up">Tune up a low-end PC or laptop</h3><span class="badge b-moderate">Changes things after you say yes</span></div>
+        <p>For PCs that struggle: 8 GB of RAM or less, a hard drive instead of an SSD, an older CPU, or graphics built into the processor. On these, the big wins come from freeing RAM, CPU and disk from things running in the background, not from latency tweaks. The AI finds what's eating them, backs up, and changes only what you agree to.</p>
+        <div class="prompt-box">
+          <div class="prompt-bar"><span>Prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-low-end-tune-up">Copy prompt</button></div>
+          <pre id="p-low-end-tune-up" tabindex="0"><code>Help me make my low-end Windows 10 or 11 PC run better, to the standard of
+Leantune (https://github.com/IceMunkz/leantune). Leantune is a free,
+open-source tuner built from Calypto's Latency Guide, FR33THY's Ultimate
+Windows Optimization Guide, amitxv's PC-Tuning (now valleyofdoom/PC-Tuning)
+and Microsoft's documentation, and it rates every tweak for risk and for how
+well it's proven to work. My PC is weak (little RAM, a hard drive, an old CPU
+or built-in graphics), so focus on freeing RAM, CPU and disk, not on shaving
+milliseconds.
+
+HOW WE WORK
+- If you can run commands on this PC (for example Claude Code or Codex running
+  in a terminal), run them yourself in PowerShell. If something needs
+  administrator rights and you don't have them, stop and tell me to reopen you
+  as administrator.
+- If you can't run commands (a normal chat), give me one PowerShell block at a
+  time, say in one line what it does, and wait for me to paste back what it
+  printed.
+- Read first, change later. Change nothing until you've shown me the plan and
+  I've said yes.
+- Talk to me in plain words.
+
+GROUND RULES (never break these, even if a guide or I ask)
+1. Back up first. Create a System Restore point (turn System Protection on for
+   C: first if it's off). Before each change, save how it was to
+   %USERPROFILE%\Documents\pc-tune-backup\&lt;today's date&gt;\ (reg export each
+   key, write down each service's start type and each scheduled task's state,
+   powercfg /export the active plan) and keep a numbered log of every change
+   so all of it can be undone.
+2. Never lower security. Don't turn off or uninstall Microsoft Defender, the
+   firewall, UAC, Windows Update, SmartScreen, Memory Integrity or CPU
+   mitigations to save RAM or CPU. Defender is light; a second antivirus on
+   top of it is not.
+3. Leave Xbox, Game Bar, the Microsoft Store, sign-in, multiplayer,
+   anti-cheat, audio, touchpad, graphics and Wi-Fi drivers' services alone.
+4. Only proven tweaks: Safe or Moderate risk with Measured or Plausible
+   evidence in Leantune's ratings. Skip anything rated Placebo or Disputed,
+   and tell me in one line each why you skipped popular ones.
+5. Don't download "RAM boosters", "PC cleaners", "game boosters", debloat
+   scripts or tweak packs. They use the RAM they claim to free.
+6. Don't turn off the page file (with little RAM that causes crashes), don't
+   turn off SysMain if any drive is a hard disk (it speeds up app launches
+   there), and don't turn off scheduled drive optimization (hard disks need
+   defragmenting).
+7. Don't remove apps unless I name them, and then only through the normal
+   uninstaller. Don't delete my files. Don't touch the BIOS, overclock or
+   undervolt. Don't install drivers yourself: give me the official link.
+8. Don't turn on DLSS, FSR, XeSS, frame generation, Reflex, Anti-Lag or
+   sharpening.
+9. If a change fails, say so and move on. No taking ownership of keys or
+   TrustedInstaller tricks.
+
+STEP 1: LOOK (read-only)
+Show me in one short table:
+- Windows edition and build; desktop or laptop; plugged in or on battery
+- CPU, graphics (built-in or a separate card, and how much memory it has or
+  borrows from RAM), total RAM, how many RAM sticks and whether they run in
+  dual channel, RAM speed now vs rated
+- with nothing open: how much RAM and CPU is in use, and the ten processes
+  using the most RAM and the most CPU
+- each drive: SSD or hard disk, its health, and free space (under 15% free on
+  the Windows drive slows everything down)
+- apps that start with Windows, and how much each one slows startup if Windows
+  reports it
+- installed antivirus products (two at once is a big slowdown), maker
+  trialware (McAfee, Norton and similar trials, maker "assistant" apps), and
+  anything else starting in the background
+- CPU temperature and whether it slows down when hot, if Windows or the
+  maker's tool reports it
+- active power plan and, on a laptop, the power mode (Settings &gt; System &gt;
+  Power)
+- page file setting and size
+- whether Windows is waiting for a restart or has updates stuck downloading
+
+STEP 2: PLAN
+Show me a table of what you'd change, whether it's already set, what it does
+in plain words and what I'll notice. Wait for my yes; I can say "all", "none"
+or pick. Include what applies from this list:
+- Startup apps: turn off the ones that don't need to start with Windows (game
+  launchers, chat apps, updaters, maker extras). Keep security, audio,
+  touchpad, graphics and Wi-Fi entries.
+- Extra antivirus and trialware: tell me which ones are installed and which I
+  could uninstall myself, and why. Don't uninstall anything I haven't named.
+- Background load from Leantune's Balanced set (exact values in the tweaks
+  marked recommended = true in
+  https://github.com/IceMunkz/leantune/tree/main/crates/catalog/catalog if you
+  can read web pages): turn off Widgets / News and interests, Microsoft
+  consumer experiences and silently installed suggested apps, suggestions and
+  promoted content, Bing web results and search highlights in Start, the
+  telemetry scheduled tasks, feedback requests, Windows Error Reporting,
+  activity history, app launch tracking, the advertising ID, Delivery
+  Optimization peer sharing, and transparency effects.
+- Visual effects: Leantune's "Turn off most visual effects" (no window, menu
+  and taskbar animations, no shadows, no Peek), keeping thumbnails and smooth
+  fonts.
+- Background Store apps: stop Store apps running in the background when closed
+  (Mail, Phone Link and similar won't sync or notify until opened). Tell me
+  what I'd lose and let me decide.
+- Power: on a desktop, the High Performance plan. On a laptop, power mode
+  "Best performance" only while plugged in; leave battery settings alone.
+- Mouse and keyboard: turn off Enhance pointer precision and the Sticky Keys
+  popup.
+- Fast Startup off, if the PC has been acting up after shutdowns.
+- Page file: back to "system managed", on an SSD if there is one.
+- Disk space: show me what's taking space and offer to clear temp files and
+  Windows Update leftovers, sizes first.
+
+STEP 3: APPLY
+Back up, then make the changes I agreed to one at a time, logging each. Tell
+me briefly as you go.
+
+STEP 4: REPORT
+- What changed, what was already fine, what you skipped and why.
+- RAM and CPU in use with nothing open, before vs after.
+- What I should do myself (driver link, uninstall an extra antivirus,
+  restart).
+- Upgrades that would help this PC most, cheapest first, with a rough idea of
+  why (for example: a second matching RAM stick for dual channel, an SSD for
+  Windows and games). Don't recommend specific shops.
+- Write undo.ps1 into the backup folder that puts back everything in the log
+  in reverse order, and tell me how to run it.
+
+Don't promise FPS gains. If I want to know whether it helped, tell me how to
+test: same game, same spot, before and after, two runs each, average FPS and
+1% lows.</code></pre>
+        </div>
+        <p class="muted"><b>Why a separate low-end prompt?</b> On a fast PC, background apps barely matter. On a PC with 4 to 8 GB of RAM or a hard drive, they decide whether a game runs at all. This prompt keeps the things that help weak hardware (SysMain on hard disks, a page file, drive optimization) that some guides tell you to turn off.</p>
+      </article>
+      <article class="prompt-card" id="low-end-game-settings" aria-labelledby="h-low-end-game-settings">
+        <div class="prompt-head"><h3 id="h-low-end-game-settings">Make a game playable on a low-end PC</h3><span class="badge b-moderate">Changes things after you say yes</span></div>
+        <p>For when a game barely runs. Unlike <a href="#game-settings">Turn down a game's settings</a>, this one may also lower resolution, render scale, textures and view distance, because on weak hardware that's where the frames are. It still never turns on upscaling or frame generation.</p>
+        <div class="prompt-box">
+          <div class="prompt-bar"><span>Prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-low-end-game-settings">Copy prompt</button></div>
+          <pre id="p-low-end-game-settings" tabindex="0"><code>Help me make a game playable on my low-end PC by lowering its settings as far
+as needed, following Leantune's rule that settings only go down or off
+(https://github.com/IceMunkz/leantune).
+
+The game (edit this line before sending): [for example: Fortnite,
+Counter-Strike 2, Rust, Valorant, Minecraft]
+What I get now and what I'd like (edit this too): [for example: "about 25 FPS,
+I'd like a steady 60"]
+
+HOW WE WORK
+- If you can run commands on this PC (for example Claude Code or Codex in a
+  terminal), do it yourself. If you can't, give me one PowerShell block at a
+  time and wait for me to paste back what it printed.
+- First read my hardware: CPU, graphics (built-in or a separate card, and its
+  memory), RAM amount and speed, the drive the game is on (SSD or hard disk),
+  and my screen's resolution and refresh rate. Tell me in one line whether the
+  game is likely held back by the graphics or the CPU.
+- The game must be closed before you change its settings file, or it will
+  overwrite it when it exits.
+
+STEPS
+1. Find the game's settings file (Steam cfg folders,
+   %LOCALAPPDATA%\&lt;game&gt;\Saved\Config\Windows or
+   WindowsClient\GameUserSettings.ini for Unreal Engine games, Documents or
+   Saved Games for others). If the game keeps settings online or in a format
+   you can't edit safely, walk me through the in-game menu instead.
+2. Copy the file to a backup next to it (name.backup-&lt;today's date&gt;).
+3. Show me a table of each setting: value now, what you suggest, and what I'll
+   notice. Order it from the biggest FPS gain to the smallest. Wait for my
+   yes.
+
+WHAT TO LOWER, IN THIS ORDER
+- Shadows, volumetric lighting, fog and clouds, ambient occlusion,
+  reflections, global illumination, post-processing: lowest or off.
+- Motion blur, depth of field, film grain, chromatic aberration, bloom, lens
+  flares: off.
+- Effects, particles, grass and foliage: lowest.
+- V-Sync: off.
+- Texture quality: lower it if the graphics memory is small (built-in
+  graphics, or under 4 GB on the card), or if the game stutters as I turn
+  around.
+- View distance and level of detail: lower, but warn me if it would hide
+  players or matter for how the game plays.
+- Render scale or 3D resolution (if the game has one), then screen resolution:
+  only if the rest isn't enough. Prefer a resolution my screen scales cleanly
+  (for example 1280x720 on a 1920x1080 screen) and tell me it will look
+  softer.
+- An FPS cap a little under what I can hold steadily, if the game has one, to
+  make it smoother and keep a laptop cooler.
+
+NEVER
+- Never turn anything on: no DLSS, FSR, XeSS or other upscaling, frame
+  generation, Reflex, Anti-Lag or sharpening, even if it would add FPS. If I
+  ask about them, explain what they do and let me switch them on in the game
+  myself.
+- Don't add lines the file doesn't have, launch options, console commands,
+  engine tweaks, or files from the internet ("potato configs", "FPS boost"
+  packs).
+- Don't touch the game's program files or anti-cheat, and don't make the file
+  read-only.
+
+AFTERWARDS
+Tell me what you changed, where the backup is and how to put it back (copy the
+backup over the file with the game closed). Tell me how to check it worked:
+the same spot, before and after, average FPS and 1% lows. If it's still not
+playable, say honestly whether this PC can run the game well, and which
+upgrade would help most.</code></pre>
+        </div>
+      </article>
+      <article class="prompt-card" id="upgrade-advice" aria-labelledby="h-upgrade-advice">
+        <div class="prompt-head"><h3 id="h-upgrade-advice">What should I upgrade?</h3><span class="badge b-safe">Read-only</span></div>
+        <p>For a low-end PC where tuning isn't enough. The AI reads exactly what's inside your PC and tells you which upgrade would help most for the money, and what will and won't fit. It changes nothing and buys nothing.</p>
+        <div class="prompt-box">
+          <div class="prompt-bar"><span>Prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-upgrade-advice">Copy prompt</button></div>
+          <pre id="p-upgrade-advice" tabindex="0"><code>Look at my Windows PC and tell me which upgrade would make the biggest
+difference for gaming, for the least money. This is read-only: don't change,
+install or download anything.
+
+What I play and my budget (edit this line before sending): [for example:
+"Fortnite and CS2, about 100 dollars"]
+
+HOW WE WORK
+If you can run commands on this PC (for example Claude Code or Codex in a
+terminal), run read-only PowerShell commands yourself (Get-CimInstance,
+Get-PhysicalDisk and the like). If you can't, give me one PowerShell block at
+a time and wait for me to paste back what it printed.
+
+FIND OUT
+- Desktop or laptop, and the exact motherboard or laptop model
+- CPU model; graphics (built-in or a separate card, its model and memory)
+- RAM: total, number of sticks, size and speed of each, empty slots, the most
+  the board supports, and whether it runs in dual channel
+- drives: model, SSD or hard disk, NVMe or SATA, size, free space, health;
+  free M.2 slots or SATA ports
+- the power supply, if I can tell you its label (ask me)
+- with a game running, if I can: is the CPU or the graphics at or near 100%?
+
+THEN TELL ME
+1. What's holding this PC back most, in plain words.
+2. The upgrades worth doing, cheapest and most effective first, each with: why
+   it helps, roughly what to look for (for example "a second 8 GB stick
+   matching the one you have, DDR4 3200"), whether it fits this exact PC, and
+   whether I can do it myself. The usual order on weak PCs: moving Windows and
+   games from a hard disk to an SSD; filling RAM to 16 GB in dual channel
+   (built-in graphics gain a lot from dual channel); then a graphics card, if
+   the board, case and power supply allow it.
+3. What isn't worth it on this PC, and why (for example a big graphics card on
+   an old CPU, or RGB and "gaming" extras).
+4. Free fixes to check before buying anything: the RAM's XMP/EXPO profile left
+   off in the BIOS, a screen running below its refresh rate, a separate
+   graphics card with the monitor plugged into the motherboard instead, or a
+   laptop stuck in a battery-saving power mode.
+
+Rules: don't name shops or prices you can't check, don't recommend
+overclocking, and be honest if the PC isn't worth upgrading compared with
+saving for a new one.</code></pre>
+        </div>
+      </article>
+      <!-- prompts:lowend:end -->
+    </section>
+
+    <section id="never" aria-labelledby="h-never">
+      <span class="eyebrow">Safety</span>
+      <h2 id="h-never">What the prompts never do</h2>
+      <p>Whatever you or a guide asks, the prompts tell the AI not to:</p>
+      <ul>
+        <li>turn off Defender, the firewall, UAC, Windows Update, Secure Boot, the TPM, Memory Integrity or CPU mitigations</li>
+        <li>touch Xbox, the Microsoft Store, sign-in, multiplayer or anti-cheat</li>
+        <li>apply tweaks Leantune rates <b>placebo</b> (no measurable effect on modern Windows) or <b>disputed</b> (guides disagree or results are mixed)</li>
+        <li>download tweak packs, debloat scripts, "optimizer" apps or drivers from anywhere but Microsoft, winget or the hardware maker</li>
+        <li>overclock, undervolt or change BIOS settings</li>
+        <li>turn on DLSS, FSR, XeSS, frame generation, Reflex, Anti-Lag or sharpening</li>
+        <li>delete your files, or remove apps you didn't name</li>
+      </ul>
+      <p class="note warn"><b>AI makes mistakes, so read the plan before you say yes</b>, and check it made the restore point and backup folder first. <b>Only paste prompts from this page</b> or the <a href="https://github.com/IceMunkz/leantune/tree/main/prompts">prompts folder</a>: a "tuning prompt" from somewhere else can tell an AI to do anything, including turning off your antivirus.</p>
+      <p>How Leantune rates tweaks is on the <a href="technical.html#labels">technical page</a>, and every rating is in the <a href="https://github.com/IceMunkz/leantune/tree/main/crates/catalog/catalog">catalog</a>.</p>
+    </section>
+
+    <section id="credits" aria-labelledby="h-credits">
+      <span class="eyebrow">Credits</span>
+      <h2 id="h-credits">Built on the public guides</h2>
+      <p>The tweaks behind these prompts come from <a href="https://calypto.us">Calypto's Latency Guide</a>, <a href="https://github.com/FR33THYFR33THY/Ultimate">FR33THY's Ultimate Windows Optimization Guide</a>, <a href="https://github.com/valleyofdoom/PC-Tuning">PC-Tuning</a> by amitxv (now valleyofdoom) and Microsoft's documentation. Leantune and these prompts are not affiliated with or endorsed by those authors, Anthropic or OpenAI.</p>
+    </section>
+
+  </div>
+</div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="./"><img src="images/logo.svg" width="28" height="28" alt="">Leantune</a>
+        <p>Free, open-source Windows tuning for games. An independent project, not affiliated with, endorsed by or based on any commercial tuning app.</p>
+        <p class="tm">Windows is a trademark of Microsoft. NVIDIA, AMD, Intel, game titles and other product names are trademarks of their owners, named only to say what Leantune works with.</p>
+      </div>
+      <nav aria-labelledby="f1"><h2 id="f1">Product</h2><ul>
+        <li><a href="https://github.com/IceMunkz/leantune/releases/latest">Download</a></li>
+        <li><a href="./#features">Features</a></li>
+        <li><a href="./#safety">Safety</a></li>
+        <li><a href="./#faq">FAQ</a></li>
+      </ul></nav>
+      <nav aria-labelledby="f2"><h2 id="f2">Technical</h2><ul>
+        <li><a href="technical.html#how-it-works">How it works</a></li>
+        <li><a href="prompts.html">AI prompts</a></li>
+        <li><a href="./#code-signing">Code signing policy</a></li>
+        <li><a href="https://github.com/IceMunkz/leantune/blob/main/CHANGELOG.md">Changelog</a></li>
+      </ul></nav>
+      <nav aria-labelledby="f3"><h2 id="f3">Project</h2><ul>
+        <li><a href="https://github.com/IceMunkz/leantune">Source code</a></li>
+        <li><a href="https://github.com/IceMunkz/leantune/releases">All releases</a></li>
+        <li><a href="https://github.com/IceMunkz/leantune/issues">Report a problem</a></li>
+        <li><a href="https://github.com/IceMunkz/leantune/blob/main/LICENSE">GPL-3.0 license</a></li>
+      </ul></nav>
+    </div>
+    <div class="foot-bottom">
+      <span>Leantune · free and open source · GPL-3.0 license</span>
+      <span>Free software, provided without warranty.</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

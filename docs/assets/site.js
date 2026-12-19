@@ -1,4 +1,4 @@
-// Leantune site: sticky nav state, mobile menu, scroll reveal, card spotlight, technical TOC.
+// Leantune site: sticky nav state, mobile menu, scroll reveal, card spotlight, technical TOC, prompt copy buttons.
 (function () {
   var doc = document.documentElement;
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -59,6 +59,35 @@
     }, { rootMargin: "-20% 0px -70% 0px" });
     Object.keys(map).forEach(function (id) { var s = document.getElementById(id); if (s) spy.observe(s); });
   }
+
+  // AI prompts page: copy a prompt to the clipboard.
+  document.querySelectorAll("button[data-copy]").forEach(function (btn) {
+    var label = btn.textContent;
+    btn.addEventListener("click", function () {
+      var el = document.getElementById(btn.getAttribute("data-copy"));
+      if (!el) return;
+      var text = el.textContent;
+      var done = function (ok) {
+        btn.textContent = ok ? "Copied" : "Selected: press Ctrl+C";
+        setTimeout(function () { btn.textContent = label; }, 1800);
+      };
+      var fallback = function () {
+        var range = document.createRange();
+        range.selectNodeContents(el);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        done(ok);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+      } else {
+        fallback();
+      }
+    });
+  });
 
   doc.classList.add("ready");
 })();

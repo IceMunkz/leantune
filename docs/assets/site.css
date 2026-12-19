@@ -574,3 +574,13 @@ th.num { text-align: right; }
   .t-stack td[data-label] { color: var(--muted); font-size: 13.5px; }
   .t-stack td[data-label]::before { content: attr(data-label); }
 }
+
+/* ---------- AI prompts page ---------- */
+.prompt-card { margin: 34px 0 44px; scroll-margin-top: 96px; }
+.prompt-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 10px; }
+.prose .prompt-head h3 { margin: 0; }
+.prompt-box { margin: 16px 0 12px; border: 1px solid var(--line); border-radius: 14px; background: #05060a; overflow: hidden; }
+.prompt-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 16px; border-bottom: 1px solid var(--line); font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.prompt-bar .copy { letter-spacing: normal; text-transform: none; }
+.prompt-box pre { margin: 0; border: 0; border-radius: 0; max-height: 360px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.prompt-card p.muted { font-size: 15px; }

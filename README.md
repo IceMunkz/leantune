@@ -14,7 +14,7 @@
 
 ### [Download for Windows](https://github.com/IceMunkz/leantune/releases/latest)
 
-[Website](https://icemunkz.github.io/leantune/) · [Get it](#get-it) · [What it does](#what-it-does) · [Is it safe?](#is-it-safe) · [Questions](#questions) · [Technical details](docs/TECHNICAL.md)
+[Website](https://icemunkz.github.io/leantune/) · [Get it](#get-it) · [What it does](#what-it-does) · [Is it safe?](#is-it-safe) · [AI prompts](prompts/README.md) · [Questions](#questions) · [Technical details](docs/TECHNICAL.md)
 
 <img src="docs/images/simple-view.png" width="600" alt="Leantune's Simple view: one Optimize my PC button, with a list of what it does and what it never touches">
 
@@ -163,6 +163,18 @@ overclocking is experimental and stays locked until you turn on
   It asks if you want everything put back first: tweaks, DNS, interrupt
   settings, network filters, game network priority, startup apps and game
   settings.
+
+## Rather use Claude or Codex?
+
+The **[prompts](prompts/README.md)** folder has ready-made prompts you can
+paste into Claude, Codex or another AI assistant to bring your PC up to the
+same standard without installing Leantune: a full tune-up, a read-only check,
+stutter fixing, game settings, new PC setup, cleanup, a BIOS checklist and
+undo, plus prompts for low-end PCs and laptops. Each prompt carries
+Leantune's rules, so the AI backs up first, asks before changing anything,
+never lowers security and skips placebo tweaks. To send them to someone, use
+the [prompts page](https://icemunkz.github.io/leantune/prompts.html): every
+prompt with a copy button, and which AI to use.
 
 ## Questions
 
