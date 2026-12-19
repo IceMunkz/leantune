@@ -170,8 +170,11 @@ The **[prompts](prompts/README.md)** folder has ready-made prompts you can
 paste into Claude, Codex or another AI assistant to bring your PC up to the
 same standard without installing Leantune: a full tune-up, a read-only check,
 stutter fixing, game settings, new PC setup, cleanup, a BIOS checklist and
-undo. Each prompt carries Leantune's rules, so the AI backs up first, asks
-before changing anything, never lowers security and skips placebo tweaks.
+undo, plus prompts for low-end PCs and laptops. Each prompt carries
+Leantune's rules, so the AI backs up first, asks before changing anything,
+never lowers security and skips placebo tweaks. To send them to someone, use
+the [prompts page](https://icemunkz.github.io/leantune/prompts.html): every
+prompt with a copy button, and which AI to use.
 
 ## Questions
 

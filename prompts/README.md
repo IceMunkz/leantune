@@ -25,7 +25,22 @@ skips tweaks that don't really do anything.
 
 Not sure? Start with **Check my PC**, then **Tune up my PC**.
 
+### For low-end PCs and laptops
+
+8 GB of RAM or less, a hard drive, an older CPU or graphics built into the
+processor? Use these instead. They focus on freeing RAM, CPU and disk, and
+keep the things that help weak hardware that some guides tell you to turn off.
+
+| Prompt | What it does | Changes things? |
+|---|---|---|
+| **[Tune up a low-end PC](low-end-tune-up.md)** | Finds what's eating RAM, CPU and disk (startup apps, a second antivirus, trialware, background apps), then trims it with Leantune's rules. | Yes, after you say yes |
+| [Make a game playable](low-end-game-settings.md) | Lowers a game's settings as far as needed, including textures, view distance and resolution. Still never turns on upscaling. | Yes, after you say yes |
+| [What should I upgrade?](upgrade-advice.md) | Reads what's in your PC and names the upgrade that helps most for the money. | No |
+
 ## How to use them
+
+First, pick a top-tier AI: see **[Which AI to use](which-ai.md)** (short
+version: Claude Opus 5.5 on High effort, or Codex with GPT-6.3 Astra on High).
 
 1. Open a prompt above and click the copy button in the top-right corner of
    the grey box.
@@ -43,6 +58,10 @@ change things itself. For tune-ups, open the terminal as administrator
 **A normal chat works too** (Claude.ai, ChatGPT). The AI gives you one
 PowerShell command at a time; you run it and paste back what it printed.
 Slower, but you see every step.
+
+There's also a page you can send to people:
+**[icemunkz.github.io/leantune/prompts.html](https://icemunkz.github.io/leantune/prompts.html)**,
+with every prompt and a copy button.
 
 ## Before you start
 
@@ -84,3 +103,14 @@ The tweaks behind these prompts come from
 [PC-Tuning](https://github.com/valleyofdoom/PC-Tuning) by amitxv (now
 valleyofdoom) and Microsoft's documentation. Leantune and these prompts are
 not affiliated with or endorsed by those authors, Anthropic or OpenAI.
+
+## Editing a prompt
+
+The `.md` files here are the source. The [web page](../docs/prompts.html)
+is built from them: after changing a prompt, run
+
+```powershell
+node scripts/build-prompts-page.mjs
+```
+
+and commit both. `--check` reports whether the page is up to date.
