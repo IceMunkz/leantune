@@ -148,8 +148,22 @@
     color: var(--muted);
     white-space: nowrap;
   }
+  /* A problem's reason can be long (an error with a registry path): give it
+     its own line under the name, wrapping anywhere, instead of squeezing the
+     name into a narrow column and running past the box. */
+  .items li.warn {
+    flex-wrap: wrap;
+    row-gap: 1px;
+  }
+  .items li.warn .iname {
+    flex: 1;
+  }
   .items li.warn .idetail {
+    flex-basis: 100%;
+    margin-left: 13px;
+    padding-left: 0;
     white-space: normal;
-    text-align: right;
+    overflow-wrap: anywhere;
+    text-align: left;
   }
 </style>

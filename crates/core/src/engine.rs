@@ -89,11 +89,19 @@ impl<S: SystemOps> Engine<S> {
         self.catalog.tweaks.iter().map(|t| (t.id.clone(), self.tweak_status(t))).collect()
     }
 
+    /// True when the tweak's `blocked_by_service` is installed and not
+    /// disabled, so Windows would refuse its writes. If the service can't be
+    /// read, assume it isn't blocking and let the apply report any error.
+    fn blocked_by_windows(&self, t: &Tweak) -> bool {
+        let Some(svc) = &t.blocked_by_service else { return false };
+        matches!(self.sys.service_start(svc), Ok(Some(s)) if s != ServiceStart::Disabled)
+    }
+
     fn tweak_status(&self, t: &Tweak) -> TweakStatus {
         if t.is_manual() {
             return TweakStatus::Manual;
         }
-        if !t.supports_build(self.sys.os_build()) {
+        if !t.supports_build(self.sys.os_build()) || self.blocked_by_windows(t) {
             return TweakStatus::Unsupported;
         }
         let in_journal = self.journal.contains(&t.id);
@@ -274,6 +282,8 @@ impl<S: SystemOps> Engine<S> {
             if let Err(e) = self.journal.save() {
                 report.warnings.push(format!("journal update after rollback of {id} failed: {e:#}"));
             }
+            // Windows errors end in "." already ("Access is denied.").
+            let msg = msg.trim_end_matches('.');
             Outcome::Failed(format!("{msg}. All changes made for this tweak were rolled back."))
         } else {
             // Keep the journal entry (with its original priors) so the user

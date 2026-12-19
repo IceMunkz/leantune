@@ -28,6 +28,7 @@ fn tweak(id: &str, actions: Vec<Action>) -> Tweak {
         notes: None,
         min_build: None,
         max_build: None,
+        blocked_by_service: None,
         manual_steps: None,
         conflicts: vec![],
         actions,
@@ -244,6 +245,39 @@ fn missing_service_is_unsupported() {
     );
     assert_eq!(e.status("t"), TweakStatus::Unsupported);
     assert_eq!(e.apply(&ids(&["t"])).skipped, ids(&["t"]));
+}
+
+/// A tweak Windows guards (UCPD) is skipped, not failed, while the guard is
+/// on, and works normally once the guard is disabled or absent.
+#[test]
+fn tweak_blocked_by_a_running_service_is_unsupported() {
+    let h = Harness::new();
+    let sys = FakeSystem::new();
+    sys.set_service("UCPD", ServiceStart::System);
+    let mut t = tweak("t", vec![dword(KEY, "V", 0)]);
+    t.blocked_by_service = Some("UCPD".into());
+    let mut e = h.engine(sys, vec![t]);
+    assert_eq!(e.status("t"), TweakStatus::Unsupported);
+    let r = e.apply(&ids(&["t"]));
+    assert_eq!(r.skipped, ids(&["t"]));
+    assert!(r.failed.is_empty());
+    assert_eq!(e.system().reg(KEY, "V"), None);
+    assert!(e.plan(&ids(&["t"])).unwrap().is_empty());
+
+    e.system().set_service("UCPD", ServiceStart::Disabled);
+    assert_eq!(e.status("t"), TweakStatus::NotApplied);
+    assert_eq!(e.apply(&ids(&["t"])).succeeded, ids(&["t"]));
+    assert_eq!(e.system().reg(KEY, "V"), Some(RegData::Dword(0)));
+}
+
+#[test]
+fn tweak_blocked_by_a_missing_service_applies() {
+    let h = Harness::new();
+    let mut t = tweak("t", vec![dword(KEY, "V", 0)]);
+    t.blocked_by_service = Some("UCPD".into());
+    let mut e = h.engine(FakeSystem::new(), vec![t]);
+    assert_eq!(e.status("t"), TweakStatus::NotApplied);
+    assert_eq!(e.apply(&ids(&["t"])).succeeded, ids(&["t"]));
 }
 
 #[test]

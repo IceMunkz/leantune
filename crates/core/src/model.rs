@@ -265,6 +265,13 @@ pub struct Tweak {
     pub min_build: Option<u32>,
     #[serde(default)]
     pub max_build: Option<u32>,
+    /// A Windows service that, while installed and not disabled, makes
+    /// Windows refuse this tweak's writes (e.g. "UCPD", the UserChoice
+    /// Protection Driver, which blocks the Widgets policy value even for
+    /// administrators). The tweak then shows as not supported instead of
+    /// failing every time it's applied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blocked_by_service: Option<String>,
     /// For tweaks the app cannot apply (BIOS, hardware, driver installs):
     /// step-by-step instructions shown as a checklist. Such tweaks have no actions.
     #[serde(default)]
