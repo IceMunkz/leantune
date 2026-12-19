@@ -14,6 +14,7 @@ const groups = {
   main: [
     ["tune-up", "changes"],
     ["check-only", "read"],
+    ["check-tweaks", "read"],
     ["fix-stutter", "changes"],
     ["game-settings", "changes"],
     ["new-pc", "changes"],
