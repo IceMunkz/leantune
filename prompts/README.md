@@ -42,13 +42,14 @@ keep the things that help weak hardware that some guides tell you to turn off.
 
 ## How to use them
 
-**Beginner, or tuning a friend's PC? Use the
+**Beginner? Use the
 [really simple guide](https://icemunkz.github.io/leantune/easy.html).** It also
 helps if a PC is already broken.
 
-**Want the full tune-up? Follow the
+**Want each step explained? Follow the
 [idiot-proof guide](https://icemunkz.github.io/leantune/ai-guide.html).**
-It goes click by click, and covers what to do when it breaks.
+It goes click by click, says what each message means, and covers what to do
+when it breaks.
 
 First, pick a top-tier AI: see **[Which AI to use](which-ai.md)** (short
 version: Claude Opus 5.6 on High effort, or Codex with GPT-6.3 Astra on High).

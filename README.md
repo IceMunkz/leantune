@@ -178,9 +178,10 @@ prompt with a copy button, and which AI to use.
 
 Beginner, or someone broke a PC? Use the
 **[really simple guide](https://icemunkz.github.io/leantune/easy.html)**.
-Want the full tune-up? The
+Want each step explained? The
 **[idiot-proof guide to AI tuning](https://icemunkz.github.io/leantune/ai-guide.html)**
-goes click by click, and covers what to do when it breaks.
+goes click by click, says what each message means, and covers what to do when
+it breaks.
 
 ## Questions
 
