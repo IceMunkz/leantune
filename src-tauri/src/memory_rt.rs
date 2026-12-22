@@ -40,6 +40,8 @@ struct Inner {
     timer_held: Option<u32>,
     /// Boost is on and wants the timer held (see [`set_boost_timer`]).
     boost_timer: bool,
+    /// Sleep mode is on: hold no timer at all (see [`set_sleep_quiet`]).
+    sleep_quiet: bool,
     cleans: u64,
     last_clean: Option<u64>,
     last_clean_at: Option<Instant>,
@@ -197,6 +199,17 @@ pub fn set_boost_timer(st: &AppState, on: bool) {
     st.memory.wake.notify_all();
 }
 
+/// Sleep mode started or ended. While it's on no finer timer is held (not
+/// even your own Memory page setting), so the CPU can rest; it comes back
+/// when Sleep mode ends.
+pub fn set_sleep_quiet(st: &AppState, on: bool) {
+    let mut i = lock(&st.memory.inner);
+    i.sleep_quiet = on;
+    i.generation += 1;
+    drop(i);
+    st.memory.wake.notify_all();
+}
+
 /// Empty the standby list now and record it. Returns the bytes freed.
 fn purge(rt: &MemoryRt) -> anyhow::Result<u64> {
     let before = leantune_memory::stats().ok().and_then(|s| s.standby_bytes);
@@ -235,13 +248,22 @@ fn set_error(rt: &MemoryRt, e: String) {
     i.last_error = Some(e);
 }
 
+/// The timer resolution to hold: none in Sleep mode, else your setting, else
+/// Boost's 0.5 ms while Boost is on.
+fn timer_wanted(cfg: &MemorySettings, boost: bool, sleep_quiet: bool) -> Option<u32> {
+    if sleep_quiet {
+        return None;
+    }
+    cfg.timer_enabled.then_some(cfg.timer_100ns).or(boost.then_some(BOOST_TIMER_100NS))
+}
+
 /// Request, change or release the timer resolution to match the settings.
 fn sync_timer(rt: &MemoryRt, cfg: &MemorySettings) {
-    let boost = lock(&rt.inner).boost_timer;
-    let want = cfg
-        .timer_enabled
-        .then_some(cfg.timer_100ns)
-        .or(boost.then_some(BOOST_TIMER_100NS));
+    let (boost, quiet) = {
+        let i = lock(&rt.inner);
+        (i.boost_timer, i.sleep_quiet)
+    };
+    let want = timer_wanted(cfg, boost, quiet);
     if lock(&rt.inner).timer_target == want {
         return;
     }
@@ -362,5 +384,20 @@ fn run(app: &AppHandle) {
         } else {
             drop(rt.wake.wait_while(guard, |i| i.generation == seen));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sleep_mode_holds_no_timer_and_gives_it_back_after() {
+        let mine = MemorySettings { timer_enabled: true, timer_100ns: 10_000, ..Default::default() };
+        let off = MemorySettings::default();
+        assert_eq!(timer_wanted(&mine, false, false), Some(10_000), "your setting");
+        assert_eq!(timer_wanted(&off, true, false), Some(BOOST_TIMER_100NS), "Boost's");
+        assert_eq!(timer_wanted(&mine, true, true), None, "nothing in Sleep mode");
+        assert_eq!(timer_wanted(&off, false, false), None);
     }
 }

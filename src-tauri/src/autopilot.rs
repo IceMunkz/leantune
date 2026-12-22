@@ -4,6 +4,8 @@
 //!   [`leantune_catalog::autopilot_tweaks`] that aren't applied yet. The same
 //!   pass re-applies anything a Windows update reset.
 //! - Weekly: clean [`leantune_cleanup::AUTOPILOT_TARGETS`].
+//! - While Sleep mode is on the tweak pass waits (it would switch the power
+//!   plan back); it runs at the next check after Sleep mode ends.
 //! - Makes sure "Start with Windows" is registered when it's on, so the tray
 //!   app (and Autopilot) start at logon without a UAC prompt.
 //!
@@ -344,6 +346,9 @@ fn run_pass(app: &AppHandle, force: bool) {
     let t = now();
     let mut rec = lock(&st.autopilot.record).clone();
     let tweaks_due = force || rec.last_run.is_none_or(|last| t.saturating_sub(last) >= TWEAK_INTERVAL_SECS);
+    // Sleep mode switched to the Balanced plan on purpose: the tweak pass
+    // would switch it straight back. It runs once Sleep mode has ended.
+    let tweaks_due = tweaks_due && !sleep_postpones(&st);
     let cleanup_due =
         force || rec.last_cleanup.is_none_or(|last| t.saturating_sub(last) >= CLEANUP_INTERVAL_SECS);
     if !tweaks_due && !cleanup_due {
@@ -375,6 +380,15 @@ fn run_pass(app: &AppHandle, force: bool) {
     drop(_guard);
     update_tray(app);
     let _ = app.emit(EVENT, status(&st));
+}
+
+/// True while Sleep mode is on (or starting/ending).
+fn sleep_postpones(st: &AppState) -> bool {
+    let on = st.sleep.is_active() != Some(false);
+    if on {
+        log::info!("autopilot: Sleep mode is on; the tweak pass waits until it ends");
+    }
+    on
 }
 
 fn tweak_pass(st: &AppState, rec: &mut Record, t: u64) {
@@ -481,11 +495,7 @@ fn cleanup_pass(rec: &mut Record) {
 }
 
 fn update_tray(app: &AppHandle) {
-    let st = app.state::<AppState>();
-    let text = if st.settings().autopilot { "Leantune: Autopilot on" } else { "Leantune" };
-    if let Some(tray) = app.tray_by_id("main") {
-        let _ = tray.set_tooltip(Some(text));
-    }
+    crate::lifecycle::refresh_tray(app);
 }
 
 fn uptime_secs() -> u64 {

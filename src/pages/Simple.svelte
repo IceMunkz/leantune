@@ -4,6 +4,7 @@
   import ActivityLog from "../lib/components/ActivityLog.svelte";
   import Icon, { type IconName } from "../lib/components/Icon.svelte";
   import LevelPicker, { LEVELS } from "../lib/components/LevelPicker.svelte";
+  import SleepCard from "../lib/components/SleepCard.svelte";
   import { formatBytes, plural } from "../lib/format";
   import {
     app,
@@ -420,6 +421,10 @@
           {boost?.active ? "End Boost" : "Boost now"}
         </button>
       </div>
+    {/if}
+
+    {#if app.ready && simple.phase === "idle"}
+      <SleepCard />
     {/if}
 
     {#if app.ready && (simple.phase === "idle")}

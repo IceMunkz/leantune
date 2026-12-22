@@ -8,7 +8,7 @@
 //! - Tray "Quit" always exits.
 
 use std::sync::atomic::Ordering;
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -55,11 +55,38 @@ pub fn show_main_window_later(app: &AppHandle) {
     tauri::async_runtime::spawn_blocking(move || show_main_window(&app));
 }
 
+/// The tray's Sleep mode item, relabelled when Sleep mode turns on or off.
+static SLEEP_ITEM: OnceLock<MenuItem<tauri::Wry>> = OnceLock::new();
+
+const SLEEP_ON_LABEL: &str = "Sleep mode (quiet, for movies)";
+const SLEEP_OFF_LABEL: &str = "Turn off Sleep mode";
+
+/// Tray tooltip and Sleep mode item, from what's on right now.
+pub fn refresh_tray(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    let sleeping = st.sleep.is_active() == Some(true);
+    let text = if sleeping {
+        "Leantune: Sleep mode on"
+    } else if st.settings().autopilot {
+        "Leantune: Autopilot on"
+    } else {
+        "Leantune"
+    };
+    if let Some(tray) = app.tray_by_id("main") {
+        let _ = tray.set_tooltip(Some(text));
+    }
+    if let Some(item) = SLEEP_ITEM.get() {
+        let _ = item.set_text(if sleeping { SLEEP_OFF_LABEL } else { SLEEP_ON_LABEL });
+    }
+}
+
 pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open Leantune", true, None::<&str>)?;
+    let sleep = MenuItem::with_id(app, "sleep", SLEEP_ON_LABEL, true, None::<&str>)?;
     let clean = MenuItem::with_id(app, "clean", "Clean memory now", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &clean, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &sleep, &clean, &quit])?;
+    let _ = SLEEP_ITEM.set(sleep);
 
     let mut builder = TrayIconBuilder::with_id("main")
         .tooltip("Leantune")
@@ -67,6 +94,10 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => show_main_window_later(app),
+            "sleep" => {
+                let app = app.clone();
+                std::thread::spawn(move || crate::sleep_rt::toggle_from_tray(&app));
+            }
             "clean" => {
                 let app = app.clone();
                 std::thread::spawn(move || {
@@ -103,7 +134,8 @@ pub fn quit_app(app: &AppHandle) {
 }
 
 /// Called once from `RunEvent::Exit`: stop the watcher, undo active game
-/// profiles (tweaks and GPU), drop the timer resolution request, then clear
+/// profiles (tweaks and GPU), Sleep mode and Boost, drop the timer resolution
+/// request, then clear
 /// the GPU crash guard.
 pub fn shutdown(app: &AppHandle) {
     let st = app.state::<AppState>();
@@ -115,6 +147,7 @@ pub fn shutdown(app: &AppHandle) {
         guarded("stop watcher", || w.stop());
     }
     crate::profiles_rt::deactivate_all(&st);
+    crate::sleep_rt::shutdown(&st);
     crate::boost_rt::end_all(&st);
     crate::memory_rt::notify(&st);
     leantune_memory::release_timer_resolution();
