@@ -42,7 +42,7 @@ freely; change or remove existing ones only together with every caller.
 | `crates/catalog/catalog/*.toml` | the tweak catalog (`a-*`: power, cpu, gpu, input, gaming, storage, bios; `b-*`: network, services, privacy, visual, system, debloat) |
 | `crates/catalog/src`, `build.rs` | catalog loader, validation, Autopilot selection |
 | `crates/cleanup`, `crates/profiles` | cleanup targets; game profiles and the process watcher |
-| `crates/gpu` | GPU detection, telemetry, guarded overclocking |
+| `crates/gpu` | GPU detection and telemetry, reset to stock |
 | `crates/memory` | standby list stats and purge, system timer resolution, `Sleep(1)` measurement |
 | `crates/boost` | Boost: group processes into apps, protection rules, close/relaunch apps, stop/start services |
 | `crates/msi` | per-device MSI (`MSISupported`) and `DevicePriority`, current mode from allocated IRQs, apply/restore |
@@ -224,9 +224,11 @@ the OS watcher.
   `nvapi_QueryInterface`), or report `oc_supported = false` with a reason.
 - AMD best effort (ADLX/ADL Overdrive), otherwise `oc_supported = false` with
   a reason. Intel: telemetry if easy, OC unsupported.
-- Experimental: `gpu_apply` and game profiles refuse or skip clock and power
-  changes unless `settings.experimental` is on; turning it off resets every
-  overclocked GPU to stock.
+- **The app never overclocks.** It has no command that sets clocks or power
+  limits, and a test in `src-tauri/src/stock_clocks.rs` keeps it that way.
+  `settings.experimental` only survives from versions that could: if it's on
+  at startup, every GPU goes back to stock and it's turned off. The crate's
+  `apply` and its caps below stay for `reset` and the crash guard.
 - Hard safety caps, intersected with driver limits: core offset −500..+250 MHz,
   memory offset −1000..+1500 MHz, power limit within the driver's min/max.
 - Crash guard: `apply` writes `gpu-guard.json` (settings, pid, timestamp)
@@ -268,11 +270,10 @@ the OS watcher.
 - Startup: `gpu::crash_guard_check()`, load the catalog, create the
   `Engine<WindowsSystem>` with `data_dir()/journal.json`, load profiles and
   settings, start the watcher if background mode is on. On quit:
-  `gpu::crash_guard_clear()` after restoring any profile GPU state.
+  `gpu::crash_guard_clear()`.
 - Profile events: on `Started`, apply the profile's tweaks (remember which ids
-  were actually changed — `OperationReport.succeeded`), set priority, save the
-  current GPU settings and apply the profile's; emit `profile-activated`. On
-  `Exited`, revert only the remembered ids, restore the GPU; emit
+  were actually changed — `OperationReport.succeeded`), set priority; emit
+  `profile-activated`. On `Exited`, revert only the remembered ids; emit
   `profile-deactivated`.
 - `start_with_windows`: create/delete a scheduled task "Leantune" (`schtasks
   /Create /TN Leantune /SC ONLOGON /RL HIGHEST /TR "\"<exe>\" --background"
@@ -309,9 +310,6 @@ All JSON field names are snake_case; argument names too. Types are in
 | `set_settings` | `settings: AppSettings` | `AppSettings` |
 | `gpu_list` | — | `GpuInfo[]` |
 | `gpu_telemetry` | `index: number` | `GpuTelemetry` |
-| `gpu_current` | `index: number` | `GpuSettings` |
-| `gpu_apply` | `index: number, settings: GpuSettings` | `null` |
-| `gpu_reset` | `index: number` | `null` |
 | `open_url` | `url: string` | `null` (opens a guide link in the default browser; only `https://`) |
 | `autopilot_status` | — | `AutopilotStatus` |
 | `autopilot_run_now` | — | `null` (starts a full pass; progress arrives as `autopilot-updated`) |
@@ -587,7 +585,7 @@ by default:
   task is missing, so later starts need no UAC prompt. The very first launch
   still needs one; Windows requires it and Leantune doesn't work around it.
 - Never applied unattended: security-lowering, advanced or irreversible
-  tweaks, Store app removal, GPU overclocking. Those stay manual.
+  tweaks, Store app removal. Those stay manual.
 - A pass counts as in-flight work, so the tray handoff waits for it.
 - **Reversing it**: "Undo Autopilot's changes" (command `autopilot_undo`,
   Overview / History / Settings) turns Autopilot off first so it doesn't
@@ -647,13 +645,15 @@ build in dry-run mode.
   4e. **Interrupts (MSI)**: device table (mode now, MSI toggle with confirm,
      priority), restart banner, restore.
   5. **Game profiles**: list, create/edit (name, exes — pick from running
-     processes or type, tweaks to apply while running, GPU settings,
+     processes or type, tweaks to apply while running,
      priority, enabled). Shows a note that profiles need background mode,
      with a toggle.
   6. **GPU**: per GPU, live telemetry (poll every 1s only while this page is
-     visible), sliders for core/memory offset and power limit within
-     `limits`, Apply / Reset, and a clear warning text about instability.
-     If `oc_supported` is false, show `unsupported_reason`.
+     visible). Readings only.
+  6b. **Optimization wizard** (`Wizard.svelte`, opened from the Simple view and
+     Overview): check (read-only) → level → screen and startup apps → review →
+     run (`runSimpleOptimize`) → result. Covers either view while open, and
+     can't be closed while it runs.
   7. **History**: applied tweaks with time, Undo per item, "Undo everything".
   8. **Settings & about**: AppSettings toggles (including always on top), credits for every guide (from
      `catalog.guides`), license, "Leantune is not affiliated with any

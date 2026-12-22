@@ -599,3 +599,31 @@ th.num { text-align: right; }
 .prose .easy-steps li { position: relative; margin: 0; padding: 16px 18px 16px 66px; min-height: 64px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, 0.02); counter-increment: s; }
 .easy-steps li::before { content: counter(s); position: absolute; left: 16px; top: 14px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 17px; color: var(--accent-2); background: var(--accent-soft); }
 .easy-steps li b { color: var(--text); }
+.easy-steps .copy { margin: 0 4px; vertical-align: middle; }
+.pic { display: block; width: 100%; height: auto; margin: 14px 0 4px; border-radius: 12px; }
+.app { margin: 14px 0; border: 1px solid var(--line-2); border-radius: 16px; background: rgba(255, 255, 255, 0.02); scroll-margin-top: 96px; }
+.app > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; font-size: 20px; color: var(--text); cursor: pointer; list-style: none; border-radius: 16px; }
+.app > summary::-webkit-details-marker { display: none; }
+.app > summary:hover { background: var(--glass-2); }
+.app > summary span { font-size: 15px; color: var(--accent-2); }
+.app[open] > summary span { visibility: hidden; }
+.app > .easy-steps, .app > .note { margin: 4px 14px 14px; }
+.app .easy-steps > li { padding-right: 16px; }
+.prose .key { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.prose .easy-steps .key li { position: static; min-height: 0; margin: 0; padding: 0; border: 0; background: none; counter-increment: none; }
+.key li::before { content: none !important; }
+.key li > b:first-child { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 6px; border-radius: 50%; background: var(--amber); color: #1a1306; font-size: 14px; }
+
+/* ---------- Which guide? (top of the three guide pages) ---------- */
+.which { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; margin-bottom: 28px; }
+.which a { position: relative; display: block; padding: 14px 16px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--glass); color: var(--text); text-decoration: none; }
+.which a:hover { border-color: var(--line-3); }
+.which .here { border-color: var(--accent); background: var(--accent-soft); }
+.which b { display: block; font-size: 16px; }
+.which span { display: block; margin-top: 3px; font-size: 14px; color: var(--text-2); }
+.which em { display: block; margin-top: 6px; font-style: normal; font-size: 13px; font-weight: 600; color: var(--accent-2); }
+@media (max-width: 700px) {
+  .which { grid-template-columns: 1fr; gap: 8px; }
+  .app .easy-steps > li { padding: 60px 12px 14px; }
+  .app .easy-steps > li::before { left: 12px; }
+}

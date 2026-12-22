@@ -267,24 +267,6 @@ sources = [
 ]
 
 [[tweak]]
-id = "input.controller_overclock"
-name = "Overclock a controller's USB polling rate"
-category = "input"
-description = "Uses the hidusbf filter driver to raise the polling rate of USB game controllers that default to 125-250 Hz."
-risk = "advanced"
-evidence = "plausible"
-requires_reboot = true
-notes = "Installs a third-party filter driver; not every controller handles higher rates. Test polling afterwards."
-manual_steps = '''
-1. Run FR33THY's 7 Hardware/4 Controller Overclock.ps1, or install hidusbf yourself.
-2. In hidusbf's setup tool, select the controller, tick 'Filter on device', pick a rate (e.g. 1000 Hz) and install the service.
-3. Replug the controller and confirm the new rate with a polling test.
-'''
-sources = [
-  { guide = "fr33thy", ref = "Ultimate: 7 Hardware/4 Controller Overclock.ps1" },
-]
-
-[[tweak]]
 id = "input.disable_device_power_saving"
 name = "Turn off device power saving in Device Manager"
 category = "input"

@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Optimization wizard.** Prefer to go step by step? It checks your PC first,
+  asks how far to go, offers your screen's full refresh rate and lets you pick
+  startup apps to turn off, then shows everything it will do before it starts.
+  At the end it lists what's left for you to do, using only what it actually
+  read from your PC.
+
+### Changes
+
+- **Leantune no longer overclocks.** The graphics card sliders, the overclock
+  in game profiles and the Experimental features switch are gone. The GPU page
+  still shows live temperature, clocks and load. If you had an overclock from
+  Leantune, your card goes back to its normal speed the first time you open
+  this version.
+- **No more overclocking advice.** CPU, memory, graphics card and controller
+  overclocking are off the manual steps list. The memory maker's own XMP/EXPO
+  profile stays, with a step to check that the maker and your board both
+  support it.
+
+### Fixes
+
+- **Leaving New PC setup while it's testing a new refresh rate switches the
+  screen back.** Before, it kept a rate you hadn't confirmed.
+
 ## 0.6.4 (2026-12-12)
 
 ### Fixes

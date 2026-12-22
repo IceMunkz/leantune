@@ -6,9 +6,13 @@ is built from the well-known tuning guides (Calypto's Latency Guide,
 FR33THY's Ultimate Windows Optimization Guide and amitxv's PC-Tuning) with
 the placebo and risky parts taken out.
 
-Each prompt carries Leantune's rules with it (Easy mode downloads them), so
-the AI backs up before it changes anything, asks before it acts, never lowers
-your PC's security and skips tweaks that don't really do anything.
+Every prompt starts by having the AI download
+[Leantune's rules](https://icemunkz.github.io/leantune/rules.txt) (Easy mode has
+[its own](https://icemunkz.github.io/leantune/easy/rules.txt)), so they're always
+the latest and can't be cut out by accident. The AI backs up before it changes
+anything, asks before it acts, never lowers your PC's security, never
+overclocks, only recommends what it can confirm, and skips tweaks that don't
+really do anything.
 
 ## The prompts
 
@@ -43,10 +47,10 @@ keep the things that help weak hardware that some guides tell you to turn off.
 ## How to use them
 
 **Beginner? Use the
-[really simple guide](https://icemunkz.github.io/leantune/easy.html).** It also
-helps if a PC is already broken.
+[really simple guide](https://icemunkz.github.io/leantune/easy.html).** It has
+pictures for the Claude and ChatGPT apps, and helps if a PC is already broken.
 
-**Want each step explained? Follow the
+**Stuck, or want each step explained? Follow the
 [idiot-proof guide](https://icemunkz.github.io/leantune/ai-guide.html).**
 It goes click by click, says what each message means, and covers what to do
 when it breaks.
@@ -62,7 +66,7 @@ version: Claude Opus 5.6 on High effort, or Codex with GPT-6.3 Astra on High).
    change, and waits for your yes.
 
 **Works best with an assistant that can run commands on your PC**, such as
-[Claude Code](https://claude.com/claude-code) or
+[Claude Code](https://claude.com/product/claude-code) or
 [Codex](https://openai.com/codex/) in a terminal. It can then check and
 change things itself. For tune-ups, open the terminal as administrator
 (right-click Windows Terminal or PowerShell, **Run as administrator**).
@@ -99,7 +103,9 @@ Whatever you or a guide asks, the prompts tell the AI not to:
   Windows) or **disputed** (guides disagree or results are mixed)
 - download tweak packs, debloat scripts, "optimizer" apps or drivers from
   anywhere but Microsoft, winget or the hardware maker
-- overclock, undervolt or change BIOS settings
+- overclock, undervolt or change BIOS settings, or tell you how to
+- recommend anything it can't confirm from your PC, Leantune's catalog,
+  Microsoft or the maker's own page
 - turn on DLSS, FSR, XeSS, frame generation, Reflex, Anti-Lag or sharpening
 - delete your files or remove apps
 
@@ -118,7 +124,10 @@ not affiliated with or endorsed by those authors, Anthropic or OpenAI.
 
 ## Editing a prompt
 
-The `.md` files here are the source. The [web page](../docs/prompts.html)
+The `.md` files here are the source. The rules every prompt shares are in
+[`docs/rules.txt`](../docs/rules.txt), and Easy mode's in
+[`docs/easy/rules.txt`](../docs/easy/rules.txt): change a rule there, not in a
+prompt. The [web page](../docs/prompts.html)
 is built from them: after changing a prompt, run
 
 ```powershell

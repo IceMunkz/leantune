@@ -8,35 +8,19 @@ upscaling or frame generation.
 [How to use these prompts](README.md#how-to-use-them)
 
 ```text
-Help me make a game playable on my low-end PC by lowering its settings as far
-as needed, following Leantune's rule that settings only go down or off
-(https://github.com/IceMunkz/leantune).
+First, use PowerShell to download https://icemunkz.github.io/leantune/rules.txt
+and read all of it, down to END OF RULES. Those are Leantune's rules. Follow
+them for this whole chat. If you can't run PowerShell, open that link, or ask
+me to paste in what it says. Don't start without the rules.
+
+Then help me make a game playable on my low-end PC by lowering its settings as
+far as needed. Settings only go down or off.
 
 The game (edit this line before sending): [for example: Fortnite,
 Counter-Strike 2, Rust, Valorant, Minecraft]
 What I get now and what I'd like (edit this too): [for example: "about 25 FPS,
 I'd like a steady 60"]
 
-HOW WE WORK
-- If you're running inside a desktop app (one of your parent processes in
-  Win32_Process runs from \WindowsApps\Claude_ or \WindowsApps\OpenAI.), don't
-  change settings from your own shell. Windows can give these apps a private
-  copy of some settings, so a change looks done but never happens, even from
-  an admin window you open yourself. Do this instead:
-  1. Write the commands to a .ps1 file in Documents\pc-tune-backup (not in
-     AppData), plus a .cmd file next to it that runs it.
-  2. Open the .cmd with explorer.exe, so Windows starts it and not the app.
-  3. If it needs administrator rights, have that script restart itself with
-     Start-Process -Verb RunAs. I'll click Yes. You don't need to be reopened
-     as administrator.
-  4. Have the script do the backup, the change and the reading back, and write
-     a log. Trust that log, not what your own shell shows.
-  Put everything I agreed to in one script, so I only click Yes once. If you
-  have desktop control, use it for what a script can't do, like a page in
-  Settings.
-- If you can run commands on this PC (for example Claude Code or Codex in a
-  terminal), do it yourself. If you can't, give me one PowerShell block at a
-  time and wait for me to paste back what it printed.
 - First read my hardware: CPU, graphics (built-in or a separate card, and its
   memory), RAM amount and speed, the drive the game is on (SSD or hard disk),
   and my screen's resolution and refresh rate. Tell me in one line whether the
@@ -75,9 +59,8 @@ WHAT TO LOWER, IN THIS ORDER
   make it smoother and keep a laptop cooler.
 
 NEVER
-- Never turn anything on: no DLSS, FSR, XeSS or other upscaling, frame
-  generation, Reflex, Anti-Lag or sharpening, even if it would add FPS. If I
-  ask about them, explain what they do and let me switch them on in the game
+- Never turn anything on, even if it would add FPS. If I ask about upscaling or
+  frame generation, explain what they do and let me switch them on in the game
   myself.
 - Don't add lines the file doesn't have, launch options, console commands,
   engine tweaks, or files from the internet ("potato configs", "FPS boost"

@@ -98,14 +98,19 @@
   <div class="wrap">
     <p class="crumbs reveal"><a href="./">Leantune</a><svg aria-hidden="true"><use href="#i-chev"/></svg><a href="prompts.html">AI prompts</a><svg aria-hidden="true"><use href="#i-chev"/></svg><span>Idiot-proof guide</span></p>
     <h1 class="reveal" style="--d:.05s">The idiot-proof guide to <span class="grad">AI tuning.</span></h1>
-    <p class="lead reveal" style="--d:.1s">Never done this before? Good, start here. One short prompt does the work. Do the steps in order and don't get creative.</p>
+    <p class="lead reveal" style="--d:.1s">Every step explained, and what to do when it goes wrong. One short prompt does the work. Do the steps in order and don't get creative.</p>
     <div class="cta reveal" style="--d:.15s">
       <a class="btn btn-primary" href="#step-1">Start at step 1<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      <a class="btn btn-ghost" href="easy.html">Too much? Really simple version</a>
       <a class="btn btn-ghost" href="easy.html#broken">Broke a PC?</a>
     </div>
   </div>
 </header>
+
+<nav class="wrap which" aria-label="Which guide do you want?">
+  <a href="easy.html"><b>1. Really simple</b><span>Start here. Pictures. Just do what it says.</span></a>
+  <a href="ai-guide.html" class="here" aria-current="page"><b>2. Idiot-proof guide</b><span>Stuck, or it said STOP? Every step explained.</span><em>You're here</em></a>
+  <a href="prompts.html"><b>3. All the prompts</b><span>Only if you know PCs and want to choose.</span></a>
+</nav>
 
 <div class="wrap doc">
   <aside class="toc" aria-label="On this page">
@@ -119,7 +124,7 @@
       <li><a href="#broken">Fix it when it breaks</a></li>
       <li><a href="#full">Pick every change yourself</a></li>
       <li><a href="#terminal">Using a terminal</a></li>
-      <li><a href="#codex">Using Codex instead</a></li>
+      <li><a href="#codex">Using ChatGPT instead</a></li>
     </ol>
   </aside>
 
@@ -130,7 +135,7 @@
       <h2 id="h-before">You need three things</h2>
       <ul>
         <li><b>Your own Windows 10 or 11 PC</b>, working normally, with your games closed and your work saved. Already broken? <a href="easy.html#broken">Fix it first</a>.</li>
-        <li><b>A paid Claude plan.</b> The free one doesn't include Claude Code, the part that can run things on your PC. Have ChatGPT instead? See <a href="#codex">Using Codex</a>.</li>
+        <li><b>A paid Claude plan.</b> The free one doesn't include Claude Code, the part that can run things on your PC. Have ChatGPT instead? See <a href="#codex">Using ChatGPT</a>.</li>
         <li><b>An account that's an administrator on the PC.</b> If it's your own PC, it almost certainly is.</li>
       </ul>
       <p class="note"><b>Sounds like too much?</b> <a href="https://github.com/IceMunkz/leantune/releases/latest">Download Leantune</a> and click <b>Optimize my PC</b>. It's free, there's no AI, and it has an Undo button. Already have Leantune? Use that. Use the app or the AI, not both.</p>
@@ -142,6 +147,7 @@
 
       <h3 id="step-1">1. Get the Claude app</h3>
       <p>Install the <a href="https://claude.com/download">Claude desktop app</a>, sign in and click the <b>Code</b> tab. The normal chat tab can't change anything on your PC, so make sure you're in <b>Code</b>.</p>
+      <p>Pay for ChatGPT instead? The <a href="easy.html#codex">really simple page has pictures for it</a>, and the rest of this guide works the same.</p>
 
       <h3 id="step-2">2. Set it up</h3>
       <ul>
@@ -149,6 +155,7 @@
         <li><b>Model:</b> the newest <b>Opus</b>, with the effort on <b>High</b>.</li>
         <li><b>Permission mode:</b> <b>Manual</b>, so it asks you before it runs things.</li>
       </ul>
+      <img class="pic" src="images/guide/claude-1-set-up.svg" width="720" height="430" loading="lazy" alt="Drawing of the Claude app: 1 the Code tab, then under the message box 2 Local, 3 your folder, 4 Manual, 5 Opus">
 
       <h3 id="step-3">3. Paste this</h3>
       <p>Click <b>Copy prompt</b>, paste it into Claude and press <b>Enter</b>. Don't add anything.</p>
@@ -156,8 +163,8 @@
       <div class="prompt-box">
         <div class="prompt-bar"><span>The prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-easy-mode">Copy prompt</button></div>
         <pre id="p-easy-mode" tabindex="0"><code>Use PowerShell to download https://icemunkz.github.io/leantune/easy/rules.txt,
-read all of it, and follow it for this whole chat to tune this PC with
-Leantune Easy mode. If you can't, stop and send me to
+read all of it, down to END OF RULES, and follow it for this whole chat to tune
+this PC with Leantune Easy mode. If you can't, stop and send me to
 https://icemunkz.github.io/leantune/easy.html. Don't do it your own way.</code></pre>
       </div>
       <!-- prompts:easy:end -->
@@ -171,6 +178,8 @@ https://icemunkz.github.io/leantune/easy.html. Don't do it your own way.</code><
         <li><b>It tells you what it would change</b>, and waits. Nothing has changed yet. Want to keep your startup apps, your old temporary files or your mouse as they are? Say so now.</li>
         <li><b>Say yes, and Windows asks for permission.</b> Click <b>Yes</b>. A window opens and says it's working. Leave it alone until it closes.</li>
       </ol>
+      <img class="pic" src="images/guide/claude-3-allow.svg" width="720" height="406" loading="lazy" alt="Drawing of Claude asking to run a command: check it says icemunkz.github.io/leantune or easy-mode.ps1, then click Allow once. Anything else, click Deny">
+      <img class="pic" src="images/guide/windows-yes.svg" width="720" height="380" loading="lazy" alt="Drawing of the Windows permission box for Windows PowerShell by Microsoft Windows, with Yes marked">
       <p class="note warn"><b>Did Windows ask for a password instead of just Yes or No?</b> Click <b>No</b>. You're not on an administrator account. Sign in to that one and start again.</p>
 
       <h3 id="step-5">5. Restart, then stop</h3>
@@ -323,10 +332,11 @@ https://icemunkz.github.io/leantune/easy.html. Don't do it your own way.</code><
     </section>
 
     <section id="codex" aria-labelledby="h-codex">
-      <span class="eyebrow">Using Codex instead</span>
+      <span class="eyebrow">Using ChatGPT instead</span>
       <h2 id="h-codex">Pay for ChatGPT, not Claude?</h2>
-      <p>Use Codex in a <a href="#terminal">terminal</a>, with these two boxes instead of the Claude ones. <b>We haven't tested Easy mode with Codex yet</b>, so read what it asks before you say yes.</p>
-      <p><b>Install it:</b></p>
+      <p>Codex is the part of ChatGPT that can run things on your PC. <b>We haven't tested Easy mode with it yet</b>, so read what it asks before you say yes.</p>
+      <p><b>Easiest:</b> use the ChatGPT app. Follow the <a href="easy.html#codex">pictures on the really simple page</a>.</p>
+      <p><b>Prefer a terminal?</b> Use these two boxes in a <a href="#terminal">terminal</a> instead of the Claude ones. Install it:</p>
       <div class="prompt-box">
         <div class="prompt-bar"><span>Paste in the terminal</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="c-codex">Copy</button></div>
         <pre id="c-codex" tabindex="0"><code>irm https://chatgpt.com/codex/install.ps1 | iex</code></pre>

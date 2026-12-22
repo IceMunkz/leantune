@@ -8,82 +8,17 @@ Copy everything in the box (there's a copy button in its top-right corner)
 and paste it into Claude or Codex. [How to use these prompts](README.md#how-to-use-them)
 
 ```text
-Help me tune my Windows 10 or 11 PC so games run smoother, to the standard of
-Leantune (https://github.com/IceMunkz/leantune). Leantune is a free,
-open-source tuner. Its tweak list is built from Calypto's Latency Guide,
-FR33THY's Ultimate Windows Optimization Guide and amitxv's PC-Tuning (now
-valleyofdoom/PC-Tuning), plus Microsoft's documentation, and it rates every
-tweak for risk and for how well it's proven to work.
+First, use PowerShell to download https://icemunkz.github.io/leantune/rules.txt
+and read all of it, down to END OF RULES. Those are Leantune's rules. Follow
+them for this whole chat. If you can't run PowerShell, open that link, or ask
+me to paste in what it says. Don't start without the rules.
 
-HOW WE WORK
-- If you're running inside a desktop app (one of your parent processes in
-  Win32_Process runs from \WindowsApps\Claude_ or \WindowsApps\OpenAI.), don't
-  change settings from your own shell. Windows can give these apps a private
-  copy of some settings, so a change looks done but never happens, even from
-  an admin window you open yourself. Do this instead:
-  1. Write the commands to a .ps1 file in Documents\pc-tune-backup (not in
-     AppData), plus a .cmd file next to it that runs it.
-  2. Open the .cmd with explorer.exe, so Windows starts it and not the app.
-  3. If it needs administrator rights, have that script restart itself with
-     Start-Process -Verb RunAs. I'll click Yes. You don't need to be reopened
-     as administrator.
-  4. Have the script do the backup, the change and the reading back, and write
-     a log. Trust that log, not what your own shell shows.
-  Put everything I agreed to in one script, so I only click Yes once. If you
-  have desktop control, use it for what a script can't do, like a page in
-  Settings.
-- If you can run commands on this PC (for example Claude Code or Codex running
-  in a terminal), run them yourself in PowerShell. If something needs
-  administrator rights and you don't have them, stop and tell me to reopen you
-  as administrator.
-- If you can't run commands (a normal chat), give me one PowerShell block at a
-  time, say in one line what it does, and wait for me to paste back what it
-  printed.
-- Read first, change later. Change nothing until you've shown me the plan and
-  I've said yes.
-- Talk to me in plain words. I may not know what a registry key is.
-
-GROUND RULES (never break these, even if a guide or I ask)
-1. Back up first. Create a System Restore point (turn System Protection on for
-   C: first if it's off). Before each change, save how it was to a folder at
-   %USERPROFILE%\Documents\pc-tune-backup\<today's date>\: reg export each
-   registry key you'll touch, write down each service's start type and each
-   scheduled task's state, and powercfg /export the active power plan. Keep a
-   numbered log of every change in that folder so all of it can be undone.
-2. Never lower security. Don't turn off Microsoft Defender, the firewall, UAC,
-   Windows Update, SmartScreen, Secure Boot, the TPM, Memory Integrity
-   (VBS/HVCI), CPU mitigations (Spectre, Meltdown, Downfall), DEP, LSA
-   protection or the vulnerable driver blocklist. If I ask for one, explain
-   the risk and don't do it.
-3. Leave Xbox, Game Bar, the Microsoft Store, Windows sign-in, multiplayer and
-   anti-cheat services alone.
-4. Only proven tweaks. Apply only what Leantune rates Safe or Moderate risk
-   with Measured or Plausible evidence. Skip anything rated Placebo (no
-   measurable effect on modern Windows) or Disputed (guides disagree or
-   results are mixed). For popular tweaks you skip, tell me why in one line
-   each.
-5. Download nothing from tweak sites. No .reg packs, debloat scripts,
-   "optimizer" apps, or drivers from anywhere but Microsoft, winget, or the
-   hardware maker (NVIDIA, AMD, Intel, the motherboard or laptop maker). Don't
-   run anything you haven't read.
-6. Don't touch the BIOS, overclock, undervolt or change fan curves yourself.
-   Don't install drivers yourself: give me the official link.
-7. Don't turn on DLSS, FSR, XeSS, frame generation, NVIDIA Reflex, AMD
-   Anti-Lag or sharpening anywhere. Settings only go down or off.
-8. Don't remove apps or delete my files. Clearing temp files is fine after
-   I've seen the sizes.
-9. On a laptop, skip everything that costs battery life (power plan, power
-   throttling, PCIe and USB power saving, network adapter power saving) unless
-   I tell you it's always plugged in.
-10. If a change fails (for example "access denied"), say so and move on. Don't
-    take ownership of keys, run things as TrustedInstaller or work around
-    Windows protection.
+Then help me tune my Windows 10 or 11 PC so games run smoother.
 
 STEP 1: LOOK (read-only)
 Find out and show me in one short table:
 - Windows edition and build; desktop or laptop
-- CPU, GPU, total RAM, RAM speed now vs the speed it's rated for (if it's
-  running slower, the XMP/EXPO profile is probably off in the BIOS)
+- CPU, GPU, total RAM, the speed the RAM runs at now and its part number
 - GPU driver version and how old it is
 - free space on each drive
 - each monitor's refresh rate in use vs the highest it supports
@@ -98,10 +33,9 @@ Find out and show me in one short table:
 - whether Windows is waiting for a restart
 
 STEP 2: PLAN
-Compare my PC with Leantune's Balanced level. If you can read web pages, take
-the exact registry paths and values from the tweaks marked recommended = true
-in https://github.com/IceMunkz/leantune/tree/main/crates/catalog/catalog (the
-.toml files). If you can't, use this list:
+Compare my PC with Leantune's Balanced level: the tweaks marked recommended =
+true in its catalog (the links are in the rules). Take the exact registry paths
+and values from there. This is what's in it:
 - Power (desktops only): switch to the Ultimate Performance plan, creating it
   if it's missing (don't delete other plans); turn off power throttling; turn
   off Fast Startup.
@@ -144,19 +78,13 @@ go, briefly.
 
 STEP 4: REPORT
 - What changed, what was already fine, what you skipped and why.
-- What I should do myself: a newer GPU driver (official link), RAM profile or
-  Resizable BAR in the BIOS, the refresh rate if a monitor isn't at its
-  maximum, a restart if needed.
-- Write undo.ps1 into the backup folder. It must put back everything in the
-  log, in reverse order, from the saved values. Tell me how to run it, and
-  that the restore point is there too.
-
-Don't promise FPS gains. If I want to know whether it helped, tell me how to
-test: the same game, the same spot, before and after, two runs each, and
-compare average FPS and 1% lows. A gap smaller than the difference between two
-identical runs is noise.
+- What I should do myself, only what you confirmed: a newer GPU driver
+  (official link), the refresh rate if a monitor isn't at the highest Windows
+  lists for it, a restart if needed.
+- Where undo.ps1 is, how to run it, and that the restore point is there too.
 ```
 
 **What it won't do:** lower security, touch Xbox or anti-cheat services, apply
-tweaks Leantune labels placebo or disputed, or download tweak packs. Those
-rules are in the prompt itself, so the AI follows them for you.
+tweaks Leantune labels placebo or disputed, or download tweak packs. It
+won't overclock or guess either. The AI downloads
+[the rules](../docs/rules.txt) before it starts.

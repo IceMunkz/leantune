@@ -6,7 +6,7 @@
 id = "bios.prepare_and_back_up"
 name = "Update the BIOS and back up your settings"
 category = "bios"
-description = "Updates to a good BIOS version, starts from defaults, and saves your settings to a profile or file so a CMOS clear or a bad overclock doesn't lose them."
+description = "Updates to a good BIOS version, starts from defaults, and saves your settings to a profile or file so a CMOS clear doesn't lose them."
 risk = "moderate"
 evidence = "measured"
 notes = "Flashing a BIOS can brick the board if interrupted; know your recovery method (USB BIOS Flashback or a CH341A programmer) first. Read the changelog and user reports before updating. amitxv found saved profiles don't always restore every setting; comparing NVRAM dumps (SCEWIN) before and after catches that."
@@ -14,7 +14,7 @@ manual_steps = '''
 1. Find your recovery method (USB BIOS Flashback button, dual BIOS, or SPI programmer).
 2. Check the vendor's BIOS changelog and user reports; update if a newer version fixes things you care about (e.g. memory stability).
 3. Load optimized defaults, then reapply your settings deliberately, noting each change.
-4. Save a BIOS profile (and export it to USB) after each working change, especially while overclocking.
+4. Save a BIOS profile (and export it to USB) after each working change.
 5. Optionally dump NVRAM with SCEWIN before and after restoring a profile, and compare the two.
 '''
 sources = [
@@ -64,55 +64,17 @@ category = "bios"
 description = "Runs the memory at its rated speed and timings instead of the slow JEDEC default (e.g. DDR4-2133 or DDR5-4800)."
 risk = "moderate"
 evidence = "measured"
-notes = "XMP/EXPO is still an overclock and isn't guaranteed stable; stress-test RAM afterwards (cpu.stress_test_stability). Check the speed in CPU-Z."
+notes = "XMP/EXPO is the memory maker's own profile, but it still counts as an overclock and isn't guaranteed stable. Only use it if the memory maker's page for your exact part number and the board maker's support page both list that speed. Turn it off again if the PC crashes."
 manual_steps = '''
-1. In the BIOS, enable XMP (Intel), EXPO or DOCP (AMD) and choose the profile.
-2. Boot, confirm the speed in CPU-Z (Memory tab), and stress-test the RAM.
+1. Find the memory's part number (Task Manager > Performance > Memory shows the speed it runs at now; the part number is on the stick or in CPU-Z's SPD tab).
+2. Look it up on the memory maker's page, and check your board or laptop maker's support page lists that speed. If either doesn't, stop here.
+3. In the BIOS, enable XMP (Intel), EXPO or DOCP (AMD) and choose the maker's profile. Don't change any other value.
+4. Boot, confirm the speed in Task Manager, and stress-test the RAM (cpu.stress_test_stability).
 '''
 sources = [
   { guide = "fr33thy", ref = "Ultimate: 1 Check/1 Bios Check.ps1 (enable ram profile); 1 Check/3 Ram Check.ps1" },
   { guide = "calypto", ref = "RAM (XMP/DOCP/EOCP)" },
   { guide = "amitxv", ref = "README 9.7 RAM/CPU" },
-]
-
-[[tweak]]
-id = "bios.manual_ram_tuning"
-name = "Tune RAM frequency and timings manually"
-category = "bios"
-description = "Tunes memory frequency, primary timings and the subtimings XMP leaves loose, which can lower memory latency a lot."
-risk = "advanced"
-evidence = "measured"
-notes = "Time-consuming and risky: unstable RAM corrupts data and the Windows install, sometimes without crashing. Use a spare Windows install for testing. Calypto also covers command rate 1T, rank choice, DDR5 gear modes and RAM cooling."
-manual_steps = '''
-1. Read a tuning guide first (integralfx's DDR4 OC guide, Eden's DDR4 guide, or a DDR5 equivalent).
-2. Keep a known-good BIOS profile saved.
-3. Change one thing at a time; run memory stress tests (TM5 anta777 extreme, Karhu, HCI) after each change.
-4. If your platform allows, try command rate 1 (1T).
-5. Cool the DIMMs (a fan over them) and re-test after any CPU setting change.
-'''
-sources = [
-  { guide = "amitxv", ref = "README 9.7 RAM/CPU" },
-  { guide = "calypto", ref = "RAM" },
-]
-
-[[tweak]]
-id = "bios.cpu_overclock_or_pbo"
-name = "Enable PBO or set a static all-core overclock"
-category = "bios"
-description = "On AMD, turns on Precision Boost Overdrive for more boost headroom. Or, on either platform, sets a fixed all-core frequency and voltage so clocks don't keep changing."
-risk = "advanced"
-evidence = "disputed"
-notes = "PBO raises power and heat; static overclocks need careful voltage and stability testing and can shorten CPU life if over-volted. Calypto warns against running recent Intel 13th/14th gen CPUs at stock voltages. A static clock means disabling boost features, which can lower single-core peaks."
-manual_steps = '''
-1. AMD: enable Precision Boost Overdrive (optionally with Curve Optimizer), or set a static all-core multiplier and voltage.
-2. Intel: set a fixed all-core ratio and voltage, or tune power limits and undervolt.
-3. Raise power limits only as needed and watch temperatures.
-4. Stress-test thoroughly (cpu.stress_test_stability) and re-test RAM afterwards.
-'''
-sources = [
-  { guide = "fr33thy", ref = "Ultimate: 1 Check/1 Bios Check.ps1 (enable precision boost overdrive)" },
-  { guide = "amitxv", ref = "README 9.7 RAM/CPU (static frequencies, Precision Boost Overdrive)" },
-  { guide = "calypto", ref = "Lower Latency Hardware (lock CPU frequency across all cores)" },
 ]
 
 [[tweak]]
@@ -156,12 +118,11 @@ category = "bios"
 description = "Turns off CPU sleep states and power-saving frequency steps in firmware (C-states, Cool'n'Quiet / SpeedStep, Speed Shift) so the CPU never has to wake from a deep idle state."
 risk = "advanced"
 evidence = "disputed"
-notes = "Much higher idle power and heat. Boost (Turbo Boost, Precision Boost/PBO) relies on idle states and P-states, so without a manual all-core overclock you can lose performance; amitxv warns to check the CPU can still boost. FR33THY only suggests this for unlocked Intel K CPUs."
+notes = "Much higher idle power and heat. Boost (Turbo Boost, Precision Boost/PBO) relies on idle states and P-states, so you can lose performance; amitxv warns to check the CPU can still boost. FR33THY only suggests this for unlocked Intel K CPUs."
 manual_steps = '''
-1. Only do this with a static all-core overclock or after confirming boost still works.
-2. In the BIOS, disable Global C-state Control (AMD) or C-States / Package C-State (Intel).
-3. Optionally disable Cool'n'Quiet (AMD) or SpeedStep/Speed Shift (Intel).
-4. Check clocks and temperatures under load and at idle in HWiNFO.
+1. In the BIOS, disable Global C-state Control (AMD) or C-States / Package C-State (Intel).
+2. Optionally disable Cool'n'Quiet (AMD) or SpeedStep/Speed Shift (Intel).
+3. Check in HWiNFO that the CPU still boosts, and its temperature at idle. If it doesn't boost, turn C-states back on.
 '''
 sources = [
   { guide = "calypto", ref = "Disable power saving features" },
