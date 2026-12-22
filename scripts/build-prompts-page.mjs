@@ -45,6 +45,7 @@ function inline(md) {
     if (m && known.has(m[1])) href = `#${m[1]}`;
     else if (m && m[1] === "which-ai") href = "#which-ai";
     else if (/^README\.md/.test(href)) href = "#how";
+    else if (href.startsWith("../docs/")) href = href.slice("../docs/".length);
     return `<a href="${href}">${text}</a>`;
   });
   return s;
