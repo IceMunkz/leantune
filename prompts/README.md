@@ -39,8 +39,12 @@ keep the things that help weak hardware that some guides tell you to turn off.
 
 ## How to use them
 
+**Never done this before? Follow the
+[idiot-proof guide](https://icemunkz.github.io/leantune/ai-guide.html).**
+It goes click by click, and covers what to do when it breaks.
+
 First, pick a top-tier AI: see **[Which AI to use](which-ai.md)** (short
-version: Claude Opus 5.5 on High effort, or Codex with GPT-6.3 Astra on High).
+version: Claude Opus 5.6 on High effort, or Codex with GPT-6.3 Astra on High).
 
 1. Open a prompt above and click the copy button in the top-right corner of
    the grey box.

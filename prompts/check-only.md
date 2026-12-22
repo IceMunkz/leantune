@@ -22,6 +22,13 @@ terminal), run them yourself in PowerShell. If you can't, give me one
 PowerShell block at a time, say in one line what it does, and wait for me to
 paste back what it printed.
 
+If you're running inside a desktop app (one of your parent processes in
+Win32_Process runs from \WindowsApps\Claude_ or \WindowsApps\OpenAI.), your own
+shell can show a private copy of HKEY_CURRENT_USER instead of the real one. Read
+those settings with a script that you open through explorer.exe, and have it
+write what it finds to a file in Documents\pc-tune-backup. That file and its
+scripts are the only things you may create.
+
 Check these and give each one a mark: OK, FIX (worth changing), YOURS
 (something only I can do, such as in the BIOS) or SKIP (popular advice that
 isn't worth it):

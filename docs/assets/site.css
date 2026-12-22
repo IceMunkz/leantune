@@ -584,3 +584,8 @@ th.num { text-align: right; }
 .prompt-bar .copy { letter-spacing: normal; text-transform: none; }
 .prompt-box pre { margin: 0; border: 0; border-radius: 0; max-height: 360px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .prompt-card p.muted { font-size: 15px; }
+
+/* ---------- AI tuning guide ---------- */
+.t-hero .cta { justify-content: flex-start; margin-top: 26px; }
+.guide h3, .guide > section { scroll-margin-top: 96px; }
+.guide p code, .guide li code, .guide td code { white-space: normal; overflow-wrap: anywhere; }
