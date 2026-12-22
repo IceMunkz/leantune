@@ -1,5 +1,5 @@
 // Fills the prompt cards in docs/prompts.html, and the Easy mode prompt in
-// docs/easy.html, from the files in prompts/.
+// docs/easy.html and docs/ai-guide.html, from the files in prompts/.
 // The .md files are the source of truth; run this after editing one:
 //   node scripts/build-prompts-page.mjs          (rewrite the page)
 //   node scripts/build-prompts-page.mjs --check  (exit 1 if the page is stale)
@@ -94,20 +94,18 @@ function card({ id, title, prompt, before, after }, kind) {
   ].join("\n");
 }
 
-// The simple page shows only the Easy mode prompt box, without the card around it.
-const easyPath = join(root, "docs", "easy.html");
-const easyPage = readFileSync(easyPath, "utf8");
-const easyOut = fill(
-  easyPage,
-  "docs/easy.html",
-  "easy",
-  [
-    `      <div class="prompt-box">`,
-    `        <div class="prompt-bar"><span>The prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-easy-mode">Copy prompt</button></div>`,
-    `        <pre id="p-easy-mode" tabindex="0"><code>${esc(parse("easy-mode").prompt)}</code></pre>`,
-    `      </div>`,
-  ].join("\n"),
-);
+// The two guides show only the Easy mode prompt box, without the card around it.
+const easyBox = [
+  `      <div class="prompt-box">`,
+  `        <div class="prompt-bar"><span>The prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-easy-mode">Copy prompt</button></div>`,
+  `        <pre id="p-easy-mode" tabindex="0"><code>${esc(parse("easy-mode").prompt)}</code></pre>`,
+  `      </div>`,
+].join("\n");
+const guides = ["docs/easy.html", "docs/ai-guide.html"].map((name) => {
+  const path = join(root, name);
+  const before = readFileSync(path, "utf8");
+  return { name, path, before, after: fill(before, name, "easy", easyBox) };
+});
 
 let page = readFileSync(pagePath, "utf8");
 let out = page;
@@ -116,15 +114,15 @@ for (const [group, list] of Object.entries(groups)) {
   out = fill(out, "docs/prompts.html", group, cards);
 }
 
+const pages = [{ name: "docs/prompts.html", path: pagePath, before: page, after: out }, ...guides];
 if (process.argv.includes("--check")) {
-  const stale = [out !== page && "docs/prompts.html", easyOut !== easyPage && "docs/easy.html"].filter(Boolean);
+  const stale = pages.filter((p) => p.before !== p.after).map((p) => p.name);
   if (stale.length) {
-    console.error(`${stale.join(" and ")} out of date: run node scripts/build-prompts-page.mjs`);
+    console.error(`out of date: ${stale.join(", ")}. Run node scripts/build-prompts-page.mjs`);
     process.exit(1);
   }
-  console.log("docs/prompts.html and docs/easy.html are up to date");
+  console.log(`up to date: ${pages.map((p) => p.name).join(", ")}`);
 } else {
-  writeFileSync(pagePath, out);
-  writeFileSync(easyPath, easyOut);
-  console.log("wrote docs/prompts.html and docs/easy.html");
+  for (const p of pages) writeFileSync(p.path, p.after);
+  console.log(`wrote ${pages.map((p) => p.name).join(", ")}`);
 }

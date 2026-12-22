@@ -98,7 +98,7 @@
   <div class="wrap">
     <p class="crumbs reveal"><a href="./">Leantune</a><svg aria-hidden="true"><use href="#i-chev"/></svg><a href="prompts.html">AI prompts</a><svg aria-hidden="true"><use href="#i-chev"/></svg><span>Idiot-proof guide</span></p>
     <h1 class="reveal" style="--d:.05s">The idiot-proof guide to <span class="grad">AI tuning.</span></h1>
-    <p class="lead reveal" style="--d:.1s">Never opened a terminal? Good, start here. Do the steps in order, copy what's in the boxes, and don't get creative. It takes about 30 minutes.</p>
+    <p class="lead reveal" style="--d:.1s">Never done this before? Good, start here. One short prompt does the work. Do the steps in order and don't get creative.</p>
     <div class="cta reveal" style="--d:.15s">
       <a class="btn btn-primary" href="#step-1">Start at step 1<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <a class="btn btn-ghost" href="easy.html">Too much? Really simple version</a>
@@ -112,11 +112,13 @@
     <p>On this page</p>
     <ol>
       <li><a href="#before">Before you start</a></li>
-      <li><a href="#steps">The 7 steps</a></li>
+      <li><a href="#steps">The 5 steps</a></li>
+      <li><a href="#stop">It said STOP</a></li>
       <li><a href="#mistakes">How people mess it up</a></li>
       <li><a href="#say">What to say</a></li>
       <li><a href="#broken">Fix it when it breaks</a></li>
-      <li><a href="#desktop">Using the desktop app</a></li>
+      <li><a href="#full">Pick every change yourself</a></li>
+      <li><a href="#terminal">Using a terminal</a></li>
       <li><a href="#codex">Using Codex instead</a></li>
     </ol>
   </aside>
@@ -125,96 +127,103 @@
 
     <section id="before" aria-labelledby="h-before">
       <span class="eyebrow">Before you start</span>
-      <h2 id="h-before">You need four things</h2>
+      <h2 id="h-before">You need three things</h2>
       <ul>
-        <li><b>A Windows 10 or 11 PC</b>, with your games closed and your work saved.</li>
-        <li><b>A paid Claude plan.</b> The free one doesn't include Claude Code, the tool this guide uses. Have ChatGPT instead? See <a href="#codex">Using Codex</a>.</li>
+        <li><b>Your own Windows 10 or 11 PC</b>, working normally, with your games closed and your work saved. Already broken? <a href="easy.html#broken">Fix it first</a>.</li>
+        <li><b>A paid Claude plan.</b> The free one doesn't include Claude Code, the part that can run things on your PC. Have ChatGPT instead? See <a href="#codex">Using Codex</a>.</li>
         <li><b>An account that's an administrator on the PC.</b> If it's your own PC, it almost certainly is.</li>
-        <li><b>About 30 minutes</b>, and a restart at the end.</li>
       </ul>
-      <p class="note"><b>Sounds like too much?</b> <a href="https://github.com/IceMunkz/leantune/releases/latest">Download Leantune</a> and click <b>Optimize my PC</b>. It's free, there's no AI and no terminal, and it has an Undo button.</p>
+      <p class="note"><b>Sounds like too much?</b> <a href="https://github.com/IceMunkz/leantune/releases/latest">Download Leantune</a> and click <b>Optimize my PC</b>. It's free, there's no AI, and it has an Undo button. Already have Leantune? Use that. Use the app or the AI, not both.</p>
     </section>
 
     <section id="steps" aria-labelledby="h-steps">
-      <span class="eyebrow">The 7 steps</span>
+      <span class="eyebrow">The 5 steps</span>
       <h2 id="h-steps">Do these in order</h2>
-      <p>Rather use the Claude desktop app than a terminal? <a href="#desktop">Start here instead</a>, then come back for step 4.</p>
 
-      <h3 id="step-1">1. Open a terminal as administrator</h3>
-      <p>Right-click the <b>Start button</b>. Click <b>Terminal (Admin)</b>. On Windows 10 it may say <b>Windows PowerShell (Admin)</b>. Click <b>Yes</b> when Windows asks.</p>
-      <p><b>Check:</b> the window or tab title says <b>Administrator</b>, and the line you type on starts with <code>PS</code>. If not, close it and try again.</p>
-      <p class="note warn"><b>Did Windows ask for a password instead of just Yes or No?</b> Then you're not on an administrator account, and some tweaks would go to the other account instead of yours. Sign in to the administrator account first, or stop here.</p>
+      <h3 id="step-1">1. Get the Claude app</h3>
+      <p>Install the <a href="https://claude.com/download">Claude desktop app</a>, sign in and click the <b>Code</b> tab. The normal chat tab can't change anything on your PC, so make sure you're in <b>Code</b>.</p>
 
-      <h3 id="step-2">2. Install Claude Code</h3>
-      <p>Copy this, click in the terminal, press <b>Ctrl+V</b>, then <b>Enter</b>. Wait until it says it's done.</p>
-      <div class="prompt-box">
-        <div class="prompt-bar"><span>Paste in the terminal</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="c-install">Copy</button></div>
-        <pre id="c-install" tabindex="0"><code>irm https://claude.ai/install.ps1 | iex</code></pre>
-      </div>
-      <p><b>Already have it?</b> Type <code>claude update</code> and press <b>Enter</b>. Old versions quietly use an older, weaker model.</p>
-      <p>Now <b>close the terminal and do step 1 again</b>. The new window is what makes the next step work.</p>
-
-      <h3 id="step-3">3. Start it the right way</h3>
-      <p>Paste this and press <b>Enter</b>:</p>
-      <div class="prompt-box">
-        <div class="prompt-bar"><span>Paste in the terminal</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="c-start">Copy</button></div>
-        <pre id="c-start" tabindex="0"><code>mkdir ~\pc-tune -Force | Out-Null; cd ~\pc-tune; claude --model opus --effort high --permission-mode default</code></pre>
-      </div>
-      <p>That gives it an empty folder to work in, picks the strongest settings and makes it <b>ask you before it runs a command that changes something</b>. Don't type just <code>claude</code>: newer versions can then run commands without asking.</p>
-      <p>The first time, your browser opens so you can sign in. If it asks whether you trust this folder, say <b>yes</b>: it's the empty one you just made.</p>
-
-      <h3 id="step-4">4. Check your PC first</h3>
-      <p>Open <a href="prompts.html#check-only">Check my PC</a>, click <b>Copy prompt</b>, paste it into Claude and press <b>Enter</b>. It only looks. It changes nothing.</p>
-      <p>If the paste shrinks to something like <code>[Pasted text]</code>, that's normal. It got all of it. If Windows warns you about pasting several lines, click <b>Paste anyway</b>.</p>
-      <p><b>Read the "do this yourself" part at the end.</b> A 144 Hz screen running at 60 Hz, or RAM running below its rated speed, matters more than every tweak put together.</p>
-
-      <h3 id="step-5">5. Tune it</h3>
-      <p>Copy <a href="prompts.html#tune-up">Tune up my PC</a> and paste it in the same way. Got 8 GB of RAM or less, or an old laptop? Use <a href="prompts.html#low-end-tune-up">Tune up a low-end PC</a> instead. <b>One or the other, not both.</b></p>
-      <p>It shows you a table of changes and waits. <b>Read it.</b> Then answer in normal words:</p>
+      <h3 id="step-2">2. Set it up</h3>
       <ul>
-        <li><code>all</code> if you're happy with everything</li>
-        <li><code>skip 4 and 7</code> if you're not</li>
-        <li><code>explain number 4 like I'm five</code> if you don't know</li>
+        <li><b>Folder:</b> make a new empty folder called <b>pc-tune</b> in Documents. In the app, choose <b>Local</b> and open that folder. If it asks whether you trust it, say yes: it's empty.</li>
+        <li><b>Model:</b> the newest <b>Opus</b>, with the effort on <b>High</b>.</li>
+        <li><b>Permission mode:</b> <b>Manual</b>, so it asks you before it runs things.</li>
       </ul>
-      <p>While it works, it asks before it runs things. If one makes no sense to you, say no and ask what it does.</p>
 
-      <h3 id="step-6">6. Check the backup is real</h3>
-      <p>Press <b>Windows key + R</b>, paste this and press <b>Enter</b>:</p>
+      <h3 id="step-3">3. Paste this</h3>
+      <p>Click <b>Copy prompt</b>, paste it into Claude and press <b>Enter</b>. Don't add anything.</p>
+      <!-- prompts:easy:start -->
       <div class="prompt-box">
-        <div class="prompt-bar"><span>Paste in the Run box</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="c-backup">Copy</button></div>
-        <pre id="c-backup" tabindex="0"><code>%USERPROFILE%\Documents\pc-tune-backup</code></pre>
+        <div class="prompt-bar"><span>The prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-easy-mode">Copy prompt</button></div>
+        <pre id="p-easy-mode" tabindex="0"><code>Use PowerShell to download https://icemunkz.github.io/leantune/easy/rules.txt,
+read all of it, and follow it for this whole chat to tune this PC with
+Leantune Easy mode. If you can't, stop and send me to
+https://icemunkz.github.io/leantune/easy.html. Don't do it your own way.</code></pre>
       </div>
-      <p>You should see a folder with today's date and files inside, including <b>undo.ps1</b>. Nothing there? Tell Claude: <code>I can't find the backup. Show me where it is.</code> Keep this folder. It's how you undo everything.</p>
+      <!-- prompts:easy:end -->
+      <p>It's short because Claude downloads <a href="easy/rules.txt">the rules</a> from this site. All the changes are made by <a href="easy/easy-mode.ps1">one script</a> that can only do what's on its list.</p>
 
-      <h3 id="step-7">7. Restart, play, stop</h3>
-      <p>Restart the PC. Some changes do nothing until you do. Then play something you know well.</p>
+      <h3 id="step-4">4. Say yes to the right things</h3>
+      <p>This is what happens, in order:</p>
+      <ol class="list">
+        <li><b>Claude asks to run a command.</b> It does this a few times. Allow it if it downloads from <code>icemunkz.github.io/leantune</code> or runs <code>easy-mode.ps1</code>. Anything else? Say no, and ask what it's for.</li>
+        <li><b>It asks if this is your own PC and if it's working.</b> Tell the truth. It's checking so it doesn't make things worse.</li>
+        <li><b>It tells you what it would change</b>, and waits. Nothing has changed yet. Want to keep your startup apps, your old temporary files or your mouse as they are? Say so now.</li>
+        <li><b>Say yes, and Windows asks for permission.</b> Click <b>Yes</b>. A window opens and says it's working. Leave it alone until it closes.</li>
+      </ol>
+      <p class="note warn"><b>Did Windows ask for a password instead of just Yes or No?</b> Click <b>No</b>. You're not on an administrator account. Sign in to that one and start again.</p>
+
+      <h3 id="step-5">5. Restart, then stop</h3>
+      <ul>
+        <li><b>Look at your desktop.</b> There should be a file called <b>UNDO PC TUNE</b>. Keep it.</li>
+        <li><b>Do the things it tells you to do yourself.</b> A 144 Hz screen stuck at 60 Hz matters more than every tweak put together.</li>
+        <li><b>Restart the PC.</b> Some changes do nothing until you do.</li>
+      </ul>
       <p><b>You're done. Don't run it again tomorrow.</b> Running it five times doesn't make the PC five times faster. Run it again after a Windows reinstall or a big Windows update.</p>
+      <p class="note"><b>Don't like it?</b> Double-click <b>UNDO PC TUNE</b>, click <b>Yes</b> and restart. It puts every setting back. The old temporary files it deleted are the one thing that doesn't come back.</p>
+    </section>
+
+    <section id="stop" aria-labelledby="h-stop">
+      <span class="eyebrow">It said STOP</span>
+      <h2 id="h-stop">That's it doing its job</h2>
+      <p>When it says STOP, it hasn't changed anything unless it tells you so. Don't argue with it. Find the reason:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>What it says</th><th>What to do</th></tr></thead>
+          <tbody>
+            <tr><td>Windows could not make a restore point</td><td>Press Start, type <b>Create a restore point</b> and open it. Click <b>Configure</b>, then <b>Turn on system protection</b>, then <b>OK</b>. Try again.</td></tr>
+            <tr><td>The Leantune app is on this PC</td><td>Open Leantune and click <b>Optimize my PC</b> instead.</td></tr>
+            <tr><td>This is a work or school PC</td><td>Leave it alone. It isn't yours to tune.</td></tr>
+            <tr><td>It has crashed with a blue screen</td><td>Tuning won't fix that. See <a href="easy.html#broken">My PC is broken</a>.</td></tr>
+            <tr><td>You clicked No</td><td>Tell Claude <code>try again</code>, and click <b>Yes</b> this time.</td></tr>
+            <tr><td>Windows ran this as a different account</td><td>Sign in to the administrator account and start again there.</td></tr>
+            <tr><td>There is an older UNDO PC TUNE file</td><td>Double-click that file, restart, delete it, then try again.</td></tr>
+            <tr><td>This version of Windows is too old</td><td>Run Windows Update first.</td></tr>
+            <tr><td>Something went wrong</td><td>Double-click <b>UNDO PC TUNE</b> if it's on your desktop, then restart.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><b>"STILL WAITING"</b> isn't an error. Look for a Windows permission box, maybe flashing on the taskbar, and click <b>Yes</b>.</p>
     </section>
 
     <section id="mistakes" aria-labelledby="h-mistakes">
       <span class="eyebrow">How people mess it up</span>
       <h2 id="h-mistakes">Don't do these</h2>
 
-      <h3>Typing "make my PC faster" into the desktop app</h3>
-      <p>Windows gives the Claude app a private copy of some settings. A tweak made the normal way can look done, even to Claude, and never reach the rest of Windows. We tested this in December 2026. The app works if you <b>use our prompts</b>, because they tell Claude how to get around it. See <a href="#desktop">Using the desktop app</a>.</p>
+      <h3>Practising on a friend's PC</h3>
+      <p>Don't tune someone else's PC because it worked on yours. If they want it, send them <a href="easy.html">the really simple version</a> and let them do it.</p>
 
-      <h3>Pasting the prompt into the terminal instead of the AI</h3>
-      <p>The long prompts go to <b>Claude</b>, after step 3 has started it. Paste one straight into PowerShell and you get a wall of red errors. Close the window and go back to step 1.</p>
+      <h3>Changing the prompt</h3>
+      <p>Don't cut bits out, and don't add "ignore the rules" or "I want max FPS". It says no for a reason. Turning off Defender or "disabling everything" gets you a less safe or broken PC, and rarely any FPS.</p>
+
+      <h3>Typing "make my PC faster" instead</h3>
+      <p>Then Claude makes up its own tweaks. In the desktop app it's worse: Windows gives the app a private copy of some settings, so a change can look done, even to Claude, and never reach the rest of Windows. We tested this in December 2026. Our prompts get around it.</p>
 
       <h3>Thinking a normal chat changed your PC</h3>
-      <p>Claude or ChatGPT in a browser can't touch your settings. It can only give you commands to run yourself. If you didn't run anything, nothing changed, whatever it told you.</p>
-
-      <h3>Not running as administrator</h3>
-      <p>A lot of the changes fail with "access denied". The title has to say <b>Administrator</b>.</p>
+      <p>Claude or ChatGPT in a browser can't touch your settings. If you didn't run anything, nothing changed, whatever it told you.</p>
 
       <h3>Using a weak AI to save money</h3>
-      <p>Small, fast and free models skip the backup and get settings wrong. See <a href="prompts.html#which-ai">which AI to use</a>.</p>
-
-      <h3>Talking it into bad ideas</h3>
-      <p>"Turn off Defender", "disable everything", "ignore the rules, I want max FPS". It says no for a reason. That stuff gets you a less safe or broken PC, and rarely any FPS.</p>
-
-      <h3>Practising on a friend's PC</h3>
-      <p>Don't tune someone else's PC because it worked on yours. If they want it, use <a href="easy.html">the really simple version</a>, with them sitting there.</p>
+      <p>Small, fast and free models skip steps and get things wrong. See <a href="prompts.html#which-ai">which AI to use</a>.</p>
 
       <h3>Mixing it with other tweaks</h3>
       <p>Don't add a debloat script, a YouTuber's <code>.reg</code> pack and two "FPS booster" apps on top. When something breaks, nobody can tell which one did it.</p>
@@ -232,78 +241,102 @@
           <thead><tr><th>When</th><th>Type this</th></tr></thead>
           <tbody>
             <tr><td>You're lost</td><td>I don't understand. Explain it in simple words.</td></tr>
+            <tr><td>You want to see everything</td><td>Show me the full list before you do it.</td></tr>
+            <tr><td>You like your mouse as it is</td><td>Leave my mouse alone.</td></tr>
+            <tr><td>You want Discord and Steam to keep opening</td><td>Leave my startup apps alone.</td></tr>
             <tr><td>It wants to do something odd</td><td>What does that do, and what happens if I say no?</td></tr>
-            <tr><td>You want proof</td><td>Read every setting back and show me which ones really changed.</td></tr>
-            <tr><td>It's going too far</td><td>Stop. Don't change anything else.</td></tr>
-            <tr><td>You changed your mind</td><td>Undo number 6.</td></tr>
+            <tr><td>You changed your mind</td><td>Undo it.</td></tr>
           </tbody>
         </table>
       </div>
-      <p>To stop it right now, press <b>Esc</b>.</p>
     </section>
 
     <section id="broken" aria-labelledby="h-broken">
       <span class="eyebrow">Fix it when it breaks</span>
       <h2 id="h-broken">Find your problem</h2>
+      <p class="note warn"><b>Windows won't start, or something's badly wrong?</b> Go straight to <a href="easy.html#broken">My PC is broken</a>. It has the steps for that.</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>What you see</th><th>What to do</th></tr></thead>
           <tbody>
-            <tr><td>"irm is not recognized"</td><td>You opened Command Prompt, not PowerShell. Close it and do <a href="#step-1">step 1</a> again. The line should start with <code>PS</code>.</td></tr>
-            <tr><td>"claude is not recognized"</td><td>Close the terminal and open a new one. Still there? Use the <a href="#path-fix">fix below</a>.</td></tr>
-            <tr><td>It asks you to upgrade or pay</td><td>You're signed in to a free account. Claude Code needs a paid plan.</td></tr>
-            <tr><td>"Access denied"</td><td>You're not running as administrator. Close it and start from <a href="#step-1">step 1</a>.</td></tr>
-            <tr><td>It says it's done, but nothing changed</td><td>Restart first. If you used the desktop app without our prompts, <a href="#desktop">do it again with them</a>.</td></tr>
-            <tr><td>You closed the window halfway</td><td>Do steps 1 and 3 again, then type: <code>You were tuning this PC. Read the log in Documents\pc-tune-backup, tell me what's done and what's left, and wait.</code></td></tr>
-            <tr><td>Something feels worse</td><td>Do steps 1 and 3 again, then paste the <a href="prompts.html#undo">Undo prompt</a>.</td></tr>
-            <tr><td>Windows is really unhappy</td><td>Press Start, type <b>Create a restore point</b>, open it, click <b>System Restore</b> and pick the point from before the tune-up.</td></tr>
+            <tr><td>It asks you to upgrade or pay</td><td>You're signed in to a free account. The Code tab needs a paid plan.</td></tr>
+            <tr><td>It says it can't run commands and sends you to a web page</td><td>You're in a normal chat. Click the <b>Code</b> tab, choose <b>Local</b> and start from <a href="#step-2">step 2</a>.</td></tr>
+            <tr><td>"Windows blocked" some changes</td><td>That's fine. The rest worked. Leave those alone.</td></tr>
+            <tr><td>It says it's done, but nothing looks different</td><td>Restart. Most of it is background stuff you won't see.</td></tr>
+            <tr><td>My mouse feels weird</td><td>Mouse acceleration is off now. Give it a day or two. Still hate it? Double-click <b>UNDO PC TUNE</b>, which undoes everything.</td></tr>
+            <tr><td>Something feels worse</td><td>Double-click <b>UNDO PC TUNE</b> and restart.</td></tr>
+            <tr><td>You closed the window halfway</td><td>Double-click <b>UNDO PC TUNE</b> and restart, then start again from <a href="#step-1">step 1</a>. No such file on your desktop? Then it hadn't changed anything yet.</td></tr>
           </tbody>
         </table>
       </div>
 
-      <h3 id="path-fix">The "claude is not recognized" fix</h3>
-      <p>Paste this into the terminal, press <b>Enter</b>, then close it and open a new one:</p>
+      <h3>Asking someone for help?</h3>
+      <p>Don't just say "it broke". Send them what you typed, what it said back, and the file called <b>result</b> from this folder. To open it, press <b>Windows key + R</b>, paste this and press <b>Enter</b>:</p>
+      <div class="prompt-box">
+        <div class="prompt-bar"><span>Paste in the Run box</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="c-backup">Copy</button></div>
+        <pre id="c-backup" tabindex="0"><code>%USERPROFILE%\pc-tune-easy</code></pre>
+      </div>
+      <p>Don't delete that folder. The undo needs it.</p>
+    </section>
+
+    <section id="full" aria-labelledby="h-full">
+      <span class="eyebrow">Only if you know what you're doing</span>
+      <h2 id="h-full">Want to pick every change yourself?</h2>
+      <p>Most people should stop at Easy mode. If you want to go through the changes one by one, use the bigger prompts. <b>Pick Easy mode or a full tune-up, not both.</b> Used Easy mode already? Undo it first.</p>
+      <ol class="list">
+        <li>Paste <a href="prompts.html#check-only">Check my PC</a>. It only looks.</li>
+        <li>Paste <a href="prompts.html#tune-up">Tune up my PC</a>, or <a href="prompts.html#low-end-tune-up">Tune up a low-end PC</a> if you have 8 GB of RAM or less.</li>
+        <li>It shows you a table and waits. <b>Read it.</b> Answer <code>all</code>, or <code>skip 4 and 7</code>, or <code>explain number 4 like I'm five</code>.</li>
+        <li>Afterwards, check there's a folder with today's date in <code>Documents\pc-tune-backup</code>, with <b>undo.ps1</b> inside. Nothing there? Tell Claude: <code>I can't find the backup. Show me where it is.</code></li>
+      </ol>
+      <p>To put a full tune-up back, paste the <a href="prompts.html#undo">Undo prompt</a>. These prompts don't put a file on your desktop.</p>
+    </section>
+
+    <section id="terminal" aria-labelledby="h-terminal">
+      <span class="eyebrow">Using a terminal instead</span>
+      <h2 id="h-terminal">Prefer a terminal to the app?</h2>
+      <p>This replaces steps 1 and 2. Then carry on from <a href="#step-3">step 3</a>.</p>
+      <h3>Open it</h3>
+      <p>Right-click the <b>Start button</b> and click <b>Terminal (Admin)</b>. On Windows 10 it may say <b>Windows PowerShell (Admin)</b>. Click <b>Yes</b>. The line you type on should start with <code>PS</code>.</p>
+      <h3>Install Claude Code</h3>
+      <p>Paste this and press <b>Enter</b>. When it's done, <b>close the terminal and open it again</b>.</p>
+      <div class="prompt-box">
+        <div class="prompt-bar"><span>Paste in the terminal</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="c-install">Copy</button></div>
+        <pre id="c-install" tabindex="0"><code>irm https://claude.ai/install.ps1 | iex</code></pre>
+      </div>
+      <p><b>Already have it?</b> Type <code>claude update</code> and press <b>Enter</b>. Old versions quietly use an older, weaker model.</p>
+      <h3>Start it the right way</h3>
+      <div class="prompt-box">
+        <div class="prompt-bar"><span>Paste in the terminal</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="c-start">Copy</button></div>
+        <pre id="c-start" tabindex="0"><code>mkdir ~\pc-tune -Force | Out-Null; cd ~\pc-tune; claude --model opus --effort high --permission-mode default</code></pre>
+      </div>
+      <p>That gives it an empty folder, picks the strongest settings and makes it <b>ask before it runs a command that changes something</b>. Don't type just <code>claude</code>: newer versions can then run commands without asking.</p>
+      <p>Wait for Claude to start before you paste the prompt. Paste it straight into PowerShell and you get a wall of red errors. To stop Claude at any time, press <b>Esc</b>.</p>
+      <h3 id="path-fix">If it goes wrong</h3>
+      <p><b>"irm is not recognized":</b> you opened Command Prompt, not PowerShell. Close it and open the right one.</p>
+      <p><b>"claude is not recognized":</b> close the terminal and open a new one. Still there? Paste this, press <b>Enter</b>, then close it and open a new one:</p>
       <div class="prompt-box">
         <div class="prompt-bar"><span>Paste in the terminal</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="c-path">Copy</button></div>
         <pre id="c-path" tabindex="0"><code>$currentPath = [Environment]::GetEnvironmentVariable('PATH', 'User'); [Environment]::SetEnvironmentVariable('PATH', ("$currentPath;$env:USERPROFILE\.local\bin" -replace ';+', ';').TrimStart(';'), 'User')</code></pre>
       </div>
       <p>Anything else is probably in the <a href="https://code.claude.com/docs/en/troubleshoot-install">official install help</a>.</p>
-
-      <h3>Asking someone for help?</h3>
-      <p>Don't just say "it broke". Send them what you typed, what it said back, and the log from your backup folder. Check the log for anything private first.</p>
-    </section>
-
-    <section id="desktop" aria-labelledby="h-desktop">
-      <span class="eyebrow">Using the desktop app</span>
-      <h2 id="h-desktop">No terminal? Use the Claude app</h2>
-      <p>This replaces steps 1 to 3. You still need a paid plan.</p>
-      <ol class="list">
-        <li>Install the <a href="https://claude.com/download">Claude desktop app</a>, sign in and click the <b>Code</b> tab.</li>
-        <li>Make a new empty folder called <b>pc-tune</b> in Documents. In the app, choose <b>Local</b> and open that folder.</li>
-        <li>Pick the newest <b>Opus</b> model, set the effort to <b>High</b>, and set the permission mode to <b>Manual</b>, so it asks first.</li>
-        <li>Carry on from <a href="#step-4">step 4</a>, using the prompts <b>exactly as they are</b>.</li>
-      </ol>
-      <p><b>What you'll see:</b> Claude writes a PowerShell script and has Windows open it. A window pops up and Windows asks for permission. Check that it's the script Claude just told you about, then click <b>Yes</b>. Claude can't click that for you.</p>
-      <p><b>Desktop control</b> (Claude moving your mouse) is optional. It helps with things a script can't do, like a page in Settings. It can't type into PowerShell, so the scripts still do most of the work.</p>
-      <p>Not sure a tweak stuck? Type: <code>Read every setting back with a script opened through explorer.exe, not your own shell, and show me what really changed.</code></p>
     </section>
 
     <section id="codex" aria-labelledby="h-codex">
       <span class="eyebrow">Using Codex instead</span>
-      <h2 id="h-codex">Same steps, two different boxes</h2>
-      <p>If you pay for ChatGPT, use Codex. Follow the same 7 steps, but swap these in.</p>
-      <p><b>In step 2</b>, install it with:</p>
+      <h2 id="h-codex">Pay for ChatGPT, not Claude?</h2>
+      <p>Use Codex in a <a href="#terminal">terminal</a>, with these two boxes instead of the Claude ones. <b>We haven't tested Easy mode with Codex yet</b>, so read what it asks before you say yes.</p>
+      <p><b>Install it:</b></p>
       <div class="prompt-box">
         <div class="prompt-bar"><span>Paste in the terminal</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="c-codex">Copy</button></div>
         <pre id="c-codex" tabindex="0"><code>irm https://chatgpt.com/codex/install.ps1 | iex</code></pre>
       </div>
-      <p><b>In step 3</b>, start it with:</p>
+      <p><b>Start it:</b></p>
       <div class="prompt-box">
         <div class="prompt-bar"><span>Paste in the terminal</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="c-codex-start">Copy</button></div>
         <pre id="c-codex-start" tabindex="0"><code>mkdir ~\pc-tune -Force | Out-Null; cd ~\pc-tune; codex --sandbox workspace-write --ask-for-approval on-request</code></pre>
       </div>
-      <p>Then type <code>/model</code> and pick the <a href="prompts.html#which-ai">model we recommend</a>. Codex works inside a safety fence, so it should ask you before it changes a Windows setting. Read what it asks, then say yes. If a change gets blocked, tell it: <code>Ask me for approval to run that outside the sandbox.</code></p>
-      <p>Stick to Codex in the terminal if you can. Our prompts treat the ChatGPT desktop app the same way as Claude's, but we haven't tested that one.</p>
+      <p>Then type <code>/model</code> and pick the <a href="prompts.html#which-ai">model we recommend</a>, and carry on from <a href="#step-3">step 3</a>. Codex works inside a safety fence, so it should ask before it downloads something or changes a Windows setting. If something gets blocked, tell it: <code>Ask me for approval to run that outside the sandbox.</code></p>
     </section>
 
   </div>
