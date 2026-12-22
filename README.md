@@ -176,6 +176,10 @@ never lowers security and skips placebo tweaks. To send them to someone, use
 the [prompts page](https://icemunkz.github.io/leantune/prompts.html): every
 prompt with a copy button, and which AI to use.
 
+Never done this before? The
+**[idiot-proof guide to AI tuning](https://icemunkz.github.io/leantune/ai-guide.html)**
+goes click by click, and covers what to do when it breaks.
+
 ## Questions
 
 **Will it mess up my games, the Xbox app or Game Pass?**\

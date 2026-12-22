@@ -101,6 +101,7 @@
     <p class="lead reveal" style="--d:.1s">Copy a prompt, paste it into an AI assistant, and it brings your PC up to Leantune's standard: the proven parts of Calypto's, FR33THY's and amitxv's tuning guides, with the placebo and risky parts left out. It backs up first and asks before it changes anything.</p>
     <div class="cta reveal" style="--d:.15s">
       <a class="btn btn-primary" href="#prompts">See the prompts<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-ghost" href="ai-guide.html">Never done this? Start here</a>
       <a class="btn btn-ghost" href="#low-end">Low-end PC?</a>
     </div>
   </div>
@@ -143,12 +144,13 @@
         <table>
           <thead><tr><th>App</th><th>Model</th><th>Setting</th></tr></thead>
           <tbody>
-            <tr><td><a href="https://claude.com/claude-code">Claude Code</a><br><span class="muted">in a terminal, or the Code tab of the Claude desktop app</span></td><td><b>Claude Opus 5.5</b></td><td>Effort: <b>High</b>. Pick both with <code>/model</code> or the model menu. Claude Fable 5.2 is also top tier if your plan has it.</td></tr>
-            <tr><td><a href="https://developers.openai.com/codex">Codex</a><br><span class="muted">the CLI, or the ChatGPT desktop app for Windows</span></td><td><b>GPT-6.3 Astra</b></td><td>Reasoning: <b>High</b> or <b>Extra High</b>. Pick both with <code>/model</code>.</td></tr>
-            <tr><td>A normal chat<br><span class="muted"><a href="https://claude.ai">Claude.ai</a> or <a href="https://chatgpt.com">ChatGPT</a></span></td><td><b>Claude Opus 5.5</b>, or ChatGPT's top model</td><td>Thinking on. You paste commands and results back and forth.</td></tr>
+            <tr><td><a href="https://claude.com/claude-code">Claude Code</a><br><span class="muted">in a terminal, or the Code tab of the Claude desktop app</span></td><td><b>Claude Opus 5.6</b></td><td>Effort: <b>High</b>. Pick both with <code>/model</code> or the model menu. Claude Fable 5.2 is also top tier if your plan has it.</td></tr>
+            <tr><td><a href="https://developers.openai.com/codex">Codex</a><br><span class="muted">the CLI, in a terminal</span></td><td><b>GPT-6.3 Astra</b></td><td>Reasoning: <b>High</b> or <b>Extra High</b>. Pick both with <code>/model</code>.</td></tr>
+            <tr><td>A normal chat<br><span class="muted"><a href="https://claude.ai">Claude.ai</a> or <a href="https://chatgpt.com">ChatGPT</a></span></td><td><b>Claude Opus 5.6</b>, or ChatGPT's top model</td><td>Thinking on. You paste commands and results back and forth.</td></tr>
           </tbody>
         </table>
       </div>
+      <p class="note warn"><b>Using the Claude desktop app?</b> Use its Code tab, and use the prompts from this page. Windows gives the app a private copy of some settings, so a tweak made the normal way can look done and never happen. Our prompts tell the AI how to get around that. New to all this? Follow the <a href="ai-guide.html">idiot-proof guide</a>.</p>
       <p>Both need a paid plan for these models. <b>Avoid</b> small or fast models (Claude Haiku or Sonnet, anything called mini, lite or fast, and whatever a free plan falls back to), low effort settings, local or unknown models, and "AI PC optimizer" apps or extensions.</p>
       <p class="muted">Last checked December 2026. Model names change often: if one is gone, pick the newest, most capable model in the menu.</p>
     </section>
@@ -171,6 +173,22 @@ valleyofdoom/PC-Tuning), plus Microsoft's documentation, and it rates every
 tweak for risk and for how well it's proven to work.
 
 HOW WE WORK
+- If you're running inside a desktop app (one of your parent processes in
+  Win32_Process runs from \WindowsApps\Claude_ or \WindowsApps\OpenAI.), don't
+  change settings from your own shell. Windows can give these apps a private
+  copy of some settings, so a change looks done but never happens, even from
+  an admin window you open yourself. Do this instead:
+  1. Write the commands to a .ps1 file in Documents\pc-tune-backup (not in
+     AppData), plus a .cmd file next to it that runs it.
+  2. Open the .cmd with explorer.exe, so Windows starts it and not the app.
+  3. If it needs administrator rights, have that script restart itself with
+     Start-Process -Verb RunAs. I'll click Yes. You don't need to be reopened
+     as administrator.
+  4. Have the script do the backup, the change and the reading back, and write
+     a log. Trust that log, not what your own shell shows.
+  Put everything I agreed to in one script, so I only click Yes once. If you
+  have desktop control, use it for what a script can't do, like a page in
+  Settings.
 - If you can run commands on this PC (for example Claude Code or Codex running
   in a terminal), run them yourself in PowerShell. If something needs
   administrator rights and you don't have them, stop and tell me to reopen you
@@ -316,6 +334,13 @@ terminal), run them yourself in PowerShell. If you can't, give me one
 PowerShell block at a time, say in one line what it does, and wait for me to
 paste back what it printed.
 
+If you're running inside a desktop app (one of your parent processes in
+Win32_Process runs from \WindowsApps\Claude_ or \WindowsApps\OpenAI.), your own
+shell can show a private copy of HKEY_CURRENT_USER instead of the real one. Read
+those settings with a script that you open through explorer.exe, and have it
+write what it finds to a file in Documents\pc-tune-backup. That file and its
+scripts are the only things you may create.
+
 Check these and give each one a mark: OK, FIX (worth changing), YOURS
 (something only I can do, such as in the BIOS) or SKIP (popular advice that
 isn't worth it):
@@ -440,6 +465,22 @@ hitches every few seconds", "the mouse stutters while Steam downloads", "it's
 fine for an hour then gets choppy"]
 
 HOW WE WORK
+- If you're running inside a desktop app (one of your parent processes in
+  Win32_Process runs from \WindowsApps\Claude_ or \WindowsApps\OpenAI.), don't
+  change settings from your own shell. Windows can give these apps a private
+  copy of some settings, so a change looks done but never happens, even from
+  an admin window you open yourself. Do this instead:
+  1. Write the commands to a .ps1 file in Documents\pc-tune-backup (not in
+     AppData), plus a .cmd file next to it that runs it.
+  2. Open the .cmd with explorer.exe, so Windows starts it and not the app.
+  3. If it needs administrator rights, have that script restart itself with
+     Start-Process -Verb RunAs. I'll click Yes. You don't need to be reopened
+     as administrator.
+  4. Have the script do the backup, the change and the reading back, and write
+     a log. Trust that log, not what your own shell shows.
+  Put everything I agreed to in one script, so I only click Yes once. If you
+  have desktop control, use it for what a script can't do, like a page in
+  Settings.
 - If you can run commands on this PC (for example Claude Code or Codex in a
   terminal), run them yourself in PowerShell. If you can't, give me one
   PowerShell block at a time, say in one line what it does, and wait for me to
@@ -511,6 +552,22 @@ The game (edit this line before sending): [for example: Rust, Counter-Strike
 2, Fortnite, Apex Legends, Marvel Rivals]
 
 HOW WE WORK
+- If you're running inside a desktop app (one of your parent processes in
+  Win32_Process runs from \WindowsApps\Claude_ or \WindowsApps\OpenAI.), don't
+  change settings from your own shell. Windows can give these apps a private
+  copy of some settings, so a change looks done but never happens, even from
+  an admin window you open yourself. Do this instead:
+  1. Write the commands to a .ps1 file in Documents\pc-tune-backup (not in
+     AppData), plus a .cmd file next to it that runs it.
+  2. Open the .cmd with explorer.exe, so Windows starts it and not the app.
+  3. If it needs administrator rights, have that script restart itself with
+     Start-Process -Verb RunAs. I'll click Yes. You don't need to be reopened
+     as administrator.
+  4. Have the script do the backup, the change and the reading back, and write
+     a log. Trust that log, not what your own shell shows.
+  Put everything I agreed to in one script, so I only click Yes once. If you
+  have desktop control, use it for what a script can't do, like a page in
+  Settings.
 - If you can run commands on this PC (for example Claude Code or Codex in a
   terminal), do it yourself. If you can't, tell me where the file is, give me
   one PowerShell block at a time, and wait for me to paste back what it
@@ -572,6 +629,22 @@ The apps I want (edit this line before sending): [for example: Steam, Discord,
 Chrome, 7-Zip, OBS Studio, VLC, Spotify]
 
 HOW WE WORK
+- If you're running inside a desktop app (one of your parent processes in
+  Win32_Process runs from \WindowsApps\Claude_ or \WindowsApps\OpenAI.), don't
+  change settings from your own shell. Windows can give these apps a private
+  copy of some settings, so a change looks done but never happens, even from
+  an admin window you open yourself. Do this instead:
+  1. Write the commands to a .ps1 file in Documents\pc-tune-backup (not in
+     AppData), plus a .cmd file next to it that runs it.
+  2. Open the .cmd with explorer.exe, so Windows starts it and not the app.
+  3. If it needs administrator rights, have that script restart itself with
+     Start-Process -Verb RunAs. I'll click Yes. You don't need to be reopened
+     as administrator.
+  4. Have the script do the backup, the change and the reading back, and write
+     a log. Trust that log, not what your own shell shows.
+  Put everything I agreed to in one script, so I only click Yes once. If you
+  have desktop control, use it for what a script can't do, like a page in
+  Settings.
 - If you can run commands on this PC (for example Claude Code or Codex in a
   terminal), run them yourself in PowerShell. If something needs administrator
   rights and you don't have them, tell me to reopen you as administrator. If
@@ -623,6 +696,22 @@ STEPS
 Leantune's Cleanup page does (https://github.com/IceMunkz/leantune).
 
 HOW WE WORK
+- If you're running inside a desktop app (one of your parent processes in
+  Win32_Process runs from \WindowsApps\Claude_ or \WindowsApps\OpenAI.), don't
+  change settings from your own shell. Windows can give these apps a private
+  copy of some settings, so a change looks done but never happens, even from
+  an admin window you open yourself. Do this instead:
+  1. Write the commands to a .ps1 file in Documents\pc-tune-backup (not in
+     AppData), plus a .cmd file next to it that runs it.
+  2. Open the .cmd with explorer.exe, so Windows starts it and not the app.
+  3. If it needs administrator rights, have that script restart itself with
+     Start-Process -Verb RunAs. I'll click Yes. You don't need to be reopened
+     as administrator.
+  4. Have the script do the backup, the change and the reading back, and write
+     a log. Trust that log, not what your own shell shows.
+  Put everything I agreed to in one script, so I only click Yes once. If you
+  have desktop control, use it for what a script can't do, like a page in
+  Settings.
 - If you can run commands on this PC (for example Claude Code or Codex in a
   terminal), run them yourself in PowerShell. If something needs administrator
   rights and you don't have them, tell me to reopen you as administrator. If
@@ -728,6 +817,22 @@ should have saved backups and a log of every change to a folder under
 %USERPROFILE%\Documents\pc-tune-backup\, possibly with an undo.ps1 script.
 
 HOW WE WORK
+- If you're running inside a desktop app (one of your parent processes in
+  Win32_Process runs from \WindowsApps\Claude_ or \WindowsApps\OpenAI.), don't
+  change settings from your own shell. Windows can give these apps a private
+  copy of some settings, so a change looks done but never happens, even from
+  an admin window you open yourself. Do this instead:
+  1. Write the commands to a .ps1 file in Documents\pc-tune-backup (not in
+     AppData), plus a .cmd file next to it that runs it.
+  2. Open the .cmd with explorer.exe, so Windows starts it and not the app.
+  3. If it needs administrator rights, have that script restart itself with
+     Start-Process -Verb RunAs. I'll click Yes. You don't need to be reopened
+     as administrator.
+  4. Have the script do the backup, the change and the reading back, and write
+     a log. Trust that log, not what your own shell shows.
+  Put everything I agreed to in one script, so I only click Yes once. If you
+  have desktop control, use it for what a script can't do, like a page in
+  Settings.
 - If you can run commands on this PC (for example Claude Code or Codex in a
   terminal), run them yourself in PowerShell. If something needs administrator
   rights and you don't have them, tell me to reopen you as administrator. If
@@ -777,6 +882,22 @@ or built-in graphics), so focus on freeing RAM, CPU and disk, not on shaving
 milliseconds.
 
 HOW WE WORK
+- If you're running inside a desktop app (one of your parent processes in
+  Win32_Process runs from \WindowsApps\Claude_ or \WindowsApps\OpenAI.), don't
+  change settings from your own shell. Windows can give these apps a private
+  copy of some settings, so a change looks done but never happens, even from
+  an admin window you open yourself. Do this instead:
+  1. Write the commands to a .ps1 file in Documents\pc-tune-backup (not in
+     AppData), plus a .cmd file next to it that runs it.
+  2. Open the .cmd with explorer.exe, so Windows starts it and not the app.
+  3. If it needs administrator rights, have that script restart itself with
+     Start-Process -Verb RunAs. I'll click Yes. You don't need to be reopened
+     as administrator.
+  4. Have the script do the backup, the change and the reading back, and write
+     a log. Trust that log, not what your own shell shows.
+  Put everything I agreed to in one script, so I only click Yes once. If you
+  have desktop control, use it for what a script can't do, like a page in
+  Settings.
 - If you can run commands on this PC (for example Claude Code or Codex running
   in a terminal), run them yourself in PowerShell. If something needs
   administrator rights and you don't have them, stop and tell me to reopen you
@@ -909,6 +1030,22 @@ What I get now and what I'd like (edit this too): [for example: "about 25 FPS,
 I'd like a steady 60"]
 
 HOW WE WORK
+- If you're running inside a desktop app (one of your parent processes in
+  Win32_Process runs from \WindowsApps\Claude_ or \WindowsApps\OpenAI.), don't
+  change settings from your own shell. Windows can give these apps a private
+  copy of some settings, so a change looks done but never happens, even from
+  an admin window you open yourself. Do this instead:
+  1. Write the commands to a .ps1 file in Documents\pc-tune-backup (not in
+     AppData), plus a .cmd file next to it that runs it.
+  2. Open the .cmd with explorer.exe, so Windows starts it and not the app.
+  3. If it needs administrator rights, have that script restart itself with
+     Start-Process -Verb RunAs. I'll click Yes. You don't need to be reopened
+     as administrator.
+  4. Have the script do the backup, the change and the reading back, and write
+     a log. Trust that log, not what your own shell shows.
+  Put everything I agreed to in one script, so I only click Yes once. If you
+  have desktop control, use it for what a script can't do, like a page in
+  Settings.
 - If you can run commands on this PC (for example Claude Code or Codex in a
   terminal), do it yourself. If you can't, give me one PowerShell block at a
   time and wait for me to paste back what it printed.
@@ -1065,6 +1202,7 @@ saving for a new one.</code></pre>
       <nav aria-labelledby="f2"><h2 id="f2">Technical</h2><ul>
         <li><a href="technical.html#how-it-works">How it works</a></li>
         <li><a href="prompts.html">AI prompts</a></li>
+        <li><a href="ai-guide.html">AI tuning guide</a></li>
         <li><a href="./#code-signing">Code signing policy</a></li>
         <li><a href="https://github.com/IceMunkz/leantune/blob/main/CHANGELOG.md">Changelog</a></li>
       </ul></nav>
