@@ -7,7 +7,7 @@
   import RiskBadge from "../lib/components/RiskBadge.svelte";
   import { formatBytes, formatRelative, plural } from "../lib/format";
   import { manualDoneCount } from "../lib/manual.svelte";
-  import { app, go, isManual, openReview, recommendedPending, saveSettings, tweakName, type Page } from "../lib/state.svelte";
+  import { app, go, openWizard, isManual, openReview, recommendedPending, saveSettings, tweakName, type Page } from "../lib/state.svelte";
   import type { GameProfile } from "../lib/types";
 
   let profiles = $state<GameProfile[] | null>(null);
@@ -59,7 +59,7 @@
       title: "Game profiles",
       text: profiles ? `${plural(profiles.length, "profile")}${app.settings?.background_enabled ? "" : ", background mode off"}` : "Apply tweaks while a game runs",
     },
-    { page: "gpu", icon: "gpu", title: "GPU", text: "Live telemetry, clock offsets and power limit" },
+    { page: "gpu", icon: "gpu", title: "GPU", text: "Live temperature, clocks, load and fan speed" },
     { page: "history", icon: "history", title: "History", text: byLeantune ? `${plural(byLeantune, "change")} you can undo` : "Nothing changed yet" },
   ]);
 </script>
@@ -69,6 +69,9 @@
     <div>
       <h1>Overview</h1>
       <p class="sub">Every change is backed up first and can be undone from History.</p>
+    </div>
+    <div class="actions">
+      <button class="btn primary" onclick={openWizard}><Icon name="sparkle" size={14} /> Optimization wizard</button>
     </div>
   </div>
 

@@ -11,8 +11,8 @@ New to this? Use the
 
 ```text
 Use PowerShell to download https://icemunkz.github.io/leantune/easy/rules.txt,
-read all of it, and follow it for this whole chat to tune this PC with
-Leantune Easy mode. If you can't, stop and send me to
+read all of it, down to END OF RULES, and follow it for this whole chat to tune
+this PC with Leantune Easy mode. If you can't, stop and send me to
 https://icemunkz.github.io/leantune/easy.html. Don't do it your own way.
 ```
 

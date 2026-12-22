@@ -4,7 +4,7 @@
   import ConfirmDialog from "../lib/components/ConfirmDialog.svelte";
   import Icon from "../lib/components/Icon.svelte";
   import { plural } from "../lib/format";
-  import { toast } from "../lib/state.svelte";
+  import { startupName, toast } from "../lib/state.svelte";
   import type { Protect, StartupItem, StartupOverview, StartupSource } from "../lib/types";
 
   const SOURCE_LABEL: Record<StartupSource, string> = {
@@ -47,7 +47,6 @@
   }
   onMount(load);
 
-  const title = (i: StartupItem) => i.name.replace(/\.lnk$/i, "");
 
   function toggle(i: StartupItem, on: boolean) {
     if (!on && i.keep) {
@@ -62,9 +61,9 @@
     busy = i.id;
     try {
       ov = await api.startupSet(i.id, on);
-      toast("success", `${title(i)} ${on ? "starts with Windows again" : "won't start with Windows"}`, on ? [] : ["Takes effect next time you sign in."]);
+      toast("success", `${startupName(i)} ${on ? "starts with Windows again" : "won't start with Windows"}`, on ? [] : ["Takes effect next time you sign in."]);
     } catch (e) {
-      toast("error", `Couldn't change ${title(i)}`, [(e as Error).message]);
+      toast("error", `Couldn't change ${startupName(i)}`, [(e as Error).message]);
       await load();
     } finally {
       busy = null;
@@ -128,7 +127,7 @@
               <tr class:dim={!i.enabled}>
                 <td class="app">
                   <div class="name" title={i.command}>
-                    {title(i)}
+                    {startupName(i)}
                     {#if ov.changed.includes(i.id)}<span class="tag accent">Changed</span>{/if}
                   </div>
                   <div class="faint small ellipsis" title={i.info?.path ?? i.command}>
@@ -158,7 +157,7 @@
                         type="checkbox"
                         checked={i.enabled}
                         disabled={busy !== null}
-                        aria-label="Start {title(i)} with Windows"
+                        aria-label="Start {startupName(i)} with Windows"
                         onchange={(e) => {
                           const on = e.currentTarget.checked;
                           e.currentTarget.checked = !on;
@@ -190,7 +189,7 @@
 
 <ConfirmDialog
   bind:open={confirmOpen}
-  title={pending ? `Stop ${title(pending)} starting with Windows?` : ""}
+  title={pending ? `Stop ${startupName(pending)} starting with Windows?` : ""}
   confirmLabel="Turn off"
   onconfirm={() => pending && set(pending, false)}
 >

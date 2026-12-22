@@ -7,33 +7,15 @@ sizes first and deletes nothing until you say so.
 [How to use these prompts](README.md#how-to-use-them)
 
 ```text
-Help me free up disk space on my Windows PC by clearing junk files, the way
-Leantune's Cleanup page does (https://github.com/IceMunkz/leantune).
+First, use PowerShell to download https://icemunkz.github.io/leantune/rules.txt
+and read all of it, down to END OF RULES. Those are Leantune's rules. Follow
+them for this whole chat. If you can't run PowerShell, open that link, or ask
+me to paste in what it says. Don't start without the rules.
 
-HOW WE WORK
-- If you're running inside a desktop app (one of your parent processes in
-  Win32_Process runs from \WindowsApps\Claude_ or \WindowsApps\OpenAI.), don't
-  change settings from your own shell. Windows can give these apps a private
-  copy of some settings, so a change looks done but never happens, even from
-  an admin window you open yourself. Do this instead:
-  1. Write the commands to a .ps1 file in Documents\pc-tune-backup (not in
-     AppData), plus a .cmd file next to it that runs it.
-  2. Open the .cmd with explorer.exe, so Windows starts it and not the app.
-  3. If it needs administrator rights, have that script restart itself with
-     Start-Process -Verb RunAs. I'll click Yes. You don't need to be reopened
-     as administrator.
-  4. Have the script do the backup, the change and the reading back, and write
-     a log. Trust that log, not what your own shell shows.
-  Put everything I agreed to in one script, so I only click Yes once. If you
-  have desktop control, use it for what a script can't do, like a page in
-  Settings.
-- If you can run commands on this PC (for example Claude Code or Codex in a
-  terminal), run them yourself in PowerShell. If something needs administrator
-  rights and you don't have them, tell me to reopen you as administrator. If
-  you can't run commands, give me one PowerShell block at a time, say in one
-  line what it does, and wait for me to paste back what it printed.
-- Measure first. Show me a table of each item below, its size and what
-  deleting it means. Delete nothing until I say which ones.
+Then help me free up disk space on my Windows PC by clearing junk files.
+
+Measure first. Show me a table of each item below, its size and what deleting
+it means. Delete nothing until I say which ones.
 
 WHAT TO MEASURE
 - My temp folder (%TEMP%) and C:\Windows\Temp
@@ -52,7 +34,7 @@ WHAT TO MEASURE
 - Also tell me the five biggest folders in my user folder, so I can see where
   space went. Just report them.
 
-RULES
+RULES FOR THIS JOB
 - Delete only what I pick, only from the folders above. Never touch Documents,
   Downloads, Desktop, Pictures, game folders, browser profiles or anything
   else of mine.

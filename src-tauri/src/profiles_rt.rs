@@ -3,14 +3,13 @@
 //!
 //! Watcher callbacks only push events into a channel; a single worker thread
 //! handles them in order (it sleeps on the channel, so it costs nothing idle).
-//! That keeps slow work (applying tweaks, GPU calls) off the watcher thread
+//! That keeps slow work (applying tweaks, boost) off the watcher thread
 //! and avoids re-entering the watcher from its own callback.
 
 use std::collections::HashSet;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::Receiver;
 
-use leantune_core::GpuSettings;
 use leantune_profiles::{GameProfile, ProfileEvent, ProfileWatcher};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
@@ -197,34 +196,6 @@ fn activate(app: &AppHandle, st: &AppState, profile: &GameProfile, pid: u32) -> 
         }
     }
 
-    let mut gpu_restore = None;
-    if profile.gpu.is_some() && !st.settings().experimental {
-        log::info!(
-            "profile '{}': GPU overclocking is experimental and turned off in Settings; GPU settings skipped",
-            profile.name
-        );
-    } else if profile.gpu.is_some() && crate::autopilot::dry_run() {
-        log::info!("profile '{}' (dry run): would apply its GPU settings", profile.name);
-    } else if let Some(target) = profile.gpu {
-        match oc_gpu_index() {
-            Some(index) => match leantune_gpu::current(index) {
-                // Only apply when the current state could be saved first.
-                Ok(previous) => match leantune_gpu::apply(index, &target) {
-                    Ok(()) => gpu_restore = Some((index, previous)),
-                    Err(e) => log::warn!("profile '{}': GPU apply failed: {e:#}", profile.name),
-                },
-                Err(e) => log::warn!(
-                    "profile '{}': could not read GPU settings, not applying: {e:#}",
-                    profile.name
-                ),
-            },
-            None => log::warn!(
-                "profile '{}': no GPU supports overclocking; GPU settings skipped",
-                profile.name
-            ),
-        }
-    }
-
     if profile.boost {
         crate::boost_rt::start(Some(app), st, &profile.id);
     }
@@ -232,7 +203,6 @@ fn activate(app: &AppHandle, st: &AppState, profile: &GameProfile, pid: u32) -> 
     ActiveProfile {
         name: profile.name.clone(),
         changed_ids,
-        gpu_restore,
         boosted: profile.boost,
     }
 }
@@ -250,33 +220,7 @@ fn deactivate(st: &AppState, profile_id: &str, a: ActiveProfile) {
             None => {}
         }
     }
-    if let Some((index, previous)) = a.gpu_restore {
-        if let Some(Err(e)) = guarded("gpu restore", || restore_gpu(index, &previous)) {
-            log::warn!("profile '{}': GPU restore failed: {e:#}", a.name);
-        }
-    }
     if a.boosted {
         guarded("boost end", || crate::boost_rt::end(None, st, profile_id));
-    }
-}
-
-/// First GPU that supports overclocking (profiles don't name a GPU).
-fn oc_gpu_index() -> Option<u32> {
-    leantune_gpu::list()
-        .into_iter()
-        .find(|g| g.oc_supported)
-        .map(|g| g.index)
-}
-
-/// Back to what the GPU had before the profile. Stock settings use `reset`
-/// (which also clears the crash guard); anything else is re-applied.
-fn restore_gpu(index: u32, previous: &GpuSettings) -> anyhow::Result<()> {
-    let stock = previous.core_offset_mhz == 0
-        && previous.mem_offset_mhz == 0
-        && previous.power_limit_pct.is_none_or(|p| p == 100);
-    if stock {
-        leantune_gpu::reset(index)
-    } else {
-        leantune_gpu::apply(index, previous)
     }
 }

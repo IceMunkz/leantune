@@ -7,34 +7,17 @@ turns things down or off, never on.
 [How to use these prompts](README.md#how-to-use-them)
 
 ```text
-Help me get more FPS in a game by turning down its most expensive graphics
-settings, the way Leantune (https://github.com/IceMunkz/leantune) does on its
-Game settings page.
+First, use PowerShell to download https://icemunkz.github.io/leantune/rules.txt
+and read all of it, down to END OF RULES. Those are Leantune's rules. Follow
+them for this whole chat. If you can't run PowerShell, open that link, or ask
+me to paste in what it says. Don't start without the rules.
+
+Then help me get more FPS in a game by turning down its most expensive
+graphics settings.
 
 The game (edit this line before sending): [for example: Rust, Counter-Strike
 2, Fortnite, Apex Legends, Marvel Rivals]
 
-HOW WE WORK
-- If you're running inside a desktop app (one of your parent processes in
-  Win32_Process runs from \WindowsApps\Claude_ or \WindowsApps\OpenAI.), don't
-  change settings from your own shell. Windows can give these apps a private
-  copy of some settings, so a change looks done but never happens, even from
-  an admin window you open yourself. Do this instead:
-  1. Write the commands to a .ps1 file in Documents\pc-tune-backup (not in
-     AppData), plus a .cmd file next to it that runs it.
-  2. Open the .cmd with explorer.exe, so Windows starts it and not the app.
-  3. If it needs administrator rights, have that script restart itself with
-     Start-Process -Verb RunAs. I'll click Yes. You don't need to be reopened
-     as administrator.
-  4. Have the script do the backup, the change and the reading back, and write
-     a log. Trust that log, not what your own shell shows.
-  Put everything I agreed to in one script, so I only click Yes once. If you
-  have desktop control, use it for what a script can't do, like a page in
-  Settings.
-- If you can run commands on this PC (for example Claude Code or Codex in a
-  terminal), do it yourself. If you can't, tell me where the file is, give me
-  one PowerShell block at a time, and wait for me to paste back what it
-  printed.
 - The game must be closed, or it will overwrite the file when it exits. Check
   it isn't running before you change anything.
 
@@ -59,9 +42,7 @@ depth of field, film grain, chromatic aberration, bloom and lens flares, grass
 and foliage density, and V-Sync (off).
 
 NEVER
-- Never turn anything on or up. That includes DLSS, FSR, XeSS or any
-  upscaling, frame generation, NVIDIA Reflex, AMD Anti-Lag and sharpening,
-  even if it would add FPS.
+- Never turn anything on or up, even if it would add FPS.
 - Don't change resolution, texture quality, view distance or field of view:
   they're about how the game looks and plays for me, and textures cost little
   if the graphics card has enough memory.

@@ -9,10 +9,12 @@ import type {
   Category,
   Evidence,
   Failure,
+  Finding,
   HistoryItem,
   OperationReport,
   Risk,
   SimpleLevel,
+  StartupItem,
   SystemInfo,
   Tweak,
   TweakStatus,
@@ -58,6 +60,13 @@ function initialView(): ViewMode {
 }
 
 export const view = $state({ mode: initialView() });
+
+/** The step-by-step wizard (pages/Wizard.svelte). It covers either view while open. */
+export const wizard = $state({ open: false });
+
+export function openWizard() {
+  if (simple.phase !== "running") wizard.open = true;
+}
 
 export function setView(mode: ViewMode) {
   view.mode = mode;
@@ -157,7 +166,7 @@ const BATTERY_SENSITIVE = new Set(["network.disable_nic_power_saving"]);
 // crash dumps, the Windows Update cache and the Recycle Bin are left to the
 // explicit Cleanup page (clearing shader caches only makes games stutter while
 // they rebuild).
-const SIMPLE_CLEANUP_IDS = new Set(["user_temp", "windows_temp", "delivery_optimization_cache", "error_reports"]);
+export const SIMPLE_CLEANUP_IDS = new Set(["user_temp", "windows_temp", "delivery_optimization_cache", "error_reports"]);
 
 /** The Simple view's chosen level (saved in settings; Autopilot follows it). */
 export function simpleLevel(): SimpleLevel {
@@ -268,9 +277,16 @@ export const simple = $state({
   error: null as string | null,
   /** High/medium health-check findings left after the run (null = the check didn't run). */
   problems: null as number | null,
+  /** What that check found (null = it didn't run). */
+  findings: null as Finding[] | null,
+  /** Ids of the startup apps this run turned off. */
+  startupOff: [] as string[],
   /** Every step of the run so far, in order. */
   log: [] as LogStep[],
 });
+
+/** A startup entry's name as people know it. */
+export const startupName = (i: StartupItem) => i.name.replace(/\.lnk$/i, "");
 
 /** Start a new step in the activity list and return it for updating. */
 function logStep(label: string, detail = "", items: LogItem[] = []): LogStep {
@@ -289,6 +305,8 @@ function resetSimple() {
   simple.rebootRequired = false;
   simple.error = null;
   simple.problems = null;
+  simple.findings = null;
+  simple.startupOff = [];
   simple.log = [];
 }
 
@@ -297,8 +315,9 @@ function resetSimple() {
  * point), clear safe junk files, and turn on Autopilot so the PC stays tuned.
  * Everything goes through the normal engine, so every change is in History and
  * can be undone. Nothing here touches Xbox/game services, apps or security.
+ * `startupOff` are startup apps picked in the wizard to stop opening by themselves.
  */
-export async function runSimpleOptimize() {
+export async function runSimpleOptimize(startupOff: StartupItem[] = []) {
   simple.phase = "running";
   resetSimple();
   try {
@@ -370,6 +389,28 @@ export async function runSimpleOptimize() {
       scan.detail = "Nothing to clear";
     }
 
+    if (startupOff.length) {
+      const step = logStep(
+        `Turning off ${plural(startupOff.length, "startup app")}`,
+        "They stay installed and open when you start them",
+        startupOff.map((i) => ({ name: startupName(i), status: "running" })),
+      );
+      for (const [n, i] of startupOff.entries()) {
+        try {
+          await api.startupSet(i.id, false);
+          simple.startupOff.push(i.id);
+          step.items[n].status = "done";
+        } catch (e) {
+          step.items[n].status = "warn";
+          step.items[n].detail = (e as Error).message;
+        }
+      }
+      const failed = startupOff.length - simple.startupOff.length;
+      step.label = "Startup apps";
+      step.status = failed ? "warn" : "done";
+      step.detail = `${simple.startupOff.length} turned off${failed ? `, ${failed} couldn't be changed` : ""}`;
+    }
+
     const upkeep = logStep("Turning on automatic maintenance", "Keeps these settings in place and starts with Windows");
     const ok = await saveSettings({ autopilot: true, background_enabled: true, start_with_windows: true });
     if (!ok) {
@@ -391,6 +432,7 @@ export async function runSimpleOptimize() {
     // filters, swamped cores, slow links). Read-only; the result links to it.
     const check = logStep("Checking for stutter problems", "Only looks, changes nothing");
     const health = await api.healthScan().catch(() => null);
+    simple.findings = health?.findings ?? null;
     simple.problems = health ? health.findings.filter((f) => f.severity === "high" || f.severity === "medium").length : null;
     check.label = "Stutter check";
     check.status = simple.problems === null ? "skip" : simple.problems > 0 ? "warn" : "done";

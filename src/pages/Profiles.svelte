@@ -5,23 +5,19 @@
   import Icon from "../lib/components/Icon.svelte";
   import Modal from "../lib/components/Modal.svelte";
   import RiskBadge from "../lib/components/RiskBadge.svelte";
-  import SliderField from "../lib/components/SliderField.svelte";
   import Toggle from "../lib/components/Toggle.svelte";
   import { CATEGORY_LABEL, PRIORITY_LABEL } from "../lib/format";
   import { app, isManual, isReversible, saveSettings, statusOf, toast, tweakName } from "../lib/state.svelte";
-  import type { GameProfile, GpuInfo, GpuSettings, Priority } from "../lib/types";
+  import type { GameProfile, Priority } from "../lib/types";
 
   let profiles = $state<GameProfile[] | null>(null);
   let loadError = $state<string | null>(null);
-  let gpus = $state<GpuInfo[]>([]);
 
   // editor
   let editorOpen = $state(false);
   let draft = $state<GameProfile | null>(null);
   let isNew = $state(false);
   let exeInput = $state("");
-  let useGpu = $state(false);
-  let gpuDraft = $state<GpuSettings>({ core_offset_mhz: 0, mem_offset_mhz: 0, power_limit_pct: null });
   let priority = $state<Priority | "">("");
   let saving = $state(false);
   let formError = $state<string | null>(null);
@@ -34,7 +30,6 @@
   let deleteTarget = $state<GameProfile | null>(null);
   let deleteOpen = $state(false);
 
-  let ocGpu = $derived(gpus.find((g) => g.oc_supported && g.limits) ?? null);
   let bgOn = $derived(app.settings?.background_enabled ?? false);
 
   let eligible = $derived(
@@ -61,19 +56,10 @@
     } catch (e) {
       loadError = (e as Error).message;
     }
-    try {
-      gpus = await api.gpuList();
-    } catch {
-      gpus = [];
-    }
   });
 
   function newId(): string {
     return typeof crypto?.randomUUID === "function" ? crypto.randomUUID() : `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  }
-
-  function stockGpu(): GpuSettings {
-    return { core_offset_mhz: 0, mem_offset_mhz: 0, power_limit_pct: ocGpu?.limits?.power_limit_pct ? 100 : null };
   }
 
   function edit(p: GameProfile | null) {
@@ -81,8 +67,6 @@
     draft = p
       ? { ...structuredClone($state.snapshot(p)), boost: p.boost ?? false }
       : { id: newId(), name: "", executables: [], tweak_ids: [], gpu: null, priority: null, enabled: true, boost: false };
-    useGpu = !!draft.gpu;
-    gpuDraft = draft.gpu ? { ...draft.gpu } : stockGpu();
     priority = draft.priority ?? "";
     exeInput = "";
     tweakSearch = "";
@@ -129,7 +113,7 @@
     const profile: GameProfile = {
       ...$state.snapshot(draft),
       name: draft.name.trim(),
-      gpu: useGpu && ocGpu ? { ...gpuDraft } : null,
+      gpu: null,
       priority: priority || null,
     };
     saving = true;
@@ -162,19 +146,13 @@
     }
   }
 
-  function gpuSummary(g: GpuSettings): string {
-    const s = (v: number) => (v > 0 ? `+${v}` : `${v}`);
-    const parts = [`core ${s(g.core_offset_mhz)} MHz`, `memory ${s(g.mem_offset_mhz)} MHz`];
-    if (g.power_limit_pct !== null) parts.push(`power ${g.power_limit_pct}%`);
-    return parts.join(", ");
-  }
 </script>
 
 <div class="page">
   <div class="page-head">
     <div>
       <h1>Game profiles</h1>
-      <p class="sub">When a listed program starts, Leantune applies the profile's tweaks and GPU settings, and undoes them when the last one exits.</p>
+      <p class="sub">When a listed program starts, Leantune applies the profile's tweaks and undoes them when the last one exits.</p>
     </div>
     <div class="actions">
       <button class="btn primary" onclick={() => edit(null)}><Icon name="plus" size={14} /> New profile</button>
@@ -206,7 +184,7 @@
   {:else if !profiles.length}
     <div class="card empty">
       <h3>No profiles yet</h3>
-      <p>Create one to apply tweaks or a GPU overclock only while a specific game is running.</p>
+      <p>Create one to apply tweaks only while a specific game is running.</p>
       <p style="margin-top:12px"><button class="btn primary" onclick={() => edit(null)}>New profile</button></p>
     </div>
   {:else}
@@ -232,8 +210,6 @@
             <dd class="exes">{#each p.executables as e (e)}<span class="tag mono">{e}</span>{/each}</dd>
             <dt>Tweaks</dt>
             <dd>{p.tweak_ids.length ? p.tweak_ids.map(tweakName).join(", ") : "None"}</dd>
-            <dt>GPU</dt>
-            <dd>{p.gpu ? gpuSummary(p.gpu) : "Unchanged"}</dd>
             <dt>Priority</dt>
             <dd>{p.priority ? PRIORITY_LABEL[p.priority] : "Unchanged"}</dd>
             <dt>Boost</dt>
@@ -323,33 +299,6 @@
           {/each}
         </ul>
         <span class="hint">Only reversible tweaks that don't lower security can be used in profiles, since they're applied without the review dialog. Tweaks already applied stay applied when the game exits.</span>
-      </div>
-
-      <div class="field">
-        <span class="label">GPU <span class="tag warn">Experimental</span></span>
-        {#if !app.settings?.experimental}
-          <span class="muted small">
-            GPU overclocking is experimental. Turn on experimental features in Settings to use it here.
-            {#if draft.gpu}This profile's GPU settings are kept but not applied until you do.{/if}
-          </span>
-        {:else if ocGpu && ocGpu.limits}
-          <label class="check">
-            <input type="checkbox" bind:checked={useGpu} />
-            <span>Apply GPU settings to {ocGpu.name} while the game runs</span>
-          </label>
-          {#if useGpu}
-            <div class="gpu-grid">
-              <SliderField label="Core clock offset" bind:value={gpuDraft.core_offset_mhz} min={ocGpu.limits.core_offset_mhz.min} max={ocGpu.limits.core_offset_mhz.max} step={5} unit="MHz" stock={0} signed />
-              <SliderField label="Memory clock offset" bind:value={gpuDraft.mem_offset_mhz} min={ocGpu.limits.mem_offset_mhz.min} max={ocGpu.limits.mem_offset_mhz.max} step={10} unit="MHz" stock={0} signed />
-              {#if ocGpu.limits.power_limit_pct && gpuDraft.power_limit_pct !== null}
-                <SliderField label="Power limit" bind:value={() => gpuDraft.power_limit_pct ?? 100, (v) => (gpuDraft.power_limit_pct = v)} min={ocGpu.limits.power_limit_pct.min} max={ocGpu.limits.power_limit_pct.max} unit="%" stock={100} />
-              {/if}
-            </div>
-            <span class="hint">Restored to the previous settings when the game exits. Test values on the GPU page first.</span>
-          {/if}
-        {:else}
-          <span class="muted small">No GPU on this PC supports overclocking through Leantune.</span>
-        {/if}
       </div>
 
       <div class="field">
@@ -528,14 +477,6 @@
   }
   .tpick .check:hover {
     background: var(--hover);
-  }
-  .gpu-grid {
-    display: grid;
-    gap: 14px;
-    padding: 12px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--bg);
   }
   .two {
     display: grid;

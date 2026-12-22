@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 430" width="720" height="430" role="img" aria-label="Claude app: 1 click Code, 2 pick Local, 3 pick your empty folder, 4 set Manual, 5 pick the newest Opus">
+<title>Claude app: 1 click Code, 2 pick Local, 3 pick your empty folder, 4 set Manual, 5 pick the newest Opus</title>
+<rect x="1" y="1" width="718" height="428" rx="16" fill="#14171e" stroke="#2c323e" stroke-width="1.5"/>
+<rect x="1" y="1" width="718" height="44" rx="16" fill="#1b1f28"/>
+<rect x="1" y="28" width="718" height="17" rx="0" fill="#1b1f28"/>
+<text x="20" y="30" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="18" font-weight="600" fill="#8f99a8" text-anchor="start">Claude</text>
+<path d="M618 23h12" stroke="#8f99a8" stroke-width="1.8" fill="none"/><path d="M652 17h11v11h-11z" stroke="#8f99a8" stroke-width="1.8" fill="none"/><path d="M686 17l11 11M697 17l-11 11" stroke="#8f99a8" stroke-width="1.8" fill="none"/>
+<path d="M2 45h189v383H17a15 15 0 0 1-15-15z" fill="#101319"/>
+<rect x="20" y="130" width="130" height="9" rx="4" fill="#262b36"/><rect x="20" y="156" width="150" height="9" rx="4" fill="#262b36"/><rect x="20" y="182" width="110" height="9" rx="4" fill="#262b36"/><rect x="20" y="208" width="140" height="9" rx="4" fill="#262b36"/><rect x="20" y="234" width="120" height="9" rx="4" fill="#262b36"/>
+<rect x="16" y="60" width="48" height="40" rx="9" fill="#1b1f28"/>
+<rect x="70" y="60" width="104" height="40" rx="9" fill="#2b3242"/>
+<text x="122" y="87" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="700" fill="#fff" text-anchor="middle">Code</text>
+<rect x="67" y="57" width="110" height="46" rx="12" fill="none" stroke="#eab65f" stroke-width="3.5"/>
+<circle cx="178" cy="56" r="17" fill="#eab65f"/><text x="178" y="63.5" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="700" fill="#1a1306" text-anchor="middle">1</text>
+<text x="455" y="150" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="22" font-weight="400" fill="#8f99a8" text-anchor="middle">Set these before you type</text>
+<rect x="212" y="190" width="488" height="200" rx="16" fill="#1b1f28" stroke="#343b49" stroke-width="1.5"/>
+<text x="234" y="232" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="400" fill="#7d8796" text-anchor="start">Describe a task or ask a question</text>
+<rect x="228" y="330" width="84" height="42" rx="10" fill="#232834"/><text x="270.0" y="358" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="20" font-weight="600" fill="#eef1f6" text-anchor="middle">Local</text><rect x="225" y="327" width="90" height="48" rx="12" fill="none" stroke="#eab65f" stroke-width="3.5"/>
+<rect x="326" y="330" width="112" height="42" rx="10" fill="#232834"/><text x="382.0" y="358" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="20" font-weight="600" fill="#eef1f6" text-anchor="middle">pc-tune</text><rect x="323" y="327" width="118" height="48" rx="12" fill="none" stroke="#eab65f" stroke-width="3.5"/>
+<rect x="452" y="330" width="104" height="42" rx="10" fill="#232834"/><text x="504.0" y="358" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="20" font-weight="600" fill="#eef1f6" text-anchor="middle">Manual</text><rect x="449" y="327" width="110" height="48" rx="12" fill="none" stroke="#eab65f" stroke-width="3.5"/>
+<rect x="570" y="330" width="114" height="42" rx="10" fill="#232834"/><text x="627.0" y="358" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="20" font-weight="600" fill="#eef1f6" text-anchor="middle">Opus</text><rect x="567" y="327" width="120" height="48" rx="12" fill="none" stroke="#eab65f" stroke-width="3.5"/>
+<circle cx="270" cy="306" r="17" fill="#eab65f"/><text x="270" y="313.5" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="700" fill="#1a1306" text-anchor="middle">2</text>
+<circle cx="382" cy="306" r="17" fill="#eab65f"/><text x="382" y="313.5" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="700" fill="#1a1306" text-anchor="middle">3</text>
+<circle cx="504" cy="306" r="17" fill="#eab65f"/><text x="504" y="313.5" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="700" fill="#1a1306" text-anchor="middle">4</text>
+<circle cx="627" cy="306" r="17" fill="#eab65f"/><text x="627" y="313.5" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="700" fill="#1a1306" text-anchor="middle">5</text>
+</svg>

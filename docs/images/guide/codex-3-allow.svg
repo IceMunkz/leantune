@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 406" width="720" height="406" role="img" aria-label="ChatGPT app asks to run a command. Check it says icemunkz.github.io/leantune or easy-mode.ps1, then click Allow once. Anything else, click Deny.">
+<title>ChatGPT app asks to run a command. Check it says icemunkz.github.io/leantune or easy-mode.ps1, then click Allow once. Anything else, click Deny.</title>
+<rect x="1" y="1" width="718" height="404" rx="16" fill="#14171e" stroke="#2c323e" stroke-width="1.5"/>
+<rect x="1" y="1" width="718" height="44" rx="16" fill="#1b1f28"/>
+<rect x="1" y="28" width="718" height="17" rx="0" fill="#1b1f28"/>
+<text x="20" y="30" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="18" font-weight="600" fill="#8f99a8" text-anchor="start">ChatGPT</text>
+<path d="M618 23h12" stroke="#8f99a8" stroke-width="1.8" fill="none"/><path d="M652 17h11v11h-11z" stroke="#8f99a8" stroke-width="1.8" fill="none"/><path d="M686 17l11 11M697 17l-11 11" stroke="#8f99a8" stroke-width="1.8" fill="none"/>
+<rect x="24" y="66" width="672" height="232" rx="16" fill="#1b1f28" stroke="#343b49" stroke-width="1.5"/>
+<text x="48" y="106" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" fill="#fff" text-anchor="start">Allow ChatGPT to run this command?</text>
+<rect x="48" y="124" width="624" height="92" rx="10" fill="#0b0d12"/>
+<text x="66" y="162" font-family="Cascadia Mono, Consolas, monospace" font-size="20" font-weight="400" fill="#8f99a8" text-anchor="start">Invoke-WebRequest ... https://</text>
+<text x="66" y="194" font-family="Cascadia Mono, Consolas, monospace" font-size="20" font-weight="400" fill="#92c0fa" text-anchor="start">icemunkz.github.io/leantune/easy/...</text>
+<rect x="58" y="170" width="452" height="36" rx="8" fill="none" stroke="#eab65f" stroke-width="3.5"/>
+<circle cx="536" cy="188" r="17" fill="#eab65f"/><text x="536" y="195.5" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="700" fill="#1a1306" text-anchor="middle">1</text>
+<rect x="420" y="236" width="96" height="44" rx="10" fill="#2b3242"/>
+<text x="468" y="265" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="20" font-weight="600" fill="#eef1f6" text-anchor="middle">Deny</text>
+<rect x="530" y="236" width="142" height="44" rx="10" fill="#5b9ef0"/>
+<text x="601" y="265" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" fill="#07111f" text-anchor="middle">Allow once</text>
+<rect x="526" y="232" width="150" height="52" rx="12" fill="none" stroke="#eab65f" stroke-width="3.5"/>
+<circle cx="676" cy="232" r="17" fill="#eab65f"/><text x="676" y="239.5" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="700" fill="#1a1306" text-anchor="middle">2</text>
+<circle cx="44" cy="334" r="17" fill="#eab65f"/><text x="44" y="341.5" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="700" fill="#1a1306" text-anchor="middle">1</text>
+<text x="72" y="341" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="400" fill="#bfc6d1" text-anchor="start">Check it says icemunkz.github.io/leantune or easy-mode.ps1</text>
+<circle cx="44" cy="374" r="17" fill="#eab65f"/><text x="44" y="381.5" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="700" fill="#1a1306" text-anchor="middle">2</text>
+<text x="72" y="381" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="400" fill="#bfc6d1" text-anchor="start">Click Allow once. Anything else? Click Deny.</text>
+</svg>

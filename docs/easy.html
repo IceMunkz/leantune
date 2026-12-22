@@ -100,10 +100,17 @@
     <p class="lead reveal" style="--d:.1s">Pick one. Do what it says. Stop.</p>
     <div class="cta reveal" style="--d:.15s">
       <a class="btn btn-primary" href="#app">Tune my PC</a>
+      <a class="btn btn-ghost" href="#ai">Use AI instead</a>
       <a class="btn btn-ghost" href="#broken">My PC is broken</a>
     </div>
   </div>
 </header>
+
+<nav class="wrap which" aria-label="Which guide do you want?">
+  <a href="easy.html" class="here" aria-current="page"><b>1. Really simple</b><span>Start here. Pictures. Just do what it says.</span><em>You're here</em></a>
+  <a href="ai-guide.html"><b>2. Idiot-proof guide</b><span>Stuck, or it said STOP? Every step explained.</span></a>
+  <a href="prompts.html"><b>3. All the prompts</b><span>Only if you know PCs and want to choose.</span></a>
+</nav>
 
 <div class="wrap easy">
   <div class="prose guide">
@@ -133,21 +140,63 @@
     <section id="ai" aria-labelledby="h-ai">
       <span class="eyebrow">Only if you really want to use AI</span>
       <h2 id="h-ai">The AI way</h2>
-      <p>You need a <b>paid</b> Claude plan. Use the app or the AI, not both.</p>
-      <ol class="easy-steps">
-        <li>Install the <a href="https://claude.com/download"><b>Claude app</b></a>, sign in and click <b>Code</b>.</li>
-        <li>Make an empty folder on your PC. In the app, pick <b>Local</b> and open that folder.</li>
-        <li>Pick the newest <b>Opus</b>. Set the mode to <b>Manual</b>.</li>
-        <li>Click <b>Copy prompt</b> below. Paste it in. Don't add anything. Press <b>Enter</b>.</li>
-        <li>Answer its questions. When Windows asks, click <b>Yes</b>.</li>
-        <li>Restart. <b>Done.</b></li>
-      </ol>
+      <p>Use Leantune or the AI, not both. Which app do you pay for? Click it.</p>
+      <details class="app" id="claude" name="which-app">
+        <summary><b>I have Claude</b><span>Show me the steps</span></summary>
+        <ol class="easy-steps">
+        <li>Install the <a href="https://claude.com/download"><b>Claude app</b></a> and sign in. You need a <b>paid</b> plan.</li>
+        <li>Make a new empty folder in Documents. Call it <b>pc-tune</b>.</li>
+        <li>Set the app up like this:
+          <img class="pic" src="images/guide/claude-1-set-up.svg" width="720" height="430" loading="lazy" alt="Drawing of the Claude app: 1 the Code tab, then under the message box 2 Local, 3 your folder, 4 Manual, 5 Opus">
+          <ul class="key"><li><b>1</b> Click <b>Code</b>.</li><li><b>2</b> Pick <b>Local</b>.</li><li><b>3</b> Open your <b>pc-tune</b> folder. If it asks, click <b>Trust workspace</b>.</li><li><b>4</b> Set this to <b>Manual</b>.</li><li><b>5</b> Pick the newest <b>Opus</b>.</li></ul>
+        </li>
+        <li>Click <button class="btn btn-primary btn-sm copy" type="button" data-copy="p-easy-mode">Copy prompt</button> then paste it in and press <b>Enter</b>.
+          <img class="pic" src="images/guide/claude-2-paste.svg" width="720" height="300" loading="lazy" alt="Drawing: press Ctrl and V to paste the prompt, then Enter. Add nothing else">
+        </li>
+        <li>It asks before it runs things. Check, then allow it.
+          <img class="pic" src="images/guide/claude-3-allow.svg" width="720" height="406" loading="lazy" alt="Drawing of Claude asking to run a command: check it says icemunkz.github.io/leantune or easy-mode.ps1, then click Allow once. Anything else, click Deny">
+        </li>
+        <li>Answer its questions. When Windows asks, click <b>Yes</b>.
+          <img class="pic" src="images/guide/windows-yes.svg" width="720" height="380" loading="lazy" alt="Drawing of the Windows permission box for Windows PowerShell by Microsoft Windows, with Yes marked">
+        </li>
+        <li>Look for this on your desktop. Restart. <b>Done.</b>
+          <img class="pic" src="images/guide/undo-file.svg" width="720" height="300" loading="lazy" alt="Drawing of the UNDO PC TUNE file on the desktop. Keep it: double-click it and restart if something is wrong">
+        </li>
+        </ol>
+      </details>
+      <details class="app" id="codex" name="which-app">
+        <summary><b>I have ChatGPT</b><span>Show me the steps</span></summary>
+        <p class="note warn"><b>We haven't tested this one with ChatGPT yet.</b> It uses the same rules and the same script, but read what it asks before you say yes. If it says something was blocked, tell it: <b>Ask me for approval to run that outside the sandbox.</b></p>
+        <ol class="easy-steps">
+        <li>Install the <a href="https://apps.microsoft.com/detail/9plm9xgg6vks"><b>ChatGPT app</b></a> and sign in. You need a <b>paid</b> plan.</li>
+        <li>Make a new empty folder in Documents. Call it <b>pc-tune</b>.</li>
+        <li>Set the app up like this:
+          <img class="pic" src="images/guide/codex-1-set-up.svg" width="720" height="430" loading="lazy" alt="Drawing of the ChatGPT app: 1 Codex at the top left, then under the message box 2 your folder, 3 Ask for approval, 4 GPT Astra">
+          <ul class="key"><li><b>1</b> Switch to <b>Codex</b>.</li><li><b>2</b> Click <b>Choose project</b> and pick your <b>pc-tune</b> folder.</li><li><b>3</b> Set this to <b>Ask for approval</b>. Not "Approve for me", not "Full access".</li><li><b>4</b> Pick <b>GPT-6.3 Astra</b>.</li></ul>
+        </li>
+        <li>Click <button class="btn btn-primary btn-sm copy" type="button" data-copy="p-easy-mode">Copy prompt</button> then paste it in and press <b>Enter</b>.
+          <img class="pic" src="images/guide/codex-2-paste.svg" width="720" height="300" loading="lazy" alt="Drawing: press Ctrl and V to paste the prompt, then Enter. Add nothing else">
+        </li>
+        <li>It asks before it runs things. Check, then allow it.
+          <img class="pic" src="images/guide/codex-3-allow.svg" width="720" height="406" loading="lazy" alt="Drawing of ChatGPT asking to run a command: check it says icemunkz.github.io/leantune or easy-mode.ps1, then click Allow once. Anything else, click Deny">
+        </li>
+        <li>Answer its questions. When Windows asks, click <b>Yes</b>.
+          <img class="pic" src="images/guide/windows-yes.svg" width="720" height="380" loading="lazy" alt="Drawing of the Windows permission box for Windows PowerShell by Microsoft Windows, with Yes marked">
+        </li>
+        <li>Look for this on your desktop. Restart. <b>Done.</b>
+          <img class="pic" src="images/guide/undo-file.svg" width="720" height="300" loading="lazy" alt="Drawing of the UNDO PC TUNE file on the desktop. Keep it: double-click it and restart if something is wrong">
+        </li>
+        </ol>
+      </details>
+      <p class="muted">These are drawings, so your screen may look a bit different. Button names checked December 2026. Model names change often: pick the newest one.</p>
+      <p class="note"><b>Stuck? It said STOP? Not sure what to click?</b> The <a href="ai-guide.html">idiot-proof guide</a> explains every step and every message.</p>
+      <h3>The prompt</h3>
       <!-- prompts:easy:start -->
       <div class="prompt-box">
         <div class="prompt-bar"><span>The prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-easy-mode">Copy prompt</button></div>
         <pre id="p-easy-mode" tabindex="0"><code>Use PowerShell to download https://icemunkz.github.io/leantune/easy/rules.txt,
-read all of it, and follow it for this whole chat to tune this PC with
-Leantune Easy mode. If you can't, stop and send me to
+read all of it, down to END OF RULES, and follow it for this whole chat to tune
+this PC with Leantune Easy mode. If you can't, stop and send me to
 https://icemunkz.github.io/leantune/easy.html. Don't do it your own way.</code></pre>
       </div>
       <!-- prompts:easy:end -->

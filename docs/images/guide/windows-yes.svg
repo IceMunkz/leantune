@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380" width="720" height="380" role="img" aria-label="Windows asks if you want to allow Windows PowerShell, from Microsoft Windows, to make changes. Click Yes.">
+<title>Windows asks if you want to allow Windows PowerShell, from Microsoft Windows, to make changes. Click Yes.</title>
+<rect x="1" y="1" width="718" height="378" rx="16" fill="#0b0d12" stroke="#2c323e" stroke-width="1.5"/>
+<rect x="130" y="28" width="460" height="322" rx="12" fill="#1f2430" stroke="#3a4252" stroke-width="1.5"/>
+<rect x="130" y="28" width="460" height="84" rx="12" fill="#2f5f9e"/>
+<rect x="130" y="90" width="460" height="22" rx="0" fill="#2f5f9e"/>
+<text x="152" y="58" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="16" font-weight="400" fill="#dbe8fa" text-anchor="start">User Account Control</text>
+<text x="152" y="90" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="22" font-weight="600" fill="#fff" text-anchor="start">Allow this app to make changes?</text>
+<rect x="152" y="134" width="50" height="50" rx="8" fill="#24508a"/>
+<text x="163" y="167" font-family="Cascadia Mono, Consolas, monospace" font-size="22" font-weight="700" fill="#fff" text-anchor="start">&gt;_</text>
+<text x="218" y="158" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="22" font-weight="600" fill="#fff" text-anchor="start">Windows PowerShell</text>
+<text x="218" y="184" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="17" font-weight="400" fill="#bfc6d1" text-anchor="start">Verified publisher: Microsoft Windows</text>
+<rect x="152" y="268" width="200" height="50" rx="8" fill="#5b9ef0"/>
+<text x="252" y="300" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" fill="#07111f" text-anchor="middle">Yes</text>
+<rect x="147" y="263" width="210" height="60" rx="12" fill="none" stroke="#eab65f" stroke-width="3.5"/>
+<rect x="368" y="268" width="200" height="50" rx="8" fill="#343b49"/>
+<text x="468" y="300" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="22" font-weight="600" fill="#eef1f6" text-anchor="middle">No</text>
+<text x="152" y="232" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="19" font-weight="600" fill="#eab65f" text-anchor="start">It must say Microsoft Windows.</text>
+</svg>

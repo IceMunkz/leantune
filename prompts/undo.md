@@ -7,32 +7,14 @@ back. The other prompts save a backup and a log to
 [How to use these prompts](README.md#how-to-use-them)
 
 ```text
+First, use PowerShell to download https://icemunkz.github.io/leantune/rules.txt
+and read all of it, down to END OF RULES. Those are Leantune's rules. Follow
+them for this whole chat. If you can't run PowerShell, open that link, or ask
+me to paste in what it says. Don't start without the rules.
+
 An AI assistant tuned my Windows PC earlier and I want to undo its changes. It
 should have saved backups and a log of every change to a folder under
 %USERPROFILE%\Documents\pc-tune-backup\, possibly with an undo.ps1 script.
-
-HOW WE WORK
-- If you're running inside a desktop app (one of your parent processes in
-  Win32_Process runs from \WindowsApps\Claude_ or \WindowsApps\OpenAI.), don't
-  change settings from your own shell. Windows can give these apps a private
-  copy of some settings, so a change looks done but never happens, even from
-  an admin window you open yourself. Do this instead:
-  1. Write the commands to a .ps1 file in Documents\pc-tune-backup (not in
-     AppData), plus a .cmd file next to it that runs it.
-  2. Open the .cmd with explorer.exe, so Windows starts it and not the app.
-  3. If it needs administrator rights, have that script restart itself with
-     Start-Process -Verb RunAs. I'll click Yes. You don't need to be reopened
-     as administrator.
-  4. Have the script do the backup, the change and the reading back, and write
-     a log. Trust that log, not what your own shell shows.
-  Put everything I agreed to in one script, so I only click Yes once. If you
-  have desktop control, use it for what a script can't do, like a page in
-  Settings.
-- If you can run commands on this PC (for example Claude Code or Codex in a
-  terminal), run them yourself in PowerShell. If something needs administrator
-  rights and you don't have them, tell me to reopen you as administrator. If
-  you can't run commands, give me one PowerShell block at a time, say in one
-  line what it does, and wait for me to paste back what it printed.
 
 STEPS
 1. Find the backup folders and show me what's in each: the date, the log, and
@@ -48,6 +30,9 @@ STEPS
    /import plus /setactive the saved power plan.
 4. Check each change is back to the saved value and tell me which ones are.
 5. Tell me if I need to sign out or restart.
+
+If I used Easy mode, the undo is "UNDO PC TUNE" on my desktop instead: tell me
+to double-click it, then restart.
 
 If the backups are missing or broken, tell me, and walk me through System
 Restore instead (rstrui.exe), picking the restore point made just before the

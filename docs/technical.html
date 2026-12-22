@@ -242,8 +242,10 @@
       <p>Covers the Run keys and both Startup folders. On and off use the same <code>StartupApproved</code> values Task Manager writes, so Task Manager and Settings agree; the entry itself is never edited or deleted.</p>
       <h3>Game Boost</h3>
       <p>Never touches game launchers, voice chat, overlays, anti-cheat, drivers, peripheral software, command-line tools or admin apps. The background apps it keeps (cloud sync, updaters) go into Windows' efficiency mode at below-normal priority while it's on.</p>
-      <h3>GPU tuning (experimental)</h3>
-      <p>Live telemetry, plus core and memory offsets and a power limit within safety caps. NVIDIA first, AMD best effort. Overclocking stays locked until you turn on <i>Experimental features</i> in Settings; turning it off resets every GPU to stock. If a session crashes, the overclock is reset on the next start.</p>
+      <h3>GPU readings</h3>
+      <p>Live temperature, clocks, load, power and fan speed. Leantune doesn't overclock. Versions up to 0.6.4 could, behind an <i>Experimental features</i> switch; if that was on, the next version puts the card back to stock the first time it starts.</p>
+      <h3>Optimization wizard</h3>
+      <p>A step-by-step way into the same engine as Optimize my PC. It checks the PC first without changing anything, then shows the full plan. What it says is left to do comes only from what it read, and a check that couldn't run is named, never counted as fine.</p>
     </section>
 
     <section id="provenance" aria-labelledby="h-prov">
@@ -289,7 +291,7 @@
             <tr><td><code>crates/startup</code></td><td>Startup apps: list, turn on or off like Task Manager, restore</td></tr>
             <tr><td><code>crates/setup</code></td><td>New PC setup: driver sources, winget apps, refresh rate</td></tr>
             <tr><td><code>crates/memory</code></td><td>Standby list cleaner and timer resolution</td></tr>
-            <tr><td><code>crates/gpu</code></td><td>GPU detection, telemetry, guarded overclocking</td></tr>
+            <tr><td><code>crates/gpu</code></td><td>GPU detection and telemetry, reset to stock</td></tr>
             <tr><td><code>src-tauri</code></td><td>The Tauri app: tray, window, commands, Autopilot</td></tr>
             <tr><td><code>src</code></td><td>The Svelte UI</td></tr>
           </tbody>

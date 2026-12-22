@@ -60,6 +60,14 @@
     Object.keys(map).forEach(function (id) { var s = document.getElementById(id); if (s) spy.observe(s); });
   }
 
+  // Really simple page: a link to one app's steps opens them.
+  var openTarget = function () {
+    var el = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    if (el && el.tagName === "DETAILS") { el.open = true; el.scrollIntoView(); }
+  };
+  openTarget();
+  window.addEventListener("hashchange", openTarget);
+
   // AI prompts page: copy a prompt to the clipboard.
   document.querySelectorAll("button[data-copy]").forEach(function (btn) {
     var label = btn.textContent;

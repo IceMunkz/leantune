@@ -454,26 +454,6 @@ sources = [
 ]
 
 [[tweak]]
-id = "gpu.lock_gpu_clocks"
-name = "Lock or flatten the GPU clock curve"
-category = "gpu"
-description = "Uses a voltage/frequency curve tool to hold the GPU at a fixed clock and voltage, so it doesn't keep switching clocks under changing load."
-risk = "advanced"
-evidence = "disputed"
-notes = "Modern NVIDIA GPUs still change clocks with temperature and power limits. Keep load temperatures reasonable. Leantune's GPU page handles simple offsets; curve locking needs MSI Afterburner or similar."
-manual_steps = '''
-1. Read Cancerogeno's 'A slightly better way to overclock and tweak your Nvidia GPU' (linked from Calypto's and amitxv's guides).
-2. In MSI Afterburner's curve editor (Ctrl+F), flatten the curve at your chosen clock/voltage point and apply.
-3. Stress-test (e.g. memtest_vulkan, OCCT, UNIGINE Superposition) and watch for artifacts or crashes.
-4. Save it as a profile; optionally load it at boot with a scheduled task ('MSIAfterburner.exe /Profile1 /Q').
-'''
-sources = [
-  { guide = "calypto", ref = "Lock GPU clocks (Cancerogeno's guide)" },
-  { guide = "amitxv", ref = "docs/configure-nvidia.md 3.4 Lock GPU Clocks/P-State 0; README 9.6 GPU; 11.27 MSI Afterburner" },
-  { guide = "fr33thy", ref = "Ultimate: 4 Installers/2 MSI Afterburner.ps1" },
-]
-
-[[tweak]]
 id = "gpu.static_fan_speed"
 name = "Use a static or aggressive GPU fan curve"
 category = "gpu"
@@ -532,18 +512,17 @@ sources = [
 
 [[tweak]]
 id = "gpu.monitor_settings"
-name = "Tune monitor settings (overdrive, overclock)"
+name = "Tune monitor settings (overdrive, refresh rate)"
 category = "gpu"
-description = "Sets the monitor's own options for responsiveness: highest refresh or overclock mode, a suitable overdrive level, and no adaptive brightness or dynamic backlight."
+description = "Sets the monitor's own options for responsiveness: its highest rated refresh rate, a suitable overdrive level, and no adaptive brightness or dynamic backlight."
 risk = "moderate"
 evidence = "measured"
-notes = "Too much overdrive causes overshoot (inverse ghosting). Overclocking with CRU can cause frame skipping; check it on testufo.com/frameskipping. FR33THY suggests turning VRR/G-SYNC off; that is a latency-versus-tearing preference."
+notes = "Too much overdrive causes overshoot (inverse ghosting). FR33THY suggests turning VRR/G-SYNC off; that is a latency-versus-tearing preference."
 manual_steps = '''
 1. Optionally factory-reset the monitor, then re-configure it.
-2. Enable any overclock / highest refresh mode in the monitor menu.
+2. Pick the highest refresh rate the monitor's maker lists for it.
 3. Pick the highest overdrive level that doesn't overshoot (testufo.com ghosting test).
 4. Turn off adaptive brightness, dynamic contrast and variable backlight.
-5. Optionally overclock with Custom Resolution Utility and check for frame skipping.
 '''
 sources = [
   { guide = "amitxv", ref = "README 8.7 Monitor" },
@@ -569,25 +548,6 @@ manual_steps = '''
 sources = [
   { guide = "calypto", ref = "AMD GPUs (Radeon Software settings)" },
   { guide = "fr33thy", ref = "Ultimate: 5 Graphics/6 Amd Settings.ps1" },
-]
-
-[[tweak]]
-id = "gpu.amd_morepowertool_min_clocks"
-name = "AMD RDNA1/2: raise minimum clocks with MorePowerTool"
-category = "gpu"
-description = "Uses MorePowerTool and MoreClockTool to set sensible minimum SoC, fabric and core clocks and a stronger fan curve, so RX 5000/6000 cards stop downclocking mid-game."
-risk = "advanced"
-evidence = "disputed"
-notes = "RX 5000/6000 only (RX 7000 PowerPlay tables are locked). Values that are too high cause stutter or crashes and the driver silently falls back to defaults. Driver updates wipe the soft PowerPlay table; save your settings."
-manual_steps = '''
-1. Dump your VBIOS with GPU-Z and load it in MorePowerTool.
-2. Set modest minimum SoC and Fclk frequencies (Calypto's starting point for RX 6000: about 1100 and 1800 MHz); leave Dcefclk and the GFX range at default.
-3. Optionally turn Zero RPM off, then Write SPPT and restart the driver or reboot.
-4. Use MoreClockTool for min/max core clocks and the fan curve.
-5. Check in HWiNFO that the minimums hold; save the profile for after driver updates.
-'''
-sources = [
-  { guide = "calypto", ref = "AMD GPUs (MorePowerTool, MoreClockTool)" },
 ]
 
 [[tweak]]
