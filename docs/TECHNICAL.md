@@ -132,7 +132,7 @@ tools keep their own backup and have their own button.
 | Game settings | **Put back** per game on the Game settings page | Yes |
 | Boost | **End Boost**, or the game that started it closes; if Leantune is killed mid-Boost, the next start puts things back | n/a |
 | Sleep mode | **Turn off** (card or tray), or a game starts; if Leantune is killed or Windows restarts while it's on, the next start puts the power plan and CPU settings back | n/a |
-| GPU overclock | Reset on the GPU page; if the PC crashes, reset to stock on the next start | n/a |
+| GPU overclock made with 0.6.4 or older | Reset to stock by itself on the next start | n/a |
 | Cleanup | Can't be undone: deleted files are gone | No |
 | Removed built-in Store apps | Can't be undone in the app: reinstall from the Store | No |
 
@@ -342,9 +342,8 @@ differ by less than normal run-to-run variation. Runs are saved in
 
 ### Game profiles and Boost
 
-- **Game profiles** ([`crates/profiles`](../crates/profiles)): apply tweaks,
-  process priority and GPU settings while a game runs, then undo them when it
-  exits.
+- **Game profiles** ([`crates/profiles`](../crates/profiles)): apply tweaks
+  and process priority while a game runs, then undo them when it exits.
 - **Boost** ([`crates/boost`](../crates/boost),
   [`src-tauri/src/boost_rt.rs`](../src-tauri/src/boost_rt.rs)): closes
   background apps and pauses services a game doesn't need, then brings them
@@ -381,13 +380,21 @@ switch MSI on or off and set interrupt priority per device, with
 **Restore original settings**. Storage controllers are locked. Changes need a
 restart.
 
-### GPU tuning
+### GPU readings
 
-[`crates/gpu`](../crates/gpu): live telemetry, plus core and memory clock
-offsets and a power limit within safe limits. NVIDIA first, AMD best effort.
-Overclocking is **experimental**: it stays locked until *Experimental
-features* is turned on in Settings. A guard file (`gpu-guard.json`) means
-that if a session crashes, the overclock is reset on the next start.
+[`crates/gpu`](../crates/gpu): live temperature, clocks, load, power and fan
+speed. Leantune doesn't overclock. Versions up to 0.6.4 could, behind an
+*Experimental features* switch. If that was on, the next version puts the card
+back to stock the first time it starts.
+
+### Optimization wizard
+
+[`src/pages/Wizard.svelte`](../src/pages/Wizard.svelte): a step-by-step way
+into the same engine as **Optimize my PC**. It runs the stutter check, PC
+health, screens, startup apps and junk scan first (all read-only), then shows
+the full plan. Its "Worth doing yourself" list only holds what those checks
+read from the PC, and a check that couldn't run is named, never counted as
+fine.
 
 ## When it goes online
 
@@ -432,7 +439,7 @@ without the window, tray or single-instance lock.
 | `crates/catalog` | The tweak catalog (TOML) and its validation |
 | `crates/cleanup` | Cleanup targets |
 | `crates/profiles` | Game profiles and the process watcher |
-| `crates/gpu` | GPU detection, telemetry, guarded overclocking |
+| `crates/gpu` | GPU detection and telemetry, reset to stock |
 | `crates/memory` | Standby list cleaner and timer resolution |
 | `crates/boost` | Boost: find, close and restore background apps and services |
 | `crates/sleep` | Sleep mode power changes and undo; efficiency mode for background apps; activity detection (video, game) for switching by itself |
@@ -483,7 +490,7 @@ installed Leantune's (`%ProgramData%\Leantune`).
 | Variable | Effect |
 |---|---|
 | `LEANTUNE_AS_INVOKER=1` | Build with the as-invoker manifest instead of requiring admin |
-| `LEANTUNE_DRY_RUN=1` | Nothing on the PC changes; every action only logs or reports what it would do. That covers tweaks (Tweaks page, History, Undo everything, game profiles and Autopilot; no restore point is made), cleanup, Boost, network (DNS, QoS, filters), MSI, startup apps, game settings, memory tools, GPU overclocking and resets, profile process priority, the Start with Windows task, New PC setup installs and refresh-rate changes, and `--undo-all`. Pair it with `LEANTUNE_DATA_DIR` so the test copy's records stay separate. |
+| `LEANTUNE_DRY_RUN=1` | Nothing on the PC changes; every action only logs or reports what it would do. That covers tweaks (Tweaks page, History, Undo everything, game profiles and Autopilot; no restore point is made), cleanup, Boost, network (DNS, QoS, filters), MSI, startup apps, game settings, memory tools, GPU resets, profile process priority, the Start with Windows task, New PC setup installs and refresh-rate changes, and `--undo-all`. Pair it with `LEANTUNE_DATA_DIR` so the test copy's records stay separate. |
 | `LEANTUNE_DATA_DIR` | Use another folder instead of `%ProgramData%\Leantune` |
 
 ## Testing and CI

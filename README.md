@@ -14,7 +14,7 @@
 
 ### [Download for Windows](https://github.com/IceMunkz/leantune/releases/latest)
 
-[Website](https://icemunkz.github.io/leantune/) · [Get it](#get-it) · [What it does](#what-it-does) · [Is it safe?](#is-it-safe) · [Questions](#questions) · [Technical details](docs/TECHNICAL.md)
+[Website](https://icemunkz.github.io/leantune/) · [Get it](#get-it) · [What it does](#what-it-does) · [Is it safe?](#is-it-safe) · [AI prompts](prompts/README.md) · [Questions](#questions) · [Technical details](docs/TECHNICAL.md)
 
 <img src="docs/images/simple-view.png" width="600" alt="Leantune's Simple view: one Optimize my PC button, with a list of what it does and what it never touches">
 
@@ -111,6 +111,13 @@ run it.
 - **PC health**: drive health and temperature, free space, a restart Windows
   is waiting for, and how old your graphics driver is, in plain words.
 
+### Not sure where to start?
+
+- **Optimization wizard**: walks you through it step by step. It checks your
+  PC, asks how far to go, offers your screen's full refresh rate and startup
+  apps to turn off, and shows the whole list before it starts. At the end it
+  tells you what's left to do yourself, using only what it read from your PC.
+
 ### New PC
 
 - **New PC setup**: for a fresh Windows install. It checks Windows Update,
@@ -124,8 +131,8 @@ run it.
 
 - **Autopilot** (on by default): runs quietly in the tray, keeps your
   settings applied, puts back any that a Windows update resets, and clears
-  temp files once a week. It never lowers security, removes apps or
-  overclocks on its own.
+  temp files once a week. It never lowers security or removes apps on its
+  own. Leantune never overclocks anything.
 
 ### Every setting, if you want it
 
@@ -138,10 +145,9 @@ made.
 <img src="docs/images/tweaks.png" alt="The Tweaks page: tweaks grouped by category, each with a risk badge, an evidence badge and whether it is applied">
 
 It also has a BIOS checklist, a memory cleaner, game profiles that kick in
-while a game runs, per-device interrupt settings, and GPU tuning. GPU
-overclocking is experimental and stays locked until you turn on
-**Settings > Experimental features**. How each tool works is in the
-[technical guide](docs/TECHNICAL.md#every-tool-in-detail).
+while a game runs, per-device interrupt settings, and live graphics card
+readings (temperature, clocks, load). Leantune never overclocks. How each tool
+works is in the [technical guide](docs/TECHNICAL.md#every-tool-in-detail).
 
 ## Is it safe?
 
@@ -173,6 +179,26 @@ overclocking is experimental and stays locked until you turn on
   It asks if you want everything put back first: tweaks, DNS, interrupt
   settings, network filters, game network priority, startup apps and game
   settings.
+
+## Rather use Claude or Codex?
+
+The **[prompts](prompts/README.md)** folder has ready-made prompts you can
+paste into Claude, Codex or another AI assistant to bring your PC up to the
+same standard without installing Leantune: a full tune-up, a read-only check,
+stutter fixing, game settings, new PC setup, cleanup, a BIOS checklist and
+undo, plus prompts for low-end PCs and laptops. Each prompt has the AI download
+[Leantune's rules](https://icemunkz.github.io/leantune/rules.txt) first, so it
+backs up, asks before changing anything, never lowers security or overclocks,
+skips placebo tweaks and only recommends what it can confirm. To send them to
+someone, use the [prompts page](https://icemunkz.github.io/leantune/prompts.html): every
+prompt with a copy button, and which AI to use.
+
+Beginner, or someone broke a PC? Use the
+**[really simple guide](https://icemunkz.github.io/leantune/easy.html)**, with
+pictures for the Claude and ChatGPT apps. Stuck, or want each step explained? The
+**[idiot-proof guide to AI tuning](https://icemunkz.github.io/leantune/ai-guide.html)**
+goes click by click, says what each message means, and covers what to do when
+it breaks.
 
 ## Questions
 

@@ -3,12 +3,14 @@
   import { api, onBoostUpdated } from "../lib/api";
   import ActivityLog from "../lib/components/ActivityLog.svelte";
   import Icon, { type IconName } from "../lib/components/Icon.svelte";
+  import LevelPicker, { LEVELS } from "../lib/components/LevelPicker.svelte";
   import SleepCard from "../lib/components/SleepCard.svelte";
   import { formatBytes, plural } from "../lib/format";
   import {
     app,
     loadAll,
     openAdvanced,
+    openWizard,
     runSimpleOptimize,
     setSimpleLevel,
     setView,
@@ -30,19 +32,6 @@
   let above = $derived(app.ready ? simpleAboveLevel(level) : []);
   let pendingReboot = $derived(pending.some((id) => tweakById(id)?.requires_reboot));
   let levelBusy = $state(false);
-
-  // How far the one click goes. Every level is fully undoable and never
-  // touches Xbox / game sign-in, apps, files or security.
-  const LEVELS: { id: SimpleLevel; label: string; tag: string; text: string }[] = [
-    { id: "safer", label: "Safer", tag: "Lowest risk", text: "Only changes with no realistic downside." },
-    { id: "balanced", label: "Balanced", tag: "Recommended", text: "The recommended set, including the best power plan." },
-    {
-      id: "max",
-      label: "Maximum",
-      tag: "Less safe",
-      text: "Adds performance tweaks with a cost: more power and heat, and a few Windows extras turned off.",
-    },
-  ];
 
   async function pickLevel(l: SimpleLevel) {
     if (l === level || levelBusy) return;
@@ -146,13 +135,14 @@
     "Never disables Xbox, game sign-in or multiplayer",
     "Never removes your apps, games or files",
     "Never lowers your PC's security",
+    "Never overclocks anything",
   ];
 
   // Plain-language doorways into the advanced features, so a first-time user can
   // reach them without hunting through the full app. Each opens the real page
   // but leaves Simple as the saved default (openAdvanced), so they come back
-  // here next launch. GPU tuning and BIOS steps stay behind "Advanced view" on
-  // purpose — they're not one-click-safe for a casual user.
+  // here next launch. BIOS steps stay behind "Advanced view" on
+  // purpose: they're not one-click-safe for a casual user.
   const more: { icon: IconName; title: string; text: string; open: () => void }[] = [
     {
       icon: "sparkle",
@@ -343,21 +333,7 @@
           Leantune has applied the {LEVELS.find((l) => l.id === level)?.label.toLowerCase()} level and is keeping your PC tuned
           automatically. There's nothing you need to do.
         </p>
-        <div class="levels" role="radiogroup" aria-label="How far to go">
-          {#each LEVELS as l (l.id)}
-            <button
-              class="level"
-              class:max={l.id === "max"}
-              role="radio"
-              aria-checked={level === l.id}
-              disabled={levelBusy}
-              onclick={() => pickLevel(l.id)}
-            >
-              <span class="lhead"><span class="lname">{l.label}</span><span class="ltag">{l.tag}</span></span>
-              <span class="ltext">{l.text}</span>
-            </button>
-          {/each}
-        </div>
+        <LevelPicker {level} disabled={levelBusy} onpick={pickLevel} />
         {#if above.length}
           <div class="callout info small above">
             <Icon name="info" />
@@ -368,7 +344,7 @@
           </div>
         {/if}
         <div class="actions">
-          <button class="btn" onclick={runSimpleOptimize}><Icon name="refresh" size={14} /> Check again</button>
+          <button class="btn" onclick={() => runSimpleOptimize()}><Icon name="refresh" size={14} /> Check again</button>
           {#if changedByLeantune}
             <button class="btn" onclick={undoEverything}><Icon name="undo" size={14} /> Undo everything</button>
           {/if}
@@ -391,21 +367,7 @@
         {/if}
 
 
-        <div class="levels" role="radiogroup" aria-label="How far to go">
-          {#each LEVELS as l (l.id)}
-            <button
-              class="level"
-              class:max={l.id === "max"}
-              role="radio"
-              aria-checked={level === l.id}
-              disabled={levelBusy}
-              onclick={() => pickLevel(l.id)}
-            >
-              <span class="lhead"><span class="lname">{l.label}</span><span class="ltag">{l.tag}</span></span>
-              <span class="ltext">{l.text}</span>
-            </button>
-          {/each}
-        </div>
+        <LevelPicker {level} disabled={levelBusy} onpick={pickLevel} />
         {#if above.length}
           <div class="callout info small above">
             <Icon name="info" />
@@ -416,7 +378,7 @@
           </div>
         {/if}
 
-        <button class="btn primary optimize" onclick={runSimpleOptimize}>
+        <button class="btn primary optimize" onclick={() => runSimpleOptimize()}>
           Optimize my PC
         </button>
         <p class="faint small count">
@@ -424,6 +386,17 @@
           {#if pendingReboot}Some finish after a restart.{/if}
         </p>
       </div>
+    {/if}
+
+    {#if app.ready && simple.phase === "idle"}
+      <button class="card fresh" onclick={openWizard}>
+        <span class="mic"><Icon name="sparkle" size={20} /></span>
+        <span class="mtext">
+          <span class="mt">Rather go step by step? Use the wizard</span>
+          <span class="md">It checks your PC first, asks a couple of simple questions, and shows you everything before it changes anything.</span>
+        </span>
+        <Icon name="chevron" size={15} />
+      </button>
     {/if}
 
     {#if app.ready && simple.phase === "idle"}
@@ -504,7 +477,7 @@
 
     <div class="foot">
       <button class="linklike" onclick={() => setView("advanced")}>Switch to Advanced view</button>
-      <span class="faint">the full app, with GPU tuning and BIOS steps — one click back to Simple any time</span>
+      <span class="faint">the full app, with every tweak and BIOS steps — one click back to Simple any time</span>
     </div>
   </div>
 </div>
@@ -585,61 +558,6 @@
   .count {
     margin-top: 10px;
     text-align: center;
-  }
-  .levels {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-bottom: 14px;
-    width: 100%;
-    text-align: left;
-  }
-  .level {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--text);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-  .level:hover:not(:disabled) {
-    border-color: var(--border-strong);
-    background: var(--surface-2);
-  }
-  .level[aria-checked="true"] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-  }
-  .level.max[aria-checked="true"] {
-    border-color: var(--warn);
-    background: var(--warn-soft);
-  }
-  .lhead {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 6px;
-  }
-  .lname {
-    font-weight: 600;
-  }
-  .ltag {
-    font-size: 11px;
-    color: var(--muted);
-    white-space: nowrap;
-  }
-  .level.max .ltag {
-    color: var(--warn);
-  }
-  .ltext {
-    font-size: 12px;
-    color: var(--text-2);
-    line-height: 1.35;
   }
   .hero .callout.above {
     margin: -4px 0 14px;
@@ -899,8 +817,7 @@
   }
   @media (max-width: 560px) {
     .promise .cols,
-    .mgrid,
-    .levels {
+    .mgrid {
       grid-template-columns: 1fr;
     }
     .boostcard {

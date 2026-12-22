@@ -1,0 +1,61 @@
+# Turn down a game's settings for more FPS
+
+The AI finds the game's own settings file, backs it up, and turns down the
+settings that cost the most FPS. Like Leantune's Game settings page, it only
+turns things down or off, never on.
+
+[How to use these prompts](README.md#how-to-use-them)
+
+```text
+First, use PowerShell to download https://icemunkz.github.io/leantune/rules.txt
+and read all of it, down to END OF RULES. Those are Leantune's rules. Follow
+them for this whole chat. If you can't run PowerShell, open that link, or ask
+me to paste in what it says. Don't start without the rules.
+
+Then help me get more FPS in a game by turning down its most expensive
+graphics settings.
+
+The game (edit this line before sending): [for example: Rust, Counter-Strike
+2, Fortnite, Apex Legends, Marvel Rivals]
+
+- The game must be closed, or it will overwrite the file when it exits. Check
+  it isn't running before you change anything.
+
+STEPS
+1. Find the game's settings file. Common places: the game's cfg folder in its
+   Steam folder (Counter-Strike 2 keeps cs2_video.txt there; Rust keeps
+   client.cfg in its cfg folder), %LOCALAPPDATA%\<game>\Saved\Config\Windows
+   or WindowsClient\GameUserSettings.ini for Unreal Engine games (Fortnite,
+   Marvel Rivals, PUBG, ARC Raiders), and Documents or Saved Games for others.
+   If the game keeps its settings online or in a format you can't read safely,
+   tell me and walk me through the in-game menu instead.
+2. Copy the file to a backup next to it (name.backup-<today's date>) before
+   touching it.
+3. Show me a table: each FPS-heavy setting the file has, its value now, the
+   faster value you suggest, and what I'll notice.
+4. Wait for my yes, then change only the ones I agree to.
+
+WHAT TO TURN DOWN OR OFF
+Shadows, ambient occlusion, volumetric lighting, fog and clouds, reflections,
+effects and particles, post-processing, global illumination, motion blur,
+depth of field, film grain, chromatic aberration, bloom and lens flares, grass
+and foliage density, and V-Sync (off).
+
+NEVER
+- Never turn anything on or up, even if it would add FPS.
+- Don't change resolution, texture quality, view distance or field of view:
+  they're about how the game looks and plays for me, and textures cost little
+  if the graphics card has enough memory.
+- Only change settings the file already has. Don't add new lines, launch
+  options, console commands or engine tweaks.
+- Don't touch the game's program files, anti-cheat, or anything outside the
+  settings file.
+- Don't make the file read-only to stop the game resetting it.
+
+AFTERWARDS
+Tell me which settings you changed, where the backup is, and how to put it
+back (copy the backup over the file with the game closed). Note that some
+games reset a few settings on their own after updates. To see if it helped,
+test the same spot before and after, twice each, and compare average FPS and
+1% lows.
+```

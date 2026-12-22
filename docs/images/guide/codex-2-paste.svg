@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" width="720" height="300" role="img" aria-label="ChatGPT app: press Ctrl and V to paste the prompt, then Enter. Add nothing else.">
+<title>ChatGPT app: press Ctrl and V to paste the prompt, then Enter. Add nothing else.</title>
+<rect x="1" y="1" width="718" height="298" rx="16" fill="#14171e" stroke="#2c323e" stroke-width="1.5"/>
+<rect x="1" y="1" width="718" height="44" rx="16" fill="#1b1f28"/>
+<rect x="1" y="28" width="718" height="17" rx="0" fill="#1b1f28"/>
+<text x="20" y="30" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="18" font-weight="600" fill="#8f99a8" text-anchor="start">ChatGPT</text>
+<path d="M618 23h12" stroke="#8f99a8" stroke-width="1.8" fill="none"/><path d="M652 17h11v11h-11z" stroke="#8f99a8" stroke-width="1.8" fill="none"/><path d="M686 17l11 11M697 17l-11 11" stroke="#8f99a8" stroke-width="1.8" fill="none"/>
+<rect x="24" y="70" width="672" height="150" rx="16" fill="#1b1f28" stroke="#4a86d4" stroke-width="1.5"/>
+<text x="46" y="108" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="400" fill="#eef1f6" text-anchor="start">Use PowerShell to download</text>
+<text x="46" y="138" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="400" fill="#92c0fa" text-anchor="start">https://icemunkz.github.io/leantune/easy/rules.txt,</text>
+<text x="46" y="168" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="400" fill="#eef1f6" text-anchor="start">read all of it, down to END OF RULES, and ...</text>
+<circle cx="662" cy="188" r="20" fill="#5b9ef0"/><path d="M662 198v-19M653 187l9-9 9 9" stroke="#07111f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="24" y="238" width="84" height="42" rx="9" fill="#2b3242" stroke="#4a5366" stroke-width="1.5"/>
+<text x="66" y="266" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="20" font-weight="600" fill="#fff" text-anchor="middle">Ctrl</text>
+<text x="120" y="266" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="22" font-weight="400" fill="#8f99a8" text-anchor="start">+</text>
+<rect x="144" y="238" width="48" height="42" rx="9" fill="#2b3242" stroke="#4a5366" stroke-width="1.5"/>
+<text x="168" y="266" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="20" font-weight="600" fill="#fff" text-anchor="middle">V</text>
+<text x="208" y="266" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="400" fill="#bfc6d1" text-anchor="start">to paste, then</text>
+<rect x="352" y="238" width="94" height="42" rx="9" fill="#2b3242" stroke="#4a5366" stroke-width="1.5"/>
+<text x="399" y="266" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="20" font-weight="600" fill="#fff" text-anchor="middle">Enter</text>
+<text x="462" y="266" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="600" fill="#eab65f" text-anchor="start">Add nothing else.</text>
+</svg>

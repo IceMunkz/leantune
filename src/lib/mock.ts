@@ -11,7 +11,6 @@ import type {
   CleanupTarget,
   GameProfile,
   GpuInfo,
-  GpuSettings,
   GpuTelemetry,
   Guide,
   HistoryItem,
@@ -973,18 +972,6 @@ const tweaks: Tweak[] = [
       "Make sure Windows is installed on a GPT disk (Disk Management > disk properties > Volumes).\nIn the BIOS boot section, set CSM / Legacy support to Disabled.\nSave and exit. If Windows doesn't boot, turn CSM back on.",
   }),
   t({
-    id: "bios.pbo_curve_optimizer",
-    name: "Tune PBO and Curve Optimizer",
-    category: "bios",
-    description: "Lowers per-core voltage so the CPU can boost higher within the same power and heat budget.",
-    risk: "advanced",
-    evidence: "measured",
-    notes: "Unstable values cause crashes that may only show up at idle or in specific games. Test thoroughly.",
-    sources: [{ guide: "calypto", ref: "BIOS > PBO" }],
-    manual_steps:
-      "In the BIOS, open Precision Boost Overdrive and set it to Advanced.\nSet Curve Optimizer to All Cores, Negative, magnitude 10.\nBoot and run a per-core stability test (for example CoreCycler) for several hours.\nIf stable, lower in steps of 5; if not, raise the magnitude back.",
-  }),
-  t({
     id: "bios.disable_c_states",
     name: "Disable CPU C-states",
     category: "bios",
@@ -1078,7 +1065,6 @@ let settings: AppSettings = {
   restore_point_before_apply: true,
   autopilot: true,
   always_on_top: false,
-  experimental: false,
   simple_level: "balanced",
   memory: {
     standby_cleaner: false,
@@ -1516,7 +1502,7 @@ let profiles: GameProfile[] = [
     name: "Counter-Strike 2",
     executables: ["cs2.exe"],
     tweak_ids: ["power.disable_core_parking", "gaming.mmcss_games_priority"],
-    gpu: { core_offset_mhz: 90, mem_offset_mhz: 500, power_limit_pct: 105 },
+    gpu: null,
     priority: "high",
     enabled: true, boost: false,
   },
@@ -1655,10 +1641,6 @@ const gpus: GpuInfo[] = [
     unsupported_reason: "Overclocking isn't available for integrated Radeon graphics.",
   },
 ];
-const gpuSettings: GpuSettings[] = [
-  { core_offset_mhz: 0, mem_offset_mhz: 0, power_limit_pct: 100 },
-  { core_offset_mhz: 0, mem_offset_mhz: 0, power_limit_pct: null },
-];
 const tele = { core: 1410, mem: 9502, temp: 46, power: 92, usage: 14, fan: 34 };
 
 // ---------- helpers ----------
@@ -1781,7 +1763,7 @@ const mockApps = [
   ["Google.Chrome", "Google Chrome", "browsers", null, true],
   ["Mozilla.Firefox", "Mozilla Firefox", "browsers", null, false],
   ["OBSProject.OBSStudio", "OBS Studio", "streaming", "Record or stream your games.", false],
-  ["Guru3D.Afterburner", "MSI Afterburner", "monitoring", "FPS and temperature overlay, fan curves. Works with any brand of card.", false],
+  ["Guru3D.Afterburner", "MSI Afterburner", "monitoring", "FPS and temperature overlay. Works with any brand of card.", false],
   ["REALiX.HWiNFO", "HWiNFO", "monitoring", "Every sensor in the PC: temperatures, clocks, voltages.", false],
   ["Logitech.GHUB", "Logitech G HUB", "peripherals", null, false],
   ["Microsoft.VCRedist.2015+.x64", "Visual C++ Redistributable (x64)", "runtimes", "Many games need it.", true],
@@ -2124,10 +2106,9 @@ export async function mockInvoke(cmd: string, args: Record<string, unknown>): Pr
         return { core_clock_mhz: 600, mem_clock_mhz: null, temp_c: 41 + Math.random() * 2, power_w: null, usage_pct: Math.round(Math.random() * 3), fan_pct: null } satisfies GpuTelemetry;
       }
       const busy = Math.random() < 0.15;
-      const oc = gpuSettings[0];
       tele.usage = walk(tele.usage, busy ? 70 : 12, 10, 0, 100);
-      tele.core = walk(tele.core, (tele.usage > 40 ? 1905 : 1410) + oc.core_offset_mhz, 40, 210, 2100);
-      tele.mem = walk(tele.mem, 9502 + oc.mem_offset_mhz, 2, 405, 11000);
+      tele.core = walk(tele.core, tele.usage > 40 ? 1905 : 1410, 40, 210, 2100);
+      tele.mem = walk(tele.mem, 9502, 2, 405, 11000);
       tele.power = walk(tele.power, 60 + tele.usage * 2.4, 8, 20, 370);
       tele.temp = walk(tele.temp, 42 + tele.usage * 0.32, 0.8, 30, 90);
       tele.fan = walk(tele.fan, tele.temp > 55 ? 52 : 34, 1, 0, 100);
@@ -2139,31 +2120,6 @@ export async function mockInvoke(cmd: string, args: Record<string, unknown>): Pr
         usage_pct: Math.round(tele.usage),
         fan_pct: Math.round(tele.fan),
       } satisfies GpuTelemetry;
-    }
-
-    case "gpu_current":
-      return { ...gpuSettings[args.index as number] };
-
-    case "gpu_apply": {
-      if (!settings.experimental) throw "GPU overclocking is experimental: turn on experimental features in Settings first";
-      const index = args.index as number;
-      const s = args.settings as GpuSettings;
-      const lim = gpus[index]?.limits;
-      if (!gpus[index]?.oc_supported || !lim) throw "Overclocking isn't supported on this GPU.";
-      const inRange = (v: number, r: { min: number; max: number }) => v >= r.min && v <= r.max;
-      if (!inRange(s.core_offset_mhz, lim.core_offset_mhz)) throw "Core offset is outside the allowed range.";
-      if (!inRange(s.mem_offset_mhz, lim.mem_offset_mhz)) throw "Memory offset is outside the allowed range.";
-      if (s.power_limit_pct !== null && lim.power_limit_pct && !inRange(s.power_limit_pct, lim.power_limit_pct)) {
-        throw "Power limit is outside the allowed range.";
-      }
-      gpuSettings[index] = { ...s };
-      return null;
-    }
-
-    case "gpu_reset": {
-      const index = args.index as number;
-      gpuSettings[index] = { core_offset_mhz: 0, mem_offset_mhz: 0, power_limit_pct: gpus[index]?.limits?.power_limit_pct ? 100 : null };
-      return null;
     }
 
     case "open_url":

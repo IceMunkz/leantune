@@ -239,8 +239,6 @@ export interface AppSettings {
   autopilot: boolean;
   /** Keep the window above other windows. */
   always_on_top: boolean;
-  /** Experimental features (GPU overclocking). Off by default. */
-  experimental: boolean;
   /** How far the Simple view's one click goes. */
   simple_level: SimpleLevel;
   memory: MemorySettings;

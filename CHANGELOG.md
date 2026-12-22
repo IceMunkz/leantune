@@ -24,11 +24,30 @@
 - **Bedtime timer** (off by default): once Sleep mode was on, the PC goes to
   sleep after the video ends and there has been no sound and no mouse or
   keyboard use for 30 minutes (you can change the wait).
+- **Optimization wizard.** Prefer to go step by step? It checks your PC first,
+  asks how far to go, offers your screen's full refresh rate and lets you pick
+  startup apps to turn off, then shows everything it will do before it starts.
+  At the end it lists what's left for you to do, using only what it actually
+  read from your PC.
 
 ### Changes
 
 - While Sleep mode is on, Autopilot waits with its tweak pass (it would
   switch the power plan back) and Leantune holds no fine timer resolution.
+- **Leantune no longer overclocks.** The graphics card sliders, the overclock
+  in game profiles and the Experimental features switch are gone. The GPU page
+  still shows live temperature, clocks and load. If you had an overclock from
+  Leantune, your card goes back to its normal speed the first time you open
+  this version.
+- **No more overclocking advice.** CPU, memory, graphics card and controller
+  overclocking are off the manual steps list. The memory maker's own XMP/EXPO
+  profile stays, with a step to check that the maker and your board both
+  support it.
+
+### Fixes
+
+- **Leaving New PC setup while it's testing a new refresh rate switches the
+  screen back.** Before, it kept a rate you hadn't confirmed.
 
 ## 0.6.4 (2026-12-12)
 

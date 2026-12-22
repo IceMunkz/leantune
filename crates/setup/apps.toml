@@ -79,7 +79,7 @@ note = "Play on this PC from another device."
 id = "Guru3D.Afterburner"
 name = "MSI Afterburner"
 group = "monitoring"
-note = "FPS and temperature overlay, fan curves. Works with any brand of card."
+note = "FPS and temperature overlay. Works with any brand of card."
 
 [[app]]
 id = "REALiX.HWiNFO"

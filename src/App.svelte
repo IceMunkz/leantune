@@ -5,7 +5,7 @@
   import ReviewDialog from "./lib/components/ReviewDialog.svelte";
   import Toasts from "./lib/components/Toasts.svelte";
   import { manualDoneCount } from "./lib/manual.svelte";
-  import { app, go, isManual, loadAll, nav, setView, toast, view, type Page } from "./lib/state.svelte";
+  import { app, go, isManual, loadAll, nav, setView, toast, view, wizard, type Page } from "./lib/state.svelte";
   import Boost from "./pages/Boost.svelte";
   import Cleanup from "./pages/Cleanup.svelte";
   import Gpu from "./pages/Gpu.svelte";
@@ -24,6 +24,7 @@
   import Simple from "./pages/Simple.svelte";
   import Startup from "./pages/Startup.svelte";
   import Tweaks from "./pages/Tweaks.svelte";
+  import Wizard from "./pages/Wizard.svelte";
 
   const NAV: { page: Page; label: string; icon: IconName }[] = [
     { page: "overview", label: "Overview", icon: "overview" },
@@ -87,7 +88,9 @@
   });
 </script>
 
-{#if view.mode === "simple"}
+{#if wizard.open}
+  <Wizard />
+{:else if view.mode === "simple"}
   <Simple />
 {:else}
 <a class="skip" href="#main" onclick={(e) => { e.preventDefault(); main?.focus(); }}>Skip to content</a>

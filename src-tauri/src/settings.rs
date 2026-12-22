@@ -30,9 +30,8 @@ pub struct AppSettings {
     /// Keep the window above other windows.
     #[serde(default)]
     pub always_on_top: bool,
-    /// Turn on experimental features: GPU overclocking (the GPU page and game
-    /// profiles). Off by default; with it off, no clock or power change is
-    /// ever applied.
+    /// Older versions could overclock the GPU with this on. No longer offered:
+    /// only read to put such an overclock back to stock (stock_clocks.rs).
     #[serde(default)]
     pub experimental: bool,
     /// The Simple view's level. Autopilot keeps "safer" to safe-risk tweaks.
@@ -302,7 +301,7 @@ mod tests {
         assert!(!s.start_with_windows);
         assert_eq!(s.memory, MemorySettings::default());
         assert!(!s.always_on_top);
-        assert!(!s.experimental, "overclocking stays off until you turn on experimental features");
+        assert!(!s.experimental, "nothing to reset on a fresh install");
         assert_eq!(s.boost, BoostSettings::default());
         assert!(s.boost.purge_standby);
         assert!(!s.network.game_qos);

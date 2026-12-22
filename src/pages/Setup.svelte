@@ -2,10 +2,10 @@
   import { onMount } from "svelte";
   import { api } from "../lib/api";
   import Icon from "../lib/components/Icon.svelte";
-  import Modal from "../lib/components/Modal.svelte";
+  import RefreshRates from "../lib/components/RefreshRates.svelte";
   import { plural } from "../lib/format";
   import { go, setView, toast, type Page } from "../lib/state.svelte";
-  import type { AppsReport, DisplayInfo, DriverItem, DriversReport, SetupApp, SetupStatus } from "../lib/types";
+  import type { AppsReport, DriverItem, DriversReport, SetupApp, SetupStatus } from "../lib/types";
 
   const CLASS_LABEL: Record<string, string> = {
     display: "Graphics",
@@ -24,7 +24,6 @@
     runtimes: "Runtimes games need",
     utilities: "Handy tools",
   };
-  const CONFIRM_SECONDS = 15;
 
   let status = $state<SetupStatus | null>(null);
 
@@ -118,59 +117,6 @@
     toast(bad ? "error" : "success", `Installed ${plural(ok, "app")}${bad ? `, ${bad} failed` : ""}`, bad ? ["The list shows why next to each one."] : []);
   }
 
-  // ---- display ----
-  let displays = $state<DisplayInfo[] | null>(null);
-  let pending = $state<{ device: string; before: number; hz: number; left: number } | null>(null);
-  let timer: ReturnType<typeof setInterval> | null = null;
-
-  async function loadDisplays() {
-    try {
-      displays = await api.setupDisplays();
-    } catch {
-      displays = [];
-    }
-  }
-
-  async function switchRefresh(d: DisplayInfo) {
-    try {
-      const before = await api.setupSetRefresh(d.device, d.max_hz);
-      pending = { device: d.device, before, hz: d.max_hz, left: CONFIRM_SECONDS };
-      timer = setInterval(() => {
-        if (!pending) return;
-        pending = { ...pending, left: pending.left - 1 };
-        if (pending.left <= 0) void revert();
-      }, 1000);
-      await loadDisplays();
-    } catch (e) {
-      toast("error", "Couldn't change the refresh rate", [(e as Error).message]);
-    }
-  }
-
-  function stopTimer() {
-    if (timer) clearInterval(timer);
-    timer = null;
-  }
-
-  function keep() {
-    stopTimer();
-    if (pending) toast("success", `Screen set to ${pending.hz} Hz`);
-    pending = null;
-  }
-
-  async function revert() {
-    stopTimer();
-    const p = pending;
-    pending = null;
-    if (!p) return;
-    try {
-      await api.setupSetRefresh(p.device, p.before);
-      toast("info", `Switched back to ${p.before} Hz`);
-    } catch (e) {
-      toast("error", "Couldn't switch back", [(e as Error).message, "Change it in Settings > Display > Advanced display."]);
-    }
-    await loadDisplays();
-  }
-
   async function settings(page: string) {
     try {
       await api.setupOpen(page);
@@ -188,8 +134,6 @@
     // Show the devices at once, then fill in the newest versions.
     void loadDrivers(false).then(() => loadDrivers(true));
     void loadApps();
-    void loadDisplays();
-    return stopTimer;
   });
 
   const installedDays = $derived(status?.windows_installed ? Math.floor((Date.now() / 1000 - status.windows_installed) / 86400) : null);
@@ -361,24 +305,8 @@
       <div class="body">
         <h2>Run your screen at its full refresh rate</h2>
         <p class="muted">A new install often leaves a 144 or 240 Hz monitor at 60 Hz, which makes everything feel slower. Also check the cable: use DisplayPort, or a recent HDMI cable.</p>
-        {#if !displays}
-          <p class="muted row-flex"><span class="spinner"></span> Reading screens...</p>
-        {:else}
-          <ul class="screens">
-            {#each displays as d (d.device)}
-              <li>
-                <span>{d.name || d.device}: {d.width}×{d.height} at <strong>{d.hz} Hz</strong></span>
-                {#if d.max_hz > d.hz}
-                  <span class="st warn small">can run at {d.max_hz} Hz</span>
-                  <button class="btn sm primary" onclick={() => switchRefresh(d)} disabled={pending !== null}>Switch to {d.max_hz} Hz</button>
-                {:else}
-                  <span class="st ok small">highest it offers</span>
-                {/if}
-              </li>
-            {/each}
-          </ul>
-          <button class="linklike small" onclick={() => settings("advanced_display")}>Open advanced display settings</button>
-        {/if}
+        <RefreshRates />
+        <button class="linklike small" onclick={() => settings("advanced_display")}>Open advanced display settings</button>
       </div>
     </section>
 
@@ -404,16 +332,6 @@
     </section>
   </div>
 </div>
-
-<Modal open={pending !== null} title="Keep this refresh rate?" onclose={revert}>
-  {#if pending}
-    <p>The screen is now at <strong>{pending.hz} Hz</strong>. If it looks right, keep it. If the screen went black or flickers, wait: it switches back to {pending.before} Hz in {pending.left} s.</p>
-    <div class="row-flex gap end">
-      <button class="btn" onclick={revert}>Switch back</button>
-      <button class="btn primary" onclick={keep}>Keep {pending.hz} Hz</button>
-    </div>
-  {/if}
-</Modal>
 
 <style>
   .step {
@@ -458,12 +376,7 @@
   .wrap {
     flex-wrap: wrap;
   }
-  .end {
-    justify-content: flex-end;
-    margin-top: 12px;
-  }
-  .drivers,
-  .screens {
+  .drivers {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -510,12 +423,6 @@
   .wulist {
     margin: 4px 0;
     padding-left: 18px;
-  }
-  .screens li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
   }
   .groups {
     display: grid;

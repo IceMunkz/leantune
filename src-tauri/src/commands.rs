@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 
 use leantune_cleanup::{CleanupReport, CleanupTarget};
-use leantune_core::{Catalog, GpuSettings, HistoryItem, OperationReport, PlannedChange, TweakStatus};
+use leantune_core::{Catalog, HistoryItem, OperationReport, PlannedChange, TweakStatus};
 use leantune_gpu::{GpuInfo, GpuTelemetry};
 use leantune_profiles::GameProfile;
 use serde::Serialize;
@@ -634,22 +634,6 @@ pub async fn set_settings(app: AppHandle, settings: AppSettings) -> Result<AppSe
         let qos_changed = settings.network.game_qos != old.network.game_qos;
         effective.network = settings.network.clone();
         effective.simple_level = settings.simple_level;
-        effective.experimental = settings.experimental;
-        if old.experimental && !settings.experimental && crate::autopilot::dry_run() {
-            log::info!("gpu (dry run): would reset overclocked GPUs to stock");
-        } else if old.experimental && !settings.experimental {
-            // Experimental features off: no overclock stays behind.
-            for g in leantune_gpu::list().into_iter().filter(|g| g.oc_supported) {
-                let stock = leantune_gpu::current(g.index).is_ok_and(|c| {
-                    c.core_offset_mhz == 0 && c.mem_offset_mhz == 0 && c.power_limit_pct.is_none_or(|p| p == 100)
-                });
-                if !stock {
-                    if let Err(e) = leantune_gpu::reset(g.index) {
-                        errors.push(format!("Resetting {}: {e:#}", g.name));
-                    }
-                }
-            }
-        }
 
         if settings.always_on_top != old.always_on_top {
             effective.always_on_top = settings.always_on_top;
@@ -717,36 +701,4 @@ pub async fn gpu_list(app: AppHandle) -> Result<Vec<GpuInfo>, String> {
 #[tauri::command(rename_all = "snake_case")]
 pub async fn gpu_telemetry(app: AppHandle, index: u32) -> Result<GpuTelemetry, String> {
     blocking(app, move |_, _| leantune_gpu::telemetry(index).map_err(err_string)).await
-}
-
-#[tauri::command(rename_all = "snake_case")]
-pub async fn gpu_current(app: AppHandle, index: u32) -> Result<GpuSettings, String> {
-    blocking(app, move |_, _| leantune_gpu::current(index).map_err(err_string)).await
-}
-
-#[tauri::command(rename_all = "snake_case")]
-pub async fn gpu_apply(app: AppHandle, index: u32, settings: GpuSettings) -> Result<(), String> {
-    blocking(app, move |_, st| {
-        if !st.settings().experimental {
-            return Err("GPU overclocking is experimental: turn on experimental features in Settings first".into());
-        }
-        if crate::autopilot::dry_run() {
-            log::info!("gpu (dry run): would apply {settings:?} to GPU {index}");
-            return Ok(());
-        }
-        leantune_gpu::apply(index, &settings).map_err(err_string)
-    })
-    .await
-}
-
-#[tauri::command(rename_all = "snake_case")]
-pub async fn gpu_reset(app: AppHandle, index: u32) -> Result<(), String> {
-    blocking(app, move |_, _| {
-        if crate::autopilot::dry_run() {
-            log::info!("gpu (dry run): would reset GPU {index}");
-            return Ok(());
-        }
-        leantune_gpu::reset(index).map_err(err_string)
-    })
-    .await
 }

@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Mutex, MutexGuard};
 
-use leantune_core::{data_dir, Catalog, Engine, GpuSettings, OperationReport, WindowsSystem};
+use leantune_core::{data_dir, Catalog, Engine, OperationReport, WindowsSystem};
 use leantune_profiles::{ProfileEvent, ProfileStore, ProfileWatcher};
 
 use crate::settings::{settings_path, AppSettings};
@@ -44,8 +44,6 @@ pub struct ActiveProfile {
     pub name: String,
     /// `OperationReport.succeeded` of the profile's apply.
     pub changed_ids: Vec<String>,
-    /// GPU index and the settings it had before the profile's GPU settings.
-    pub gpu_restore: Option<(u32, GpuSettings)>,
     /// This profile holds Boost on.
     pub boosted: bool,
 }

@@ -30,7 +30,6 @@ import type {
   CleanupTarget,
   GameProfile,
   GpuInfo,
-  GpuSettings,
   GpuTelemetry,
   HistoryItem,
   MemoryStatus,
@@ -163,9 +162,6 @@ export const api = {
 
   gpuList: () => call<GpuInfo[]>("gpu_list"),
   gpuTelemetry: (index: number) => call<GpuTelemetry>("gpu_telemetry", { index }),
-  gpuCurrent: (index: number) => call<GpuSettings>("gpu_current", { index }),
-  gpuApply: (index: number, settings: GpuSettings) => call<null>("gpu_apply", { index, settings }),
-  gpuReset: (index: number) => call<null>("gpu_reset", { index }),
 
   openUrl: async (url: string): Promise<void> => {
     if (!url.startsWith("https://")) throw new Error("Only https:// links can be opened.");

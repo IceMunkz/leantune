@@ -29,6 +29,7 @@ mod settings;
 mod setup_rt;
 mod sleep_rt;
 mod startup_rt;
+mod stock_clocks;
 mod state;
 mod sysinfo;
 
@@ -87,6 +88,8 @@ fn main() {
             std::thread::spawn(boost_rt::recover);
             sleep_rt::recover();
             sleep_rt::start_loop(&handle);
+            let h = handle.clone();
+            std::thread::spawn(move || stock_clocks::restore_once(&h.state()));
             if !background_launch {
                 lifecycle::show_main_window(&handle);
             }
@@ -111,9 +114,6 @@ fn main() {
             commands::set_settings,
             commands::gpu_list,
             commands::gpu_telemetry,
-            commands::gpu_current,
-            commands::gpu_apply,
-            commands::gpu_reset,
             commands::open_url,
             commands::autopilot_status,
             commands::autopilot_run_now,

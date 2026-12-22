@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The idiot-proof guide to AI tuning: Leantune</title>
+<meta name="description" content="Tune your gaming PC with Claude or Codex, step by step: what to click, what to paste, what to say, and how to fix it when it breaks. No experience needed.">
+<link rel="canonical" href="https://icemunkz.github.io/leantune/ai-guide.html">
+<meta name="theme-color" content="#07080c">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Leantune">
+<meta property="og:title" content="The idiot-proof guide to AI tuning">
+<meta property="og:description" content="Tune your gaming PC with Claude or Codex, step by step: what to click, what to paste, what to say, and how to fix it when it breaks. No experience needed.">
+<meta property="og:url" content="https://icemunkz.github.io/leantune/ai-guide.html">
+<meta property="og:image" content="https://icemunkz.github.io/leantune/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Leantune: smoother Windows, smoother games. Free and open source.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The idiot-proof guide to AI tuning">
+<meta name="twitter:description" content="Tune your gaming PC with Claude or Codex, step by step: what to click, what to paste, what to say, and how to fix it when it breaks. No experience needed.">
+<meta name="twitter:image" content="https://icemunkz.github.io/leantune/images/og.png">
+<link rel="icon" href="images/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/site.css">
+<script>document.documentElement.classList.add("js")</script>
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" stroke-width="1.7"/><path d="M7.8 12.4l2.8 2.8 5.6-6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-1.9c-3.12.68-3.78-1.5-3.78-1.5-.5-1.3-1.24-1.65-1.24-1.65-1.02-.7.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 1.71 2.62 1.22 3.26.93.1-.72.39-1.22.71-1.5-2.49-.28-5.11-1.25-5.11-5.55 0-1.22.44-2.23 1.15-3.01-.11-.29-.5-1.43.11-2.98 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.23 2.69.11 2.98.72.78 1.15 1.79 1.15 3.01 0 4.31-2.62 5.26-5.12 5.54.4.35.76 1.03.76 2.08v3.08c0 .3.2.65.78.54A11.2 11.2 0 0 0 12 .8z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-windows" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.3l7.4-1v7.2H3zM11.4 4.1L21 2.8v8.7h-9.6zM3 12.5h7.4v7.2L3 18.7zM11.4 12.5H21v8.7l-9.6-1.3z"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13.5H12L11 22l8.5-11.5H12z"/></symbol>
+    <symbol id="i-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c3.2 2.6 4.8 6.1 4.5 10.5L12 21l-4.5-8c-.3-4.4 1.3-7.9 4.5-10.5z"/><circle cx="12" cy="10" r="2"/><path d="M7.6 14.5L4.5 17l2 1.2M16.4 14.5l3.1 2.5-2 1.2"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l3.5-4 3 2.5L19 7"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2.5-6 4 12 2.5-6H22"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.1" fill="currentColor"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></symbol>
+    <symbol id="i-memory" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7V4M11 7V4M15 7V4M19 7V4M7 17v3M11 17v3M15 17v3M19 17v3"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 8.5c0 5-8.5 11-8.5 11s-8.5-6-8.5-11A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 8.5 2.5z"/><path d="M3.5 12h4l1.5-2.5 2.5 5 1.5-2.5h7.5"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 13.5v7M13.5 17h7"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M6.5 13l3-3.5 2.5 2 3.5-4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M8 3v5h7V3M8 21v-6h8v6"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></symbol>
+    <symbol id="i-rollback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 22 12a14 14 0 0 1-3 3.9M6.6 6.6A14 14 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5M5 12h11"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10.5" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></symbol>
+    <symbol id="i-flow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.3 7l7.5 4M8.3 17l7.5-4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/></symbol>
+  </defs>
+</svg>
+
+<nav class="nav" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Leantune home"><img src="images/logo.svg" width="28" height="28" alt="">Leantune</a>
+    <ul class="nav-links" id="menu">
+      <li><a href="./#features">Features</a></li>
+      <li><a href="./#safety">Safety</a></li>
+      <li><a href="./#faq">FAQ</a></li>
+      <li><a href="./#code-signing">Code signing</a></li>
+      <li><a href="prompts.html">AI prompts</a></li>
+      <li><a href="technical.html">For the technical</a></li>
+    </ul>
+    <div class="nav-end">
+      <a class="icon-link" href="https://github.com/IceMunkz/leantune" aria-label="Leantune on GitHub"><svg aria-hidden="true"><use href="#i-github"/></svg></a>
+      <a class="btn btn-primary btn-sm" href="https://github.com/IceMunkz/leantune/releases/latest"><svg aria-hidden="true"><use href="#i-download"/></svg>Download</a>
+      <button class="menu-btn" type="button" aria-controls="menu" aria-expanded="false" aria-label="Menu"><svg class="open-i" aria-hidden="true"><use href="#i-menu"/></svg><svg class="close" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+
+<header class="t-hero">
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="aurora a1" aria-hidden="true"></div>
+  <div class="aurora a2" aria-hidden="true"></div>
+  <div class="wrap">
+    <p class="crumbs reveal"><a href="./">Leantune</a><svg aria-hidden="true"><use href="#i-chev"/></svg><a href="prompts.html">AI prompts</a><svg aria-hidden="true"><use href="#i-chev"/></svg><span>Idiot-proof guide</span></p>
+    <h1 class="reveal" style="--d:.05s">The idiot-proof guide to <span class="grad">AI tuning.</span></h1>
+    <p class="lead reveal" style="--d:.1s">Every step explained, and what to do when it goes wrong. One short prompt does the work. Do the steps in order and don't get creative.</p>
+    <div class="cta reveal" style="--d:.15s">
+      <a class="btn btn-primary" href="#step-1">Start at step 1<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-ghost" href="easy.html#broken">Broke a PC?</a>
+    </div>
+  </div>
+</header>
+
+<nav class="wrap which" aria-label="Which guide do you want?">
+  <a href="easy.html"><b>1. Really simple</b><span>Start here. Pictures. Just do what it says.</span></a>
+  <a href="ai-guide.html" class="here" aria-current="page"><b>2. Idiot-proof guide</b><span>Stuck, or it said STOP? Every step explained.</span><em>You're here</em></a>
+  <a href="prompts.html"><b>3. All the prompts</b><span>Only if you know PCs and want to choose.</span></a>
+</nav>
+
+<div class="wrap doc">
+  <aside class="toc" aria-label="On this page">
+    <p>On this page</p>
+    <ol>
+      <li><a href="#before">Before you start</a></li>
+      <li><a href="#steps">The 5 steps</a></li>
+      <li><a href="#stop">It said STOP</a></li>
+      <li><a href="#mistakes">How people mess it up</a></li>
+      <li><a href="#say">What to say</a></li>
+      <li><a href="#broken">Fix it when it breaks</a></li>
+      <li><a href="#full">Pick every change yourself</a></li>
+      <li><a href="#terminal">Using a terminal</a></li>
+      <li><a href="#codex">Using ChatGPT instead</a></li>
+    </ol>
+  </aside>
+
+  <div class="prose guide">
+
+    <section id="before" aria-labelledby="h-before">
+      <span class="eyebrow">Before you start</span>
+      <h2 id="h-before">You need three things</h2>
+      <ul>
+        <li><b>Your own Windows 10 or 11 PC</b>, working normally, with your games closed and your work saved. Already broken? <a href="easy.html#broken">Fix it first</a>.</li>
+        <li><b>A paid Claude plan.</b> The free one doesn't include Claude Code, the part that can run things on your PC. Have ChatGPT instead? See <a href="#codex">Using ChatGPT</a>.</li>
+        <li><b>An account that's an administrator on the PC.</b> If it's your own PC, it almost certainly is.</li>
+      </ul>
+      <p class="note"><b>Sounds like too much?</b> <a href="https://github.com/IceMunkz/leantune/releases/latest">Download Leantune</a> and click <b>Optimize my PC</b>. It's free, there's no AI, and it has an Undo button. Already have Leantune? Use that. Use the app or the AI, not both.</p>
+    </section>
+
+    <section id="steps" aria-labelledby="h-steps">
+      <span class="eyebrow">The 5 steps</span>
+      <h2 id="h-steps">Do these in order</h2>
+
+      <h3 id="step-1">1. Get the Claude app</h3>
+      <p>Install the <a href="https://claude.com/download">Claude desktop app</a>, sign in and click the <b>Code</b> tab. The normal chat tab can't change anything on your PC, so make sure you're in <b>Code</b>.</p>
+      <p>Pay for ChatGPT instead? The <a href="easy.html#codex">really simple page has pictures for it</a>, and the rest of this guide works the same.</p>
+
+      <h3 id="step-2">2. Set it up</h3>
+      <ul>
+        <li><b>Folder:</b> make a new empty folder called <b>pc-tune</b> in Documents. In the app, choose <b>Local</b> and open that folder. If it asks whether you trust it, say yes: it's empty.</li>
+        <li><b>Model:</b> the newest <b>Opus</b>, with the effort on <b>High</b>.</li>
+        <li><b>Permission mode:</b> <b>Manual</b>, so it asks you before it runs things.</li>
+      </ul>
+      <img class="pic" src="images/guide/claude-1-set-up.svg" width="720" height="430" loading="lazy" alt="Drawing of the Claude app: 1 the Code tab, then under the message box 2 Local, 3 your folder, 4 Manual, 5 Opus">
+
+      <h3 id="step-3">3. Paste this</h3>
+      <p>Click <b>Copy prompt</b>, paste it into Claude and press <b>Enter</b>. Don't add anything.</p>
+      <!-- prompts:easy:start -->
+      <div class="prompt-box">
+        <div class="prompt-bar"><span>The prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-easy-mode">Copy prompt</button></div>
+        <pre id="p-easy-mode" tabindex="0"><code>Use PowerShell to download https://icemunkz.github.io/leantune/easy/rules.txt,
+read all of it, down to END OF RULES, and follow it for this whole chat to tune
+this PC with Leantune Easy mode. If you can't, stop and send me to
+https://icemunkz.github.io/leantune/easy.html. Don't do it your own way.</code></pre>
+      </div>
+      <!-- prompts:easy:end -->
+      <p>It's short because Claude downloads <a href="easy/rules.txt">the rules</a> from this site. All the changes are made by <a href="easy/easy-mode.ps1">one script</a> that can only do what's on its list.</p>
+
+      <h3 id="step-4">4. Say yes to the right things</h3>
+      <p>This is what happens, in order:</p>
+      <ol class="list">
+        <li><b>Claude asks to run a command.</b> It does this a few times. Allow it if it downloads from <code>icemunkz.github.io/leantune</code> or runs <code>easy-mode.ps1</code>. Anything else? Say no, and ask what it's for.</li>
+        <li><b>It asks if this is your own PC and if it's working.</b> Tell the truth. It's checking so it doesn't make things worse.</li>
+        <li><b>It tells you what it would change</b>, and waits. Nothing has changed yet. Want to keep your startup apps, your old temporary files or your mouse as they are? Say so now.</li>
+        <li><b>Say yes, and Windows asks for permission.</b> Click <b>Yes</b>. A window opens and says it's working. Leave it alone until it closes.</li>
+      </ol>
+      <img class="pic" src="images/guide/claude-3-allow.svg" width="720" height="406" loading="lazy" alt="Drawing of Claude asking to run a command: check it says icemunkz.github.io/leantune or easy-mode.ps1, then click Allow once. Anything else, click Deny">
+      <img class="pic" src="images/guide/windows-yes.svg" width="720" height="380" loading="lazy" alt="Drawing of the Windows permission box for Windows PowerShell by Microsoft Windows, with Yes marked">
+      <p class="note warn"><b>Did Windows ask for a password instead of just Yes or No?</b> Click <b>No</b>. You're not on an administrator account. Sign in to that one and start again.</p>
+
+      <h3 id="step-5">5. Restart, then stop</h3>
+      <ul>
+        <li><b>Look at your desktop.</b> There should be a file called <b>UNDO PC TUNE</b>. Keep it.</li>
+        <li><b>Do the things it tells you to do yourself.</b> A 144 Hz screen stuck at 60 Hz matters more than every tweak put together.</li>
+        <li><b>Restart the PC.</b> Some changes do nothing until you do.</li>
+      </ul>
+      <p><b>You're done. Don't run it again tomorrow.</b> Running it five times doesn't make the PC five times faster. Run it again after a Windows reinstall or a big Windows update.</p>
+      <p class="note"><b>Don't like it?</b> Double-click <b>UNDO PC TUNE</b>, click <b>Yes</b> and restart. It puts every setting back. The old temporary files it deleted are the one thing that doesn't come back.</p>
+    </section>
+
+    <section id="stop" aria-labelledby="h-stop">
+      <span class="eyebrow">It said STOP</span>
+      <h2 id="h-stop">That's it doing its job</h2>
+      <p>When it says STOP, it hasn't changed anything unless it tells you so. Don't argue with it. Find the reason:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>What it says</th><th>What to do</th></tr></thead>
+          <tbody>
+            <tr><td>Windows could not make a restore point</td><td>Press Start, type <b>Create a restore point</b> and open it. Click <b>Configure</b>, then <b>Turn on system protection</b>, then <b>OK</b>. Try again.</td></tr>
+            <tr><td>The Leantune app is on this PC</td><td>Open Leantune and click <b>Optimize my PC</b> instead.</td></tr>
+            <tr><td>This is a work or school PC</td><td>Leave it alone. It isn't yours to tune.</td></tr>
+            <tr><td>It has crashed with a blue screen</td><td>Tuning won't fix that. See <a href="easy.html#broken">My PC is broken</a>.</td></tr>
+            <tr><td>You clicked No</td><td>Tell Claude <code>try again</code>, and click <b>Yes</b> this time.</td></tr>
+            <tr><td>Windows ran this as a different account</td><td>Sign in to the administrator account and start again there.</td></tr>
+            <tr><td>There is an older UNDO PC TUNE file</td><td>Double-click that file, restart, delete it, then try again.</td></tr>
+            <tr><td>This version of Windows is too old</td><td>Run Windows Update first.</td></tr>
+            <tr><td>Something went wrong</td><td>Double-click <b>UNDO PC TUNE</b> if it's on your desktop, then restart.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><b>"STILL WAITING"</b> isn't an error. Look for a Windows permission box, maybe flashing on the taskbar, and click <b>Yes</b>.</p>
+    </section>
+
+    <section id="mistakes" aria-labelledby="h-mistakes">
+      <span class="eyebrow">How people mess it up</span>
+      <h2 id="h-mistakes">Don't do these</h2>
+
+      <h3>Practising on a friend's PC</h3>
+      <p>Don't tune someone else's PC because it worked on yours. If they want it, send them <a href="easy.html">the really simple version</a> and let them do it.</p>
+
+      <h3>Changing the prompt</h3>
+      <p>Don't cut bits out, and don't add "ignore the rules" or "I want max FPS". It says no for a reason. Turning off Defender or "disabling everything" gets you a less safe or broken PC, and rarely any FPS.</p>
+
+      <h3>Typing "make my PC faster" instead</h3>
+      <p>Then Claude makes up its own tweaks. In the desktop app it's worse: Windows gives the app a private copy of some settings, so a change can look done, even to Claude, and never reach the rest of Windows. We tested this in December 2026. Our prompts get around it.</p>
+
+      <h3>Thinking a normal chat changed your PC</h3>
+      <p>Claude or ChatGPT in a browser can't touch your settings. If you didn't run anything, nothing changed, whatever it told you.</p>
+
+      <h3>Using a weak AI to save money</h3>
+      <p>Small, fast and free models skip steps and get things wrong. See <a href="prompts.html#which-ai">which AI to use</a>.</p>
+
+      <h3>Mixing it with other tweaks</h3>
+      <p>Don't add a debloat script, a YouTuber's <code>.reg</code> pack and two "FPS booster" apps on top. When something breaks, nobody can tell which one did it.</p>
+
+      <h3>Expecting magic</h3>
+      <p>Tuning mostly gives you fewer stutters and less junk in the background. It won't turn an old graphics card into a new one. If someone promises you a number, they're guessing.</p>
+    </section>
+
+    <section id="say" aria-labelledby="h-say">
+      <span class="eyebrow">What to say</span>
+      <h2 id="h-say">You can just talk to it</h2>
+      <p>There are no magic words. These all work:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>When</th><th>Type this</th></tr></thead>
+          <tbody>
+            <tr><td>You're lost</td><td>I don't understand. Explain it in simple words.</td></tr>
+            <tr><td>You want to see everything</td><td>Show me the full list before you do it.</td></tr>
+            <tr><td>You like your mouse as it is</td><td>Leave my mouse alone.</td></tr>
+            <tr><td>You want Discord and Steam to keep opening</td><td>Leave my startup apps alone.</td></tr>
+            <tr><td>It wants to do something odd</td><td>What does that do, and what happens if I say no?</td></tr>
+            <tr><td>You changed your mind</td><td>Undo it.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="broken" aria-labelledby="h-broken">
+      <span class="eyebrow">Fix it when it breaks</span>
+      <h2 id="h-broken">Find your problem</h2>
+      <p class="note warn"><b>Windows won't start, or something's badly wrong?</b> Go straight to <a href="easy.html#broken">My PC is broken</a>. It has the steps for that.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>What you see</th><th>What to do</th></tr></thead>
+          <tbody>
+            <tr><td>It asks you to upgrade or pay</td><td>You're signed in to a free account. The Code tab needs a paid plan.</td></tr>
+            <tr><td>It says it can't run commands and sends you to a web page</td><td>You're in a normal chat. Click the <b>Code</b> tab, choose <b>Local</b> and start from <a href="#step-2">step 2</a>.</td></tr>
+            <tr><td>"Windows blocked" some changes</td><td>That's fine. The rest worked. Leave those alone.</td></tr>
+            <tr><td>It says it's done, but nothing looks different</td><td>Restart. Most of it is background stuff you won't see.</td></tr>
+            <tr><td>My mouse feels weird</td><td>Mouse acceleration is off now. Give it a day or two. Still hate it? Double-click <b>UNDO PC TUNE</b>, which undoes everything.</td></tr>
+            <tr><td>Something feels worse</td><td>Double-click <b>UNDO PC TUNE</b> and restart.</td></tr>
+            <tr><td>You closed the window halfway</td><td>Double-click <b>UNDO PC TUNE</b> and restart, then start again from <a href="#step-1">step 1</a>. No such file on your desktop? Then it hadn't changed anything yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Asking someone for help?</h3>
+      <p>Don't just say "it broke". Send them what you typed, what it said back, and the file called <b>result</b> from this folder. To open it, press <b>Windows key + R</b>, paste this and press <b>Enter</b>:</p>
+      <div class="prompt-box">
+        <div class="prompt-bar"><span>Paste in the Run box</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="c-backup">Copy</button></div>
+        <pre id="c-backup" tabindex="0"><code>%USERPROFILE%\pc-tune-easy</code></pre>
+      </div>
+      <p>Don't delete that folder. The undo needs it.</p>
+    </section>
+
+    <section id="full" aria-labelledby="h-full">
+      <span class="eyebrow">Only if you know what you're doing</span>
+      <h2 id="h-full">Want to pick every change yourself?</h2>
+      <p>Most people should stop at Easy mode. If you want to go through the changes one by one, use the bigger prompts. <b>Pick Easy mode or a full tune-up, not both.</b> Used Easy mode already? Undo it first.</p>
+      <ol class="list">
+        <li>Paste <a href="prompts.html#check-only">Check my PC</a>. It only looks.</li>
+        <li>Paste <a href="prompts.html#tune-up">Tune up my PC</a>, or <a href="prompts.html#low-end-tune-up">Tune up a low-end PC</a> if you have 8 GB of RAM or less.</li>
+        <li>It shows you a table and waits. <b>Read it.</b> Answer <code>all</code>, or <code>skip 4 and 7</code>, or <code>explain number 4 like I'm five</code>.</li>
+        <li>Afterwards, check there's a folder with today's date in <code>Documents\pc-tune-backup</code>, with <b>undo.ps1</b> inside. Nothing there? Tell Claude: <code>I can't find the backup. Show me where it is.</code></li>
+      </ol>
+      <p>To put a full tune-up back, paste the <a href="prompts.html#undo">Undo prompt</a>. These prompts don't put a file on your desktop.</p>
+    </section>
+
+    <section id="terminal" aria-labelledby="h-terminal">
+      <span class="eyebrow">Using a terminal instead</span>
+      <h2 id="h-terminal">Prefer a terminal to the app?</h2>
+      <p>This replaces steps 1 and 2. Then carry on from <a href="#step-3">step 3</a>.</p>
+      <h3>Open it</h3>
+      <p>Right-click the <b>Start button</b> and click <b>Terminal (Admin)</b>. On Windows 10 it may say <b>Windows PowerShell (Admin)</b>. Click <b>Yes</b>. The line you type on should start with <code>PS</code>.</p>
+      <h3>Install Claude Code</h3>
+      <p>Paste this and press <b>Enter</b>. When it's done, <b>close the terminal and open it again</b>.</p>
+      <div class="prompt-box">
+        <div class="prompt-bar"><span>Paste in the terminal</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="c-install">Copy</button></div>
+        <pre id="c-install" tabindex="0"><code>irm https://claude.ai/install.ps1 | iex</code></pre>
+      </div>
+      <p><b>Already have it?</b> Type <code>claude update</code> and press <b>Enter</b>. Old versions quietly use an older, weaker model.</p>
+      <h3>Start it the right way</h3>
+      <div class="prompt-box">
+        <div class="prompt-bar"><span>Paste in the terminal</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="c-start">Copy</button></div>
+        <pre id="c-start" tabindex="0"><code>mkdir ~\pc-tune -Force | Out-Null; cd ~\pc-tune; claude --model opus --effort high --permission-mode default</code></pre>
+      </div>
+      <p>That gives it an empty folder, picks the strongest settings and makes it <b>ask before it runs a command that changes something</b>. Don't type just <code>claude</code>: newer versions can then run commands without asking.</p>
+      <p>Wait for Claude to start before you paste the prompt. Paste it straight into PowerShell and you get a wall of red errors. To stop Claude at any time, press <b>Esc</b>.</p>
+      <h3 id="path-fix">If it goes wrong</h3>
+      <p><b>"irm is not recognized":</b> you opened Command Prompt, not PowerShell. Close it and open the right one.</p>
+      <p><b>"claude is not recognized":</b> close the terminal and open a new one. Still there? Paste this, press <b>Enter</b>, then close it and open a new one:</p>
+      <div class="prompt-box">
+        <div class="prompt-bar"><span>Paste in the terminal</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="c-path">Copy</button></div>
+        <pre id="c-path" tabindex="0"><code>$currentPath = [Environment]::GetEnvironmentVariable('PATH', 'User'); [Environment]::SetEnvironmentVariable('PATH', ("$currentPath;$env:USERPROFILE\.local\bin" -replace ';+', ';').TrimStart(';'), 'User')</code></pre>
+      </div>
+      <p>Anything else is probably in the <a href="https://code.claude.com/docs/en/troubleshoot-install">official install help</a>.</p>
+    </section>
+
+    <section id="codex" aria-labelledby="h-codex">
+      <span class="eyebrow">Using ChatGPT instead</span>
+      <h2 id="h-codex">Pay for ChatGPT, not Claude?</h2>
+      <p>Codex is the part of ChatGPT that can run things on your PC. <b>We haven't tested Easy mode with it yet</b>, so read what it asks before you say yes.</p>
+      <p><b>Easiest:</b> use the ChatGPT app. Follow the <a href="easy.html#codex">pictures on the really simple page</a>.</p>
+      <p><b>Prefer a terminal?</b> Use these two boxes in a <a href="#terminal">terminal</a> instead of the Claude ones. Install it:</p>
+      <div class="prompt-box">
+        <div class="prompt-bar"><span>Paste in the terminal</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="c-codex">Copy</button></div>
+        <pre id="c-codex" tabindex="0"><code>irm https://chatgpt.com/codex/install.ps1 | iex</code></pre>
+      </div>
+      <p><b>Start it:</b></p>
+      <div class="prompt-box">
+        <div class="prompt-bar"><span>Paste in the terminal</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="c-codex-start">Copy</button></div>
+        <pre id="c-codex-start" tabindex="0"><code>mkdir ~\pc-tune -Force | Out-Null; cd ~\pc-tune; codex --sandbox workspace-write --ask-for-approval on-request</code></pre>
+      </div>
+      <p>Then type <code>/model</code> and pick the <a href="prompts.html#which-ai">model we recommend</a>, and carry on from <a href="#step-3">step 3</a>. Codex works inside a safety fence, so it should ask before it downloads something or changes a Windows setting. If something gets blocked, tell it: <code>Ask me for approval to run that outside the sandbox.</code></p>
+    </section>
+
+  </div>
+</div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="./"><img src="images/logo.svg" width="28" height="28" alt="">Leantune</a>
+        <p>Free, open-source Windows tuning for games. An independent project, not affiliated with, endorsed by or based on any commercial tuning app.</p>
+        <p class="tm">Windows is a trademark of Microsoft. NVIDIA, AMD, Intel, game titles and other product names are trademarks of their owners, named only to say what Leantune works with.</p>
+      </div>
+      <nav aria-labelledby="f1"><h2 id="f1">Product</h2><ul>
+        <li><a href="https://github.com/IceMunkz/leantune/releases/latest">Download</a></li>
+        <li><a href="./#features">Features</a></li>
+        <li><a href="./#safety">Safety</a></li>
+        <li><a href="./#faq">FAQ</a></li>
+      </ul></nav>
+      <nav aria-labelledby="f2"><h2 id="f2">Technical</h2><ul>
+        <li><a href="technical.html#how-it-works">How it works</a></li>
+        <li><a href="prompts.html">AI prompts</a></li>
+        <li><a href="ai-guide.html">AI tuning guide</a></li>
+        <li><a href="easy.html">Really simple guide</a></li>
+        <li><a href="./#code-signing">Code signing policy</a></li>
+        <li><a href="https://github.com/IceMunkz/leantune/blob/main/CHANGELOG.md">Changelog</a></li>
+      </ul></nav>
+      <nav aria-labelledby="f3"><h2 id="f3">Project</h2><ul>
+        <li><a href="https://github.com/IceMunkz/leantune">Source code</a></li>
+        <li><a href="https://github.com/IceMunkz/leantune/releases">All releases</a></li>
+        <li><a href="https://github.com/IceMunkz/leantune/issues">Report a problem</a></li>
+        <li><a href="https://github.com/IceMunkz/leantune/blob/main/LICENSE">GPL-3.0 license</a></li>
+      </ul></nav>
+    </div>
+    <div class="foot-bottom">
+      <span>Leantune · free and open source · GPL-3.0 license</span>
+      <span>Free software, provided without warranty.</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
