@@ -14,6 +14,7 @@ skips tweaks that don't really do anything.
 
 | Prompt | What it does | Changes things? |
 |---|---|---|
+| **[Easy mode](easy-mode.md)** | For beginners. 7 small, safe changes and nothing else, with an undo file on your desktop. | Yes, after you say yes |
 | **[Tune up my PC](tune-up.md)** | The main one. Looks at your PC, shows a plan based on Leantune's Balanced level, backs up, applies what you agree to, leaves an undo script. | Yes, after you say yes |
 | [Check my PC](check-only.md) | A report card: what's fine, what to fix, what to ignore. | No |
 | [Check a tweak list](check-tweaks.md) | Paste a script, `.reg` file or video's tweak list. It rates each tweak and keeps only the worthwhile ones. | No |
@@ -24,7 +25,8 @@ skips tweaks that don't really do anything.
 | [My BIOS checklist](bios-checklist.md) | Reads your hardware and writes a BIOS checklist for your board. | No |
 | [Undo](undo.md) | Puts back what the other prompts changed, from their backups. | Yes, after you say yes |
 
-Not sure? Start with **Check my PC**, then **Tune up my PC**.
+Beginner? Use **Easy mode** and stop there. Otherwise start with **Check my
+PC**, then **Tune up my PC**.
 
 ### For low-end PCs and laptops
 
@@ -40,7 +42,11 @@ keep the things that help weak hardware that some guides tell you to turn off.
 
 ## How to use them
 
-**Never done this before? Follow the
+**Beginner, or tuning a friend's PC? Use the
+[really simple guide](https://icemunkz.github.io/leantune/easy.html).** It also
+helps if a PC is already broken.
+
+**Want the full tune-up? Follow the
 [idiot-proof guide](https://icemunkz.github.io/leantune/ai-guide.html).**
 It goes click by click, and covers what to do when it breaks.
 

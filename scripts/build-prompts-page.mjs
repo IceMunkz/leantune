@@ -1,4 +1,5 @@
-// Fills the prompt cards in docs/prompts.html from the files in prompts/.
+// Fills the prompt cards in docs/prompts.html, and the Easy mode prompt in
+// docs/easy.html, from the files in prompts/.
 // The .md files are the source of truth; run this after editing one:
 //   node scripts/build-prompts-page.mjs          (rewrite the page)
 //   node scripts/build-prompts-page.mjs --check  (exit 1 if the page is stale)
@@ -12,6 +13,7 @@ const pagePath = join(root, "docs", "prompts.html");
 // Order on the page, and which prompts only read.
 const groups = {
   main: [
+    ["easy-mode", "changes"],
     ["tune-up", "changes"],
     ["check-only", "read"],
     ["check-tweaks", "read"],
@@ -48,6 +50,16 @@ function inline(md) {
   return s;
 }
 
+// Replaces what's between a page's prompts:<group> markers.
+function fill(html, name, group, content) {
+  const start = `<!-- prompts:${group}:start -->`;
+  const end = `<!-- prompts:${group}:end -->`;
+  const a = html.indexOf(start);
+  const b = html.indexOf(end);
+  if (a < 0 || b < a) throw new Error(`${name} is missing the ${start} ... ${end} markers`);
+  return html.slice(0, a + start.length) + "\n" + content + "\n      " + html.slice(b);
+}
+
 function parse(id) {
   const md = readFileSync(join(root, "prompts", `${id}.md`), "utf8").replace(/\r\n/g, "\n");
   const title = md.match(/^# (.+)$/m)[1].trim();
@@ -81,25 +93,37 @@ function card({ id, title, prompt, before, after }, kind) {
   ].join("\n");
 }
 
+// The simple page shows only the Easy mode prompt box, without the card around it.
+const easyPath = join(root, "docs", "easy.html");
+const easyPage = readFileSync(easyPath, "utf8");
+const easyOut = fill(
+  easyPage,
+  "docs/easy.html",
+  "easy",
+  [
+    `      <div class="prompt-box">`,
+    `        <div class="prompt-bar"><span>The prompt</span><button class="btn btn-primary btn-sm copy" type="button" data-copy="p-easy-mode">Copy prompt</button></div>`,
+    `        <pre id="p-easy-mode" tabindex="0"><code>${esc(parse("easy-mode").prompt)}</code></pre>`,
+    `      </div>`,
+  ].join("\n"),
+);
+
 let page = readFileSync(pagePath, "utf8");
 let out = page;
 for (const [group, list] of Object.entries(groups)) {
-  const start = `<!-- prompts:${group}:start -->`;
-  const end = `<!-- prompts:${group}:end -->`;
-  const a = out.indexOf(start);
-  const b = out.indexOf(end);
-  if (a < 0 || b < a) throw new Error(`docs/prompts.html is missing the ${start} ... ${end} markers`);
   const cards = list.map(([id, kind]) => card(parse(id), kind)).join("\n");
-  out = out.slice(0, a + start.length) + "\n" + cards + "\n      " + out.slice(b);
+  out = fill(out, "docs/prompts.html", group, cards);
 }
 
 if (process.argv.includes("--check")) {
-  if (out !== page) {
-    console.error("docs/prompts.html is out of date: run node scripts/build-prompts-page.mjs");
+  const stale = [out !== page && "docs/prompts.html", easyOut !== easyPage && "docs/easy.html"].filter(Boolean);
+  if (stale.length) {
+    console.error(`${stale.join(" and ")} out of date: run node scripts/build-prompts-page.mjs`);
     process.exit(1);
   }
-  console.log("docs/prompts.html is up to date");
+  console.log("docs/prompts.html and docs/easy.html are up to date");
 } else {
   writeFileSync(pagePath, out);
-  console.log("wrote docs/prompts.html");
+  writeFileSync(easyPath, easyOut);
+  console.log("wrote docs/prompts.html and docs/easy.html");
 }
