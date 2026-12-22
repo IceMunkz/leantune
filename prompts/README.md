@@ -6,15 +6,15 @@ is built from the well-known tuning guides (Calypto's Latency Guide,
 FR33THY's Ultimate Windows Optimization Guide and amitxv's PC-Tuning) with
 the placebo and risky parts taken out.
 
-Each prompt carries Leantune's rules with it, so the AI backs up before it
-changes anything, asks before it acts, never lowers your PC's security and
-skips tweaks that don't really do anything.
+Each prompt carries Leantune's rules with it (Easy mode downloads them), so
+the AI backs up before it changes anything, asks before it acts, never lowers
+your PC's security and skips tweaks that don't really do anything.
 
 ## The prompts
 
 | Prompt | What it does | Changes things? |
 |---|---|---|
-| **[Easy mode](easy-mode.md)** | For beginners. 7 small, safe changes and nothing else, with an undo file on your desktop. | Yes, after you say yes |
+| **[Easy mode](easy-mode.md)** | For beginners. Tunes, cleans up and checks for problems in one go. One fixed script makes the changes, with an undo file on your desktop. | Yes, after you say yes |
 | **[Tune up my PC](tune-up.md)** | The main one. Looks at your PC, shows a plan based on Leantune's Balanced level, backs up, applies what you agree to, leaves an undo script. | Yes, after you say yes |
 | [Check my PC](check-only.md) | A report card: what's fine, what to fix, what to ignore. | No |
 | [Check a tweak list](check-tweaks.md) | Paste a script, `.reg` file or video's tweak list. It rates each tweak and keeps only the worthwhile ones. | No |
