@@ -671,7 +671,7 @@ pub fn bufferbloat_for(idle_for: Duration, load_for: Duration) -> anyhow::Result
     }
     let s = samples.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let ramp = Duration::from_secs(1);
-    let mbps = |b: u64, secs: f64| (secs > 0.0).then(|| b as f64 * 8.0 / secs / 1_000_000.0);
+    let mbps = |b: u64, secs: f64| (secs > 0.0).then_some(b as f64 * 8.0 / secs / 1_000_000.0);
     let idle = phase(&s, t0, t_down, None);
     let download = phase(&s, t_down + ramp, t_up, mbps(down, down_secs));
     let upload = phase(&s, t_up + ramp, t_end, if up > 0 { mbps(up, up_secs) } else { None });
