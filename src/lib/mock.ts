@@ -1281,6 +1281,7 @@ async function mockBoostStart(): Promise<BoostStatus> {
             ]
           : [],
         timer: settings.boost.timer,
+        standby: settings.boost.purge_standby,
       },
     };
   }

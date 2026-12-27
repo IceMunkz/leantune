@@ -129,7 +129,7 @@
     </nav>
 
     <div class="side-foot">
-      <button class="simple-link" onclick={() => setView("simple")} title="Switch to the one-click Simple view">
+      <button class="simple-link" onclick={() => setView("simple")} title="Back to the Boost button">
         <Icon name="chevron" size={13} /><span class="label">Simple view</span>
       </button>
       {#each app.activeProfiles as p (p.profile_id)}

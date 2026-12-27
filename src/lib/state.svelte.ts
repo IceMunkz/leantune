@@ -1,5 +1,6 @@
 // App-wide reactive state, toasts, navigation and the review-dialog request.
 
+import { tick } from "svelte";
 import { api, onAutopilotUpdated } from "./api";
 import { formatBytes, plural } from "./format";
 import type {
@@ -43,23 +44,16 @@ window.addEventListener("hashchange", () => {
 
 // ---------- view mode (simple vs advanced) ----------
 
-// "simple": a single Optimize-my-PC screen for people who don't want to read
-// anything. "advanced": the full sidebar app. Default is simple so the app is
-// usable with zero knowledge; the choice is remembered on this PC.
+// "simple": one Boost button, with everything else (Optimize my PC, the wizard,
+// shortcuts) folded away under "More options". "advanced": the full sidebar
+// app. Leantune always opens on the Boost button; the choice isn't remembered.
 export type ViewMode = "simple" | "advanced";
-const VIEW_KEY = "leantune_view";
 
-function initialView(): ViewMode {
-  try {
-    const v = localStorage.getItem(VIEW_KEY);
-    if (v === "simple" || v === "advanced") return v;
-  } catch {
-    /* localStorage may be unavailable */
-  }
-  return "simple";
-}
-
-export const view = $state({ mode: initialView() });
+export const view = $state({
+  mode: "simple" as ViewMode,
+  /** "More options" on the Simple view is unfolded. */
+  more: false,
+});
 
 /** The step-by-step wizard (pages/Wizard.svelte). It covers either view while open. */
 export const wizard = $state({ open: false });
@@ -70,19 +64,17 @@ export function openWizard() {
 
 export function setView(mode: ViewMode) {
   view.mode = mode;
-  try {
-    localStorage.setItem(VIEW_KEY, mode);
-  } catch {
-    /* ignore */
-  }
 }
 
-/**
- * Open one advanced page from the Simple view without changing the saved
- * default. A casual user who taps "Free up disk space" gets the full Cleanup
- * page now, but still opens in Simple next time — only the Simple view's own
- * "Advanced view" link (setView) makes the switch stick.
- */
+/** The Simple view with "More options" unfolded, where Optimize my PC is. */
+export async function openOptimize() {
+  view.more = true;
+  view.mode = "simple";
+  await tick();
+  document.getElementById("more-options")?.scrollIntoView();
+}
+
+/** Open one page of the full app from the Simple view. */
 export function openAdvanced(page: Page) {
   view.mode = "advanced";
   go(page);

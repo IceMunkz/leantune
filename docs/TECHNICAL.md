@@ -28,9 +28,9 @@ release it. For the plain-words version, see the [README](../README.md).
 - **Footprint:** a small native app. When the window is closed it uses no
   resources at all, or about 4 MB in the tray if background mode is on (for
   Autopilot and game profiles).
-- **Two views:** the Simple view (the default) does the safe things with one
-  button. The Advanced view has every tweak, tool and setting, each with a
-  plain explanation.
+- **Two views:** Leantune always opens on the Simple view: one Boost button,
+  with Optimize my PC and the rest under *More options*. The Advanced view has
+  every tweak, tool and setting, each with a plain explanation.
 - **Elevation:** the app runs as administrator. The installer registers a
   Start with Windows task (run level *highest available*), so starting with
   Windows doesn't show a UAC prompt.
@@ -174,6 +174,10 @@ plan / back up / apply steps on its own:
 
 ### Simple view
 
+The first screen is one **Boost** button and a list of what it turns on (see
+[Game profiles and Boost](#game-profiles-and-boost)). While Boost is on, the
+list shows what it actually did. Everything below is under **More options**.
+
 Pick a level (*Safer*, *Balanced* or the less safe *Maximum*), then
 **Optimize my PC**:
 
@@ -186,8 +190,8 @@ Pick a level (*Safer*, *Balanced* or the less safe *Maximum*), then
    user's OK.
 
 No level disables Xbox or game services, removes apps or lowers security.
-Moving down a level offers to undo the extras. A **Game Boost** button sits
-below, and shortcuts lead to New PC setup, Stutter check, Cleanup, Game
+Moving down a level offers to undo the extras. Below that, shortcuts lead to
+the wizard, New PC setup, Stutter check, Cleanup, Game
 profiles, Game settings, FPS check, Startup apps, History and Tweaks.
 *Advanced view* opens the whole app.
 
@@ -349,7 +353,8 @@ differ by less than normal run-to-run variation. Runs are saved in
   what it closes; game launchers, voice chat, overlays, anti-cheat, drivers,
   peripheral software, command-line tools and admin apps are never touched.
   While it's on it can also switch to the Ultimate or High performance power
-  plan (not on laptops), hold a 0.5 ms timer resolution, and put the
+  plan (not on laptops), hold a 0.5 ms timer resolution, empty the standby
+  list and keep it clear (with the Memory page's limits), and put the
   background apps it keeps (cloud sync, updaters) into Windows' efficiency
   mode at below-normal priority. Each is a toggle, on by default, applied
   instantly and undone when Boost ends. Boost ends on **End Boost** or when

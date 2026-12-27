@@ -152,9 +152,10 @@
             {formatRelative(s.started_at)}. {plural(s.closed_apps.length, "app")} closed, {plural(s.stopped_services.length, "service")} paused,
             about {formatBytes(s.freed_bytes)} freed.
           </div>
-          {#if s.power_plan || s.timer || s.throttled.length}
+          {#if s.power_plan || s.timer || s.standby || s.throttled.length}
             <ul class="plain small live-extras">
               {#if s.power_plan}<li><Icon name="power" size={13} /> {s.power_plan} power plan</li>{/if}
+              {#if s.standby}<li><Icon name="memory" size={13} /> Standby memory kept clear</li>{/if}
               {#if s.timer}<li><Icon name="clock" size={13} /> 0.5 ms timer resolution</li>{/if}
               {#if s.throttled.length}<li><Icon name="leaf" size={13} /> Efficiency mode for {[...new Set(s.throttled.map((t) => t.name))].join(", ")}</li>{/if}
             </ul>
@@ -221,8 +222,8 @@
           />
           <Toggle
             checked={b.purge_standby}
-            label="Also empty the standby list when Boost starts"
-            description="Frees the file cache too, so the game starts with as much free memory as possible."
+            label="Clear standby memory and keep it clear"
+            description="Empties the file cache (the standby list) when Boost starts, then again whenever free memory runs low while Boost is on. The limits and excluded games are on the Memory & timer page."
             onchange={(v) => b && saveSettings({ boost: { ...b, purge_standby: v } })}
           />
           <p class="small muted">

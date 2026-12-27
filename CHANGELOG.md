@@ -4,6 +4,14 @@
 
 ### New
 
+- **One Boost button when you open Leantune.** Click it before you play and
+  it turns everything on at once: the fastest power plan (not on laptops),
+  clear standby memory, a 0.5 ms timer, and background apps and services out
+  of the way. Click it again and it all goes back. Optimize my PC, the wizard
+  and everything else are under **More options**.
+- **Boost keeps standby memory clear.** Before, it emptied it once at the
+  start. Now it also does it again when free memory runs low while Boost is
+  on. The limits and excluded games on the Memory & timer page apply.
 - **Optimization wizard.** Prefer to go step by step? It checks your PC first,
   asks how far to go, offers your screen's full refresh rate and lets you pick
   startup apps to turn off, then shows everything it will do before it starts.
@@ -12,6 +20,9 @@
 
 ### Changes
 
+- **Leantune always opens on the Boost button.** It no longer remembers that
+  you switched to the Advanced view, which is one click away under **More
+  options**.
 - **Leantune no longer overclocks.** The graphics card sliders, the overclock
   in game profiles and the Experimental features switch are gone. The GPU page
   still shows live temperature, clocks and load. If you had an overclock from
