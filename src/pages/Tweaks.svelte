@@ -42,6 +42,24 @@
   let usedGuides = $derived(catalog.guides.filter((g) => auto.some((t) => t.sources.some((s) => s.guide === g.id))));
   let undoing = $state<string | null>(null);
 
+  // The less-used filters (guide, risk, evidence, placebo, restart) sit behind
+  // "More filters", so the page opens with just search and categories. It
+  // starts open when one of them is already changed (e.g. coming back here).
+  let advancedActive = $derived(
+    (f.guide !== "all" ? 1 : 0) +
+      (f.risks.length !== RISK_ORDER.length ? 1 : 0) +
+      (f.evidence.length !== EVIDENCE_CHIPS.length ? 1 : 0) +
+      (f.showPlacebo ? 1 : 0) +
+      (f.instantOnly ? 1 : 0),
+  );
+  let moreOpen = $state(false);
+  $effect.pre(() => {
+    if (advancedActive) moreOpen = true;
+  });
+  let anyFilter = $derived(
+    advancedActive > 0 || f.search.trim() !== "" || f.category !== "all" || f.show !== "all" || f.recommendedOnly,
+  );
+
   function matches(t: Tweak, opts: { ignorePlacebo?: boolean } = {}): boolean {
     const q = f.search.trim().toLowerCase();
     if (q && !(t.name.toLowerCase().includes(q) || t.description.toLowerCase().includes(q) || t.id.toLowerCase().includes(q))) {
@@ -159,13 +177,6 @@
         <input class="input" type="search" placeholder="Search tweaks" bind:value={f.search} />
       </label>
       <label class="sel">
-        <span class="sr-only">Guide</span>
-        <select class="input" bind:value={f.guide}>
-          <option value="all">All guides</option>
-          {#each usedGuides as g (g.id)}<option value={g.id}>{g.name}</option>{/each}
-        </select>
-      </label>
-      <label class="sel">
         <span class="sr-only">Status</span>
         <select class="input" bind:value={f.show}>
           <option value="all">Applied and not applied</option>
@@ -173,6 +184,13 @@
           <option value="not_applied">Not applied only</option>
         </select>
       </label>
+      <Toggle bind:checked={f.recommendedOnly} label="Recommended only" />
+      <span class="spacer"></span>
+      <button class="btn sm" aria-expanded={moreOpen} aria-controls="more-filters" onclick={() => (moreOpen = !moreOpen)}>
+        <Icon name="sliders" size={13} />
+        {moreOpen ? "Fewer filters" : "More filters"}{#if advancedActive && !moreOpen}&nbsp;<span class="count">({advancedActive})</span>{/if}
+      </button>
+      {#if anyFilter}<button class="linklike small" onclick={resetFilters}>Reset</button>{/if}
     </div>
 
     <div class="frow" role="group" aria-label="Category">
@@ -186,7 +204,15 @@
       {/each}
     </div>
 
-    <div class="frow">
+    {#if moreOpen}
+    <div class="frow more" id="more-filters">
+      <label class="sel">
+        <span class="sr-only">Guide</span>
+        <select class="input" bind:value={f.guide}>
+          <option value="all">All guides</option>
+          {#each usedGuides as g (g.id)}<option value={g.id}>{g.name}</option>{/each}
+        </select>
+      </label>
       <div class="cgroup" role="group" aria-label="Risk">
         <span class="glabel">Risk</span>
         {#each RISK_ORDER as r (r)}
@@ -208,11 +234,10 @@
           </button>
         {/each}
       </div>
-      <span class="spacer"></span>
       <Toggle bind:checked={f.showPlacebo} label="Show placebo" />
-      <Toggle bind:checked={f.recommendedOnly} label="Recommended only" />
       <Toggle bind:checked={f.instantOnly} label="No restart needed" />
     </div>
+    {/if}
   </div>
 
   <div class="listhead">
@@ -379,6 +404,10 @@
   }
   .sel select {
     max-width: 260px;
+  }
+  .more {
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
   }
   .cgroup {
     display: flex;
