@@ -5,6 +5,7 @@
   import BoostHero from "../lib/components/BoostHero.svelte";
   import Icon, { type IconName } from "../lib/components/Icon.svelte";
   import LevelPicker, { LEVELS } from "../lib/components/LevelPicker.svelte";
+  import SleepCard from "../lib/components/SleepCard.svelte";
   import { formatBytes, plural } from "../lib/format";
   import {
     app,
@@ -376,6 +377,10 @@
         </span>
         <Icon name="chevron" size={15} />
       </button>
+    {/if}
+
+    {#if app.ready && simple.phase === "idle"}
+      <SleepCard />
     {/if}
 
     {#if app.ready && (simple.phase === "idle")}

@@ -44,6 +44,9 @@ fn blocker(st: &AppState) -> Option<&'static str> {
     if st.boost.is_active() != Some(false) {
         return Some("Boost is on");
     }
+    if st.sleep.is_active() != Some(false) {
+        return Some("Sleep mode is on");
+    }
     // The GPU crash guard is tied to this process id. A replacement would see
     // it at startup, think we crashed, and reset the user's overclock.
     if leantune_gpu::default_guard_path().exists() {
