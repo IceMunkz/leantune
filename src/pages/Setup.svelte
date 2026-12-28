@@ -4,7 +4,7 @@
   import Icon from "../lib/components/Icon.svelte";
   import RefreshRates from "../lib/components/RefreshRates.svelte";
   import { plural } from "../lib/format";
-  import { go, setView, toast, type Page } from "../lib/state.svelte";
+  import { go, openOptimize, toast, type Page } from "../lib/state.svelte";
   import type { AppsReport, DriverItem, DriversReport, SetupApp, SetupStatus } from "../lib/types";
 
   const CLASS_LABEL: Record<string, string> = {
@@ -317,7 +317,7 @@
         <h2>Set Windows up for gaming</h2>
         <p class="muted">Now let Leantune do the rest: <strong>Optimize my PC</strong> applies the safe gaming tweaks (with a restore point) and keeps them applied. Then tune your games.</p>
         <div class="row-flex gap wrap">
-          <button class="btn primary" onclick={() => setView("simple")}><Icon name="boost" size={14} /> Go to Optimize my PC</button>
+          <button class="btn primary" onclick={openOptimize}><Icon name="boost" size={14} /> Go to Optimize my PC</button>
           <button class="btn" onclick={() => goTo("games")}>Game settings</button>
           <button class="btn" onclick={() => goTo("startup")}>Startup apps</button>
           <button class="btn" onclick={() => goTo("fps")}>FPS check</button>

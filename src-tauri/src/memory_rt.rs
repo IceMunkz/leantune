@@ -38,8 +38,10 @@ struct Inner {
     timer_target: Option<u32>,
     /// What we actually hold right now.
     timer_held: Option<u32>,
-    /// Boost is on and wants the timer held (see [`set_boost_timer`]).
+    /// Boost is on and wants the timer held (see [`set_boost`]).
     boost_timer: bool,
+    /// Boost is on and wants the standby list kept clear.
+    boost_standby: bool,
     cleans: u64,
     last_clean: Option<u64>,
     last_clean_at: Option<Instant>,
@@ -187,14 +189,27 @@ pub fn notify(st: &AppState) {
 /// Resolution Boost holds while it's on (100 ns units): 0.5 ms.
 pub const BOOST_TIMER_100NS: u32 = 5000;
 
-/// Boost started or ended: hold (or stop holding) the timer resolution while
-/// it's on. Your own timer setting on the Memory page always wins.
-pub fn set_boost_timer(st: &AppState, on: bool) {
-    let mut i = lock(&st.memory.inner);
-    i.boost_timer = on;
-    i.generation += 1;
-    drop(i);
-    st.memory.wake.notify_all();
+/// Boost started or ended: hold the timer resolution and run the standby list
+/// cleaner while it's on (or stop doing so). Your own settings on the Memory
+/// page always win: its timer value, its cleaner limits and its exclusions.
+pub fn set_boost(st: &AppState, timer: bool, standby: bool) {
+    st.memory.set_boost(timer, standby);
+}
+
+impl MemoryRt {
+    fn set_boost(&self, timer: bool, standby: bool) {
+        let mut i = lock(&self.inner);
+        i.boost_timer = timer;
+        i.boost_standby = standby;
+        i.generation += 1;
+        drop(i);
+        self.wake.notify_all();
+    }
+
+    /// The cleaner runs while it's on in the settings or Boost wants it.
+    fn cleaner_on(&self, cfg: &MemorySettings) -> bool {
+        cfg.standby_cleaner || lock(&self.inner).boost_standby
+    }
 }
 
 /// Empty the standby list now and record it. Returns the bytes freed.
@@ -336,7 +351,8 @@ fn run(app: &AppHandle) {
         }
         let cfg = st.settings().memory;
         sync_timer(rt, &cfg);
-        if cfg.standby_cleaner {
+        let cleaner = rt.cleaner_on(&cfg);
+        if cleaner {
             tick(rt, &cfg, &mut last_dry_log);
         } else {
             lock(&rt.inner).paused_for = None;
@@ -356,11 +372,32 @@ fn run(app: &AppHandle) {
 
         let guard = lock(&rt.inner);
         let seen = guard.generation;
-        if cfg.standby_cleaner || auto {
-            let poll = if cfg.standby_cleaner { Duration::from_millis(cfg.poll_ms) } else { Duration::from_secs(2) };
+        if cleaner || auto {
+            let poll = if cleaner { Duration::from_millis(cfg.poll_ms) } else { Duration::from_secs(2) };
             drop(rt.wake.wait_timeout_while(guard, poll, |i| i.generation == seen));
         } else {
             drop(rt.wake.wait_while(guard, |i| i.generation == seen));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn boost_runs_the_cleaner_only_while_it_is_on() {
+        let rt = MemoryRt::default();
+        let off = MemorySettings::default();
+        assert!(!rt.cleaner_on(&off));
+
+        rt.set_boost(true, true);
+        assert!(rt.cleaner_on(&off));
+        assert_eq!(lock(&rt.inner).generation, 1, "wakes the thread");
+
+        rt.set_boost(false, false);
+        assert!(!rt.cleaner_on(&off));
+        // Your own setting keeps it running after Boost ends.
+        assert!(rt.cleaner_on(&MemorySettings { standby_cleaner: true, ..off }));
     }
 }

@@ -9,8 +9,9 @@
 //!   (unless Windows restarted in between, which brings everything back by
 //!   itself).
 //! - While it's on it can also switch to a performance power plan, hold a
-//!   0.5 ms timer resolution and put the background apps it keeps into
-//!   efficiency mode; all of it is undone when Boost ends.
+//!   0.5 ms timer resolution, keep the standby list clear and put the
+//!   background apps it keeps into efficiency mode; all of it stops or is
+//!   undone when Boost ends.
 //! - `LEANTUNE_DRY_RUN=1`: works out the same plan and logs it; nothing is
 //!   closed or stopped.
 
@@ -42,7 +43,9 @@ pub struct Session {
     pub freed_bytes: u64,
     /// Things that couldn't be closed or stopped.
     pub problems: Vec<String>,
-    /// The power plan Boost switched to ("Ultimate Performance"), if it did.
+    /// The performance power plan that's on during Boost ("Ultimate
+    /// Performance"): switched to, or already active (then the two below stay
+    /// empty and there's nothing to put back).
     pub power_plan: Option<String>,
     pub power_plan_guid: Option<String>,
     /// The plan that was active before (GUID), put back when Boost ends.
@@ -51,6 +54,8 @@ pub struct Session {
     pub throttled: Vec<Throttled>,
     /// Boost is holding the 0.5 ms timer resolution.
     pub timer: bool,
+    /// Boost emptied the standby list and keeps it clear while it's on.
+    pub standby: bool,
 }
 
 #[derive(Default)]
@@ -302,6 +307,7 @@ pub fn start(app: Option<&AppHandle>, st: &AppState, holder: &str) -> BoostStatu
             }));
         }
         session.timer = cfg.timer;
+        session.standby = cfg.purge_standby;
     } else {
         save_session(&session);
         for s in &services {
@@ -323,11 +329,15 @@ pub fn start(app: Option<&AppHandle>, st: &AppState, holder: &str) -> BoostStatu
         }
         if cfg.purge_standby {
             let before = leantune_memory::stats().ok().and_then(|s| s.standby_bytes);
-            if leantune_memory::purge_standby().is_ok() {
-                let after = leantune_memory::stats().ok().and_then(|s| s.standby_bytes);
-                if let (Some(b), Some(a)) = (before, after) {
-                    session.freed_bytes += b.saturating_sub(a);
+            match leantune_memory::purge_standby() {
+                Ok(()) => {
+                    session.standby = true;
+                    let after = leantune_memory::stats().ok().and_then(|s| s.standby_bytes);
+                    if let (Some(b), Some(a)) = (before, after) {
+                        session.freed_bytes += b.saturating_sub(a);
+                    }
                 }
+                Err(e) => session.problems.push(format!("Standby memory: {e:#}")),
             }
         }
         if cfg.power_plan {
@@ -355,12 +365,12 @@ pub fn start(app: Option<&AppHandle>, st: &AppState, holder: &str) -> BoostStatu
         }
     }
 
-    let timer = session.timer;
+    let (timer, standby) = (session.timer, session.standby);
     i.session = Some(session);
     let s = status_of(&i, false);
     drop(i);
-    if timer {
-        crate::memory_rt::set_boost_timer(st, true);
+    if timer || standby {
+        crate::memory_rt::set_boost(st, timer, standby);
     }
     emit(app, st);
     s
@@ -391,6 +401,7 @@ fn switch_power_plan(session: &mut Session) {
         return;
     };
     if active.eq_ignore_ascii_case(&guid) {
+        session.power_plan = Some(label.to_string());
         return;
     }
     match sys.power_set_active(&guid) {
@@ -469,9 +480,7 @@ pub fn end(app: Option<&AppHandle>, st: &AppState, holder: &str) -> RestoreRepor
     let report = restore(&session);
     clear_session_file();
     drop(i);
-    if session.timer {
-        crate::memory_rt::set_boost_timer(st, false);
-    }
+    crate::memory_rt::set_boost(st, false, false);
     emit(app, st);
     report
 }
@@ -483,9 +492,7 @@ pub fn end_all(st: &AppState) {
     if let Some(session) = i.session.take() {
         restore(&session);
         clear_session_file();
-        if session.timer {
-            crate::memory_rt::set_boost_timer(st, false);
-        }
+        crate::memory_rt::set_boost(st, false, false);
     }
 }
 

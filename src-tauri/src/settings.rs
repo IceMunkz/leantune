@@ -95,7 +95,8 @@ pub struct BoostSettings {
     pub apps: std::collections::BTreeMap<String, bool>,
     /// By service (base name, lower-case): true = pause, false = keep.
     pub services: std::collections::BTreeMap<String, bool>,
-    /// Also empty the standby list when Boost starts.
+    /// Empty the standby list when Boost starts and keep it clear while it's
+    /// on (memory_rt.rs, with the Memory page's limits and exclusions).
     pub purge_standby: bool,
     /// Switch to the Ultimate or High performance power plan while Boost is
     /// on (if Windows has one; never on a PC with a battery).

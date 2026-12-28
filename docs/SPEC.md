@@ -432,8 +432,12 @@ Events (shell → ui): `profile-activated` `{ profile_id, name }`,
   - `power_plan`: activate an existing Ultimate or High performance scheme
     (never created, never on a PC with a battery); restored only if it is
     still the active one.
-  - `timer`: `memory_rt::set_boost_timer` holds 0.5 ms while Boost is on.
+  - `timer`: `memory_rt::set_boost` holds 0.5 ms while Boost is on.
     The Memory page's own timer setting wins.
+  - `purge_standby`: empties the standby list at the start, then
+    `memory_rt::set_boost` runs the standby cleaner (its `settings.memory`
+    limits and exclusions) until Boost ends. If the first purge fails (not
+    elevated), the cleaner isn't started and the session lists the problem.
   - `efficiency_mode`: `throttle_candidates` = unprotected, windowless apps
     Boost keeps running. Each process gets EcoQoS
     (`PROCESS_POWER_THROTTLING_EXECUTION_SPEED`) and, if it was Normal,
@@ -639,7 +643,7 @@ build in dry-run mode.
      standby list now", timer resolution with presets, the current system
      timer, the global-requests tweak status, and "Measure sleep accuracy".
   4c. **Boost**: Start/End, what it did, the apps and services it would close
-     (with your choices) and what it never touches, the standby-purge option.
+     (with your choices) and what it never touches, the live extras.
   4d. **Network**: adapters, connection test, bufferbloat test, DNS
      benchmark / switch / restore / flush, game QoS toggle, network tweaks.
   4e. **Interrupts (MSI)**: device table (mode now, MSI toggle with confirm,
@@ -650,6 +654,10 @@ build in dry-run mode.
      with a toggle.
   6. **GPU**: per GPU, live telemetry (poll every 1s only while this page is
      visible). Readings only.
+  0. **Simple view** (`Simple.svelte`): always the first screen. The Boost
+     button and what it turns on (`BoostHero.svelte`); Optimize my PC, the
+     wizard, shortcuts and the Advanced view link are folded under "More
+     options". An Optimize run or its result takes over the screen.
   6b. **Optimization wizard** (`Wizard.svelte`, opened from the Simple view and
      Overview): check (read-only) → level → screen and startup apps → review →
      run (`runSimpleOptimize`) → result. Covers either view while open, and

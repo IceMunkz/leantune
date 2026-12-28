@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { api, onBoostUpdated } from "../lib/api";
+  import { api } from "../lib/api";
   import ActivityLog from "../lib/components/ActivityLog.svelte";
+  import BoostHero from "../lib/components/BoostHero.svelte";
   import Icon, { type IconName } from "../lib/components/Icon.svelte";
   import LevelPicker, { LEVELS } from "../lib/components/LevelPicker.svelte";
   import { formatBytes, plural } from "../lib/format";
@@ -19,10 +20,10 @@
     simpleSafeIds,
     simpleUndoAbove,
     simpleUndoAll,
-    toast,
     tweakById,
+    view,
   } from "../lib/state.svelte";
-  import type { BoostStatus, SimpleLevel } from "../lib/types";
+  import type { SimpleLevel } from "../lib/types";
 
   let sys = $derived(app.system);
   let admin = $derived(sys?.is_admin ?? false);
@@ -51,49 +52,18 @@
     }
   }
 
-  // ---- Game Boost ----
-  let boost = $state<BoostStatus | null>(null);
-  let boostWorking = $state(false);
-
   // A fresh Windows install gets the setup card up front.
   let freshInstall = $state(false);
 
   onMount(() => {
     api.setupStatus().then((s) => (freshInstall = s.fresh)).catch(() => {});
-    api.boostStatus().then((s) => (boost = s)).catch(() => {});
-    let unlisten = () => {};
-    onBoostUpdated((s) => (boost = s)).then((u) => (unlisten = u)).catch(() => {});
-    return () => unlisten();
   });
 
-  async function toggleBoost() {
-    boostWorking = true;
-    try {
-      if (boost?.active) {
-        const r = await api.boostStop();
-        if (!r.ended) {
-          toast("info", "Boost stays on until the game exits", ["A game profile with Boost is still running."]);
-        } else {
-          toast(r.problems.length ? "warning" : "success", "Boost is off, everything is back", r.problems);
-        }
-        boost = await api.boostStatus();
-      } else {
-        boost = await api.boostStart();
-        const s = boost.session;
-        if (s) {
-          toast(
-            s.problems.length ? "warning" : "success",
-            s.dry_run ? "Dry run: Boost would start" : "Boost is on",
-            [`${plural(s.closed_apps.length, "app")} closed, ${plural(s.stopped_services.length, "service")} paused, about ${formatBytes(s.freed_bytes)} freed.`],
-          );
-        }
-      }
-    } catch (e) {
-      toast("error", boost?.active ? "Couldn't end Boost" : "Couldn't start Boost", [(e as Error).message]);
-    } finally {
-      boostWorking = false;
-    }
-  }
+  // Boost is the whole screen until someone asks for more. An Optimize run (or
+  // its result) takes the screen over while it lasts.
+  let idle = $derived(simple.phase === "idle");
+  let showRest = $derived(view.more || !idle);
+
   let autopilotOn = $derived(app.settings?.autopilot ?? false);
   // "Already optimized": nothing safe left to apply and maintenance is on.
   let optimized = $derived(autopilotOn && pending.length === 0);
@@ -210,6 +180,16 @@
       <span class="name">Leantune</span>
     </div>
 
+    {#if idle}
+      <BoostHero />
+      <button class="btn moretoggle" class:open={view.more} aria-expanded={view.more} aria-controls="more-options" onclick={() => (view.more = !view.more)}>
+        {view.more ? "Fewer options" : "More options"}
+        <Icon name="chevron" size={14} />
+      </button>
+    {/if}
+
+    {#if showRest || app.loadError}
+    <div class="rest" id="more-options">
     {#if app.loadError}
       <div class="card hero">
         <div class="callout danger" role="alert">
@@ -398,30 +378,6 @@
       </button>
     {/if}
 
-    {#if app.ready && simple.phase === "idle"}
-      <div class="card boostcard" class:on={boost?.active}>
-        <span class="bic"><Icon name="boost" size={20} /></span>
-        <div class="btext">
-          <h2>Game Boost</h2>
-          {#if boost?.active && boost.session}
-            {@const s = boost.session}
-            <p>
-              <strong>On.</strong> {plural(s.closed_apps.length, "app")} closed, {plural(s.stopped_services.length, "service")} paused,
-              about {formatBytes(s.freed_bytes)} freed{s.power_plan ? `, ${s.power_plan} power plan` : ""}.
-              {#if !boost.manual}It ends by itself when the game exits.{/if}
-            </p>
-          {:else}
-            <p>Right before you play: closes background apps, pauses services games don't need and switches to full performance. Press again to put it all back.</p>
-          {/if}
-          <button class="linklike small" onclick={() => openAdvanced("boost")}>Choose what Boost closes</button>
-        </div>
-        <button class="btn bbtn" class:primary={!boost?.active} disabled={boostWorking || boost?.busy} onclick={toggleBoost}>
-          {#if boostWorking || boost?.busy}<span class="spinner"></span>{:else if !boost?.active}<Icon name="boost" size={14} />{/if}
-          {boost?.active ? "End Boost" : "Boost now"}
-        </button>
-      </div>
-    {/if}
-
     {#if app.ready && (simple.phase === "idle")}
       <div class="card promise">
         <div class="cols">
@@ -472,8 +428,10 @@
 
     <div class="foot">
       <button class="linklike" onclick={() => setView("advanced")}>Switch to Advanced view</button>
-      <span class="faint">the full app, with every tweak and BIOS steps — one click back to Simple any time</span>
+      <span class="faint">the full app, with every tweak and BIOS steps</span>
     </div>
+    </div>
+    {/if}
   </div>
 </div>
 
@@ -559,48 +517,21 @@
     width: 100%;
     text-align: left;
   }
-  .boostcard {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 16px 18px;
-  }
-  .boostcard.on {
-    border-color: var(--ok);
-  }
-  .bic {
-    display: flex;
-    padding: 10px;
-    border-radius: var(--radius);
-    background: var(--accent-soft);
-    color: var(--accent-text);
-    flex: none;
-  }
-  .boostcard.on .bic {
-    background: var(--ok-soft);
-    color: var(--ok);
-  }
-  .btext {
-    flex: 1;
-    min-width: 0;
+  .rest {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
+    gap: 16px;
   }
-  .btext h2 {
-    font-size: 15px;
-    margin: 0;
+  .moretoggle {
+    align-self: center;
+    gap: 8px;
   }
-  .btext p {
-    margin: 0;
-    font-size: 13px;
-    color: var(--text-2);
+  .moretoggle :global(svg) {
+    transform: rotate(90deg);
+    transition: transform 0.15s;
   }
-  .bbtn {
-    height: 40px;
-    padding: 0 16px;
-    flex: none;
+  .moretoggle.open :global(svg) {
+    transform: rotate(-90deg);
   }
   .big {
     height: 40px;
@@ -814,9 +745,6 @@
     .promise .cols,
     .mgrid {
       grid-template-columns: 1fr;
-    }
-    .boostcard {
-      flex-wrap: wrap;
     }
     .hero h1 {
       font-size: 22px;

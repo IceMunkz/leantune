@@ -332,6 +332,7 @@ export interface BoostSettings {
   apps: Record<string, boolean>;
   /** By service base name (lower-case): true = pause, false = keep. */
   services: Record<string, boolean>;
+  /** Empty the standby list when Boost starts and keep it clear while it's on. */
   purge_standby: boolean;
   /** Switch to Ultimate/High performance while Boost is on (not on battery PCs). */
   power_plan: boolean;
@@ -372,13 +373,15 @@ export interface BoostSession {
   stopped_services: string[];
   freed_bytes: number;
   problems: string[];
-  /** Power plan Boost switched to, e.g. "Ultimate Performance". */
+  /** Performance plan on during Boost (switched to, or already active), e.g. "Ultimate Performance". */
   power_plan: string | null;
   power_plan_guid: string | null;
   power_plan_before: string | null;
   throttled: { pid: number; name: string; created: number; priority_class: number }[];
   /** Boost is holding the 0.5 ms timer resolution. */
   timer: boolean;
+  /** Boost emptied the standby list and keeps it clear. */
+  standby: boolean;
 }
 
 /** src-tauri/src/boost_rt.rs */

@@ -31,8 +31,8 @@ safe things for you, or open the full app and choose every change yourself.
 2. **Open it.** Windows asks if it may make changes: choose **Yes**. After
    that, Leantune starts with Windows by itself, without asking. (Windows
    still asks when you open it yourself, because it changes system settings.)
-3. **Click Optimize my PC.** Not sure which level to pick? Leave it on
-   **Balanced**.
+3. **Click Optimize my PC** (after 0.6.4 it's under **More options**). Not
+   sure which level to pick? Leave it on **Balanced**.
 
 That's it. Leantune keeps your PC tuned from now on, quietly in the
 background.
